@@ -176,6 +176,31 @@ def test_public_api_w4a8_uses_per_token_activation_quantization() -> None:
     assert quantized[1].abs().max() == pytest.approx(8.0)
 
 
+@pytest.mark.parametrize(("config", "kind", "invalid", "error"), [
+    ({"bias_correction": "mean"}, "activation_means", None, "requires activation mean"),
+    ({"bias_correction": "mean"}, "activation_means", torch.zeros(7), "match input features"),
+    ({"bias_correction": "mean"}, "activation_means", torch.full((8,), float("nan")), "must be finite"),
+    ({"error_comp": "gptq"}, "hessians", torch.eye(7), "finite Hessian matching input features"),
+    ({"error_comp": "gptq"}, "hessians", torch.full((8, 8), float("nan")), "finite Hessian"),
+    ({"error_comp": "gptq"}, "hessians", -torch.eye(8), "Cholesky failed"),
+])
+def test_late_calibration_failure_preserves_source_and_allows_retry(config, kind, invalid, error):
+    model = nn.Sequential(nn.Linear(8, 8), nn.Linear(8, 8)).eval()
+    original_layers = tuple(model)
+    x = torch.randn(2, 8)
+    expected = model(x)
+    valid = torch.eye(8) if kind == "hessians" else torch.zeros(8)
+    profile = RotQuantConfig(rotation="identity", group_size=8, scale="rms", **config)
+    with pytest.raises((ValueError, RuntimeError), match=error):
+        optimize_model(model, profile, **{kind: {"0": valid, "1": invalid}})
+    assert all(layer is original for layer, original in zip(model, original_layers))
+    torch.testing.assert_close(model(x), expected, rtol=0, atol=0)
+    assert "_rotquant_adapter_name" not in vars(model)
+
+    optimize_model(model, profile, **{kind: {"0": valid, "1": valid}})
+    assert all(isinstance(layer, QuantLinear) for layer in model)
+
+
 @pytest.mark.parametrize("bits", [0, 4.0, 9, True])
 def test_public_profiles_fail_closed_outside_one_to_eight(bits) -> None:
     with pytest.raises(ValueError, match="profile bits"):

@@ -120,6 +120,22 @@ def restore_value(study, name, value):
         study.diagnostics = value
 
 
+def verified_cache_gate(study, label, profile):
+    key = f'{label}@{profile}'
+    native = study.native_parity.get(key, {})
+    reference_key = key if native.get('inference', {}).get('arithmetic') == 'w2a8' else label
+    reference = study.references.get(reference_key, {})
+    preflight = study.gates.get(f'preflight@{profile}', {})
+    diagnostics = (study.diagnostics or {}).get('diagnostics')
+    reference_path = reference.get('references')
+    return (native.get('passed') is True and reference.get('passed') is True
+            and preflight.get('passed') is True
+            and diagnostics in reference.get('binding', {}).get('diagnostics', {})
+            and bool(reference_path) and reference_path == native.get('references')
+            and bool(native.get('runtime_files'))
+            and native['runtime_files'] == preflight.get('runtime_files'))
+
+
 def hydrate(study, *, verify=None):
     verify = verify or HashVerifier()
     restore_historical(study, verify)
@@ -132,8 +148,7 @@ def hydrate(study, *, verify=None):
             restore_value(study, name, value)
             if row['status'] != 'passed':
                 study.failures[name] = row.get('error', 'measurement interrupted')
-    keys = {label + '@reference' for label in LABELS if label != 'bonsai2_4b'}
-    if keys <= study.gates.keys() and all(study.gates[key].get('passed') is True for key in keys):
+    if all(verified_cache_gate(study, label, 'reference') for label in LABELS if label != 'bonsai2_4b'):
         study.gates['retained-cached-parity'] = {'passed': True}
 
 

@@ -1,11 +1,11 @@
 {
   "base_revision": "17252c769a63c1cb650ce98ae309cf4de0da7778",
-  "patch_sha256": "413dc0875903ce53e4628fbcd5dadbfd41ffe9c47b4283e8de4fca126f057b34",
+  "patch_sha256": "2b4698e66239976c29843ae3d55c4d3db8e51df8814c77781bc95583b78d3ca1",
   "files_sha256": {
     "ggml/src/ggml-backend.cpp": "8197d695b87077912739324f414859f6db7e606ac12798e84924e94844addfd0",
     "ggml/src/ggml-cuda/CMakeLists.txt": "029b62d2189ea25962fdd1a2064aa699c010481081c7d68ec9f3aeaab5198939",
     "ggml/src/ggml-cuda/ggml-cuda.cu": "2d90d7a946f8931d6e2806f2a3180977bccdef553cfe93578599a71dc41c0c73",
-    "ggml/src/ggml-cuda/rq3.cu": "3e229bb14b5cb426f4cae84eafa74f0be572417098c32cceebfbcc84ee1f0a9f",
+    "ggml/src/ggml-cuda/rq3.cu": "766c6382eccaeb6dc0cb40f4ea942fc153ca945d53041c932bf8e06e6745188c",
     "ggml/src/ggml-metal/CMakeLists.txt": "ef65986ed9f4d318c29ed49ad419066b9f4cf7d977cdbb62c8602ce6d32305b2",
     "ggml/src/ggml-metal/ggml-metal-device.cpp": "bd550f5a0c0ac24f1ad1165bd9665cdee9c3b9466155aa577d4c1bf724c459ef",
     "ggml/src/ggml-metal/ggml-metal-device.h": "7b792f7593738cc6282ee3348ecb26b73143f8400f4a510b458d6e3129352c07",

@@ -289,6 +289,8 @@ class V2Study(TernaryStudy):
         return bool(rows) and all(self.completed_row(label, profile) for label, profile in rows)
 
     def completed_row(self, label, profile):
+        from scripts.ternary_research_v2_resume import verified_cache_gate
+
         key = label + '@' + profile
         value = self.measured.get(key, {})
         if (not complete_measurement(value) or self.data is None
@@ -296,8 +298,7 @@ class V2Study(TernaryStudy):
             return False
         if label == 'bonsai2_4b':
             return True
-        return (self.native_parity.get(key, {}).get('passed') is True
-                and self.gates.get('preflight@' + profile, {}).get('passed') is True)
+        return verified_cache_gate(self, label, profile)
 
     def finalize_resume(self):
         previous = self.root / 'comparison.json'

@@ -413,7 +413,7 @@ new file mode 100644
 +    const rq3_view v = rq3_parse(packed);
 +    const int format = v.bits == 2 && v.sbits == 16 && v.group == 128 ? 0 :
 +        v.bits == 4 && v.sbits == 8 ? 1 : v.bits == 6 ? 2 : 3;
-+    if (path == 6 && format != 0) { path = 1; }
++    // The group128 kernel also has a generic weight path for other formats.
 +    atomicAdd(&rq3_dispatch_counts[format * 9 + path], 1ULL);
 +}
 +extern "C" GGML_BACKEND_API int ggml_cuda_rq3_dispatch_v2(uint64_t * counts, int reset) {

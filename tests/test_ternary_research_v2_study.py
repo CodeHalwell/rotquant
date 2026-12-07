@@ -162,12 +162,14 @@ def test_pre_hydration_expired_cap_never_overwrites_saved_comparison(tmp_path):
 
 def test_completed_full_resume_verifies_then_returns_without_model_or_build_work(tmp_path):
     probe = StudyProbe(tmp_path, stage='full')
-    probe.native_parity = {}
+    probe.native_parity, probe.references = {}, {}
     probe.data = {'fingerprint': 'same-data'}
     def verified():
         probe.events.append('verify-saved-receipts')
         probe.historical_rows = [{'label': 'fp16', 'status': 'measured'}]
         probe.gates['retained-cached-parity'] = {'passed': True}
+        probe.diagnostics = {'diagnostics': 'verified-diagnostics.json'}
+        runtime = {'libggml-cuda.so': 'verified-digest'}
         for label, profile in probe.expected_rows():
             key = label + '@' + profile
             probe.measured[key] = {
@@ -175,8 +177,13 @@ def test_completed_full_resume_verifies_then_returns_without_model_or_build_work
                 'quality': {part: {'summary': {'ppl': 18.2}} for part in ('test', 'long_test')},
                 'tasks': {'rows': [{'id': 'one'}], 'summary': {'task': {'items': 1}}},
                 'speed': {'completed': True, 'summary': {'512': {'decode_tokens_per_second': 25.}}}}
-            probe.native_parity[key] = {'passed': True}
-            probe.gates['preflight@' + profile] = {'passed': True}
+            references = f'{label}-references.json'
+            probe.references[label] = {
+                'passed': True, 'references': references,
+                'binding': {'diagnostics': {'verified-diagnostics.json': {}}},
+            }
+            probe.native_parity[key] = {'passed': True, 'references': references, 'runtime_files': runtime}
+            probe.gates['preflight@' + profile] = {'passed': True, 'runtime_files': runtime}
     probe.hydrate_verified = verified
     probe.run()
     assert probe.events == ['verify-saved-receipts']

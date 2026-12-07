@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from contextlib import nullcontext
@@ -23,6 +24,7 @@ from scripts.ternary_inference import (
     require_dispatch,
 )
 from scripts.ternary_research_continuation import read
+from scripts.ternary_research_v2_plan import read_bound_prompts
 from scripts.ternary_research_worker import TernaryWorker
 
 
@@ -34,8 +36,8 @@ class V2Worker(TernaryWorker):
         from scripts.run_qwen35_fresh_eval import stop_ids_for_source
         from scripts.ternary_chat_data import prompt_identity, template_input_ids
         from scripts.w4_research_model import load_source
+        prompts = json.loads(read_bound_prompts(self.args.root, self.args.identity, 'cached_parity'))['cases']
         model, tokenizer, _, _ = load_source(self.config)
-        prompts = read(ROOT / self.config['v2']['cached_parity']['prompts'])['cases']
         cap = self.config['v2']['cached_parity']['max_steps']
         stops, cases = stop_ids_for_source(tokenizer), []
         for item in prompts:
@@ -54,14 +56,15 @@ class V2Worker(TernaryWorker):
     def freeze_chat(self):
         from scripts.ternary_chat_data import (
             freeze_chat_dataset,
-            load_prompt_jsonl,
+            parse_prompt_jsonl,
             prompt_identity,
         )
         from scripts.ternary_research_v2_training import teacher_calls
         from scripts.w4_research_model import load_source
-        model, tokenizer, _, _ = load_source(self.config)
         diagnostics, settings = read(self.args.diagnostics), self.config['v2']['chat']
-        prompts = load_prompt_jsonl(settings['prompts']) if settings.get('prompts') else None
+        prompt_text = read_bound_prompts(self.args.root, self.args.identity, 'chat')
+        prompts = parse_prompt_jsonl(prompt_text) if prompt_text is not None else None
+        model, tokenizer, _, _ = load_source(self.config)
         forbidden = [prompt_identity(item) for item in self.data['public_items']]
         forbidden.extend(row['prompt_hash'] for row in diagnostics['cases'])
         manifest = freeze_chat_dataset(
@@ -121,7 +124,9 @@ class V2Worker(TernaryWorker):
         write_json(self.output / 'parity.json', result)
         if not result['passed']:
             raise ValueError('native cached chat parity failed; candidate/profile is blocked')
-        return {'passed': True, 'parity': str(self.output / 'parity.json'), 'inference': profile.identity()}
+        return {'passed': True, 'parity': str(self.output / 'parity.json'),
+                'references': str(self.args.references), 'runtime_files': result['runtime_files'],
+                'inference': profile.identity()}
 
     def compact_parity(self, model, references, result):
         wrapper = self.profile().wrap(model)

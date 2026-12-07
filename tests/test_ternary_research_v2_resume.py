@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from scripts.native_gpu_workflow import artifacts, write_json
+from scripts.ternary_research_plan import LABELS
 from scripts.ternary_research_v2_resume import hydrate, measurement_context, preserve_partial
 from scripts.ternary_research_v2_study import V2Study
 
@@ -19,6 +20,7 @@ def study(tmp_path):
     result.historical_rows, result.historical_receipt = [], None
     result.prepared, result.exported, result.measured, result.failures = {}, {}, {}, {}
     result.gates, result.native_parity, result.references = {}, {}, {}
+    result.diagnostics = None
     return result
 
 
@@ -54,6 +56,39 @@ def test_resume_refuses_changed_receipts_or_reports(tmp_path):
     Path(row['directory'], 'report.json').write_text('{"changed": true}')
     hydrate(result)
     assert result.measured == {}
+
+
+@pytest.mark.parametrize('damage', [
+    None, 'preflight-reference', 'freeze-cached-chat-diagnostics', 'cache-reference-fp16',
+    'different-reference', 'different-runtime',
+])
+def test_parity_resume_requires_verified_dependencies(tmp_path, damage):
+    result = study(tmp_path)
+    result.args.stage = 'parity'
+    result.historical_rows = [{'label': label} for label in LABELS]
+    diagnostics = str(tmp_path / 'diagnostics.json')
+    runtime = {'libggml-cuda.so': 'verified-digest'}
+    passed_worker(result, 'freeze-cached-chat-diagnostics', {'diagnostics': diagnostics})
+    passed_worker(result, 'preflight-reference', {'passed': True, 'runtime_files': runtime})
+    for label in LABELS:
+        if label == 'bonsai2_4b':
+            continue
+        references = str(tmp_path / f'{label}-references.json')
+        passed_worker(result, f'cache-reference-{label}', {
+            'passed': True, 'references': references, 'binding': {'diagnostics': {diagnostics: {}}},
+        })
+        native = {'passed': True, 'references': references, 'runtime_files': runtime}
+        if label == 'fp16' and damage == 'different-reference':
+            native['references'] = str(tmp_path / 'old-reference.json')
+        if label == 'fp16' and damage == 'different-runtime':
+            native['runtime_files'] = {'libggml-cuda.so': 'old-digest'}
+        passed_worker(result, f'cache-native-{label}@reference', native)
+    if damage and not damage.startswith('different-'):
+        row = next(row for row in result.workflow.state['attempts'] if row['name'] == damage)
+        Path(row['directory'], 'report.json').unlink()
+
+    hydrate(result)
+    assert result.requested_complete() == (damage is None)
 
 
 def partial_files(result, key):

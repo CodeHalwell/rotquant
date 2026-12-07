@@ -17,6 +17,8 @@ The historical input is `/content/drive/MyDrive/rotquant/ternary_research_v1/f15
 
 The reference profile retains the original arithmetic. Opt-in exact-operand profiles include decode4, tile8, a warp vocabulary head and specialised group128 W2A16. Graph prefill prunes the vocabulary head only on intermediate no-output batches while retaining recurrent and attention state. Compact greedy sampling checks all logits for finite values on device, keeps lowest-index tie semantics and returns a token rather than a vocabulary vector.
 
+The `ternary-g128` profile reports the group128 kernel for both its specialised ternary and generic weight paths. The dispatch receipt identifies the weight format separately.
+
 Staged GEMM and fused Tensor Core paths are separately identified because they reorder accumulation. W2A8 is a new numerical lane: signed FWHT128 with the declared half-rounding boundaries, per-group Q8 round-to-even activation quantisation, and integer DP4A dots. It has a dedicated grouped PyTorch/NumPy oracle. It must pass its own operator and cached model gates and receive new quality measurements; a successful W2A16 receipt does not validate it. CUDA device counters record the formats and kernels that actually execute, including graph replays.
 
 Only configured profiles are measured. Defaults are reference, decode4 and ternary-g128. Set `EXPERIMENTAL_PROFILES = ["w2a8", "tensorcore-fused"]` before the first run to include the two additional research profiles; each must pass its own gates. The configuration states the exact profiles and objective. Enabling additional profiles changes the study identity and needs a new child root. No new throughput or capability improvement is established until the notebook produces the corresponding receipts.
@@ -36,7 +38,9 @@ python -B -m scripts.run_qwen35_ternary_research_v2 \
   --budget-minutes 480 --stage parity
 ```
 
-Inspect `comparison.json`, `workflow.json`, and the `cache-reference-*` / `cache-native-*` stage reports. Then use `--stage full` with the same source, config, child root and allowance. Resuming does not renew active or wall time. The full matrix can exceed one allowance; completed stages and partial reports remain available. The built-in 27 private prompts are a reproducible pilot. A larger prompts-only JSONL can be pinned before starting a new study; it must not contain public task answers or labels.
+Inspect `comparison.json`, `workflow.json`, and the `cache-reference-*` / `cache-native-*` stage reports. Then use `--stage full` with the same source, config, child root and allowance. On resume, a native parity result needs its verified diagnostic, PyTorch reference and runtime preflight receipts. Resuming does not renew active or wall time. If the full matrix exceeds the allowance, completed stages and partial reports remain available.
+
+The built-in 27 private prompts are a reproducible pilot. To use a larger prompts-only JSONL, pin it before starting a new study and exclude public task answers and labels. The run identity includes hashes of the cached diagnostic prompt file and any custom chat JSONL.
 
 ## Reading the comparison
 

@@ -79,20 +79,8 @@ def test_mixed_license_source_requires_per_record_license():
         )
 
 
-class _FakeTokenizer:
-    template = "{% for message in messages %}{{ message.content }}{% endfor %}"
-
-    def get_chat_template(self, **_kwargs):
-        return self.template
-
-    def apply_chat_template(self, _messages, **kwargs):
-        assert kwargs["tokenize"] is True
-        assert kwargs["add_generation_prompt"] is True
-        return [41, 42, 43]
-
-
-def test_messages_bind_the_resolved_template(monkeypatch):
-    monkeypatch.setattr(builder, "_load_tokenizer", lambda *_args: _FakeTokenizer())
+def test_messages_bind_the_resolved_template(monkeypatch, chat_tokenizer):
+    monkeypatch.setattr(builder, "_load_tokenizer", lambda *_args: chat_tokenizer)
     record = {
         "item_id": "calibration-0",
         "domain": "agentic",
@@ -111,9 +99,9 @@ def test_messages_bind_the_resolved_template(monkeypatch):
         supplied_chat_template_sha256=None,
     )
     assert manifest.chat_template_sha256 == chat_template_sha256(
-        _FakeTokenizer.template
+        chat_tokenizer.chat_template
     )
-    assert manifest.items[0].token_ids == (41, 42, 43)
+    assert manifest.items[0].token_ids == (1, 2)
 
     with pytest.raises(ValueError, match="does not match"):
         builder.build_manifest(

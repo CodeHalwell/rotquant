@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from scripts.native_gpu_workflow import fingerprint, write_json
+from scripts.native_hashing import digest
 from scripts.ternary_research_plan import LABELS
 from scripts.ternary_research_plan import validate_config as validate_v1
 from scripts.w4_research_plan import ROOT, source_files
@@ -91,19 +94,33 @@ def validate_fitting_scope(config):
 
 
 def bind_run(root, config, runtime, historical):
-    from scripts.native_hashing import digest
     sources = source_files()
     sources.update({str(path.relative_to(ROOT)): digest(path)
                     for path in (ROOT / 'integrations').rglob('*.cuh')})
+    prompt_inputs = {
+        section: digest(ROOT / path) if (path := config['v2'][section].get('prompts')) else None
+        for section in ('cached_parity', 'chat')
+    }
     identity = {'protocol': PROTOCOL, 'config': config, 'source': sources,
-                'runtime': runtime, 'historical_root': str(historical)}
+                'runtime': runtime, 'historical_root': str(historical), 'prompt_inputs': prompt_inputs}
     path = Path(root) / 'identity.json'
-    if path.exists():
-        import json
-        if json.loads(path.read_text()) != identity:
-            raise ValueError('source/config/runtime changed; choose a new v2 result root')
+    if path.exists() and json.loads(path.read_text()) != identity:
+        raise ValueError('source/config/runtime or prompt inputs changed; choose a new v2 result root')
     write_json(path, identity)
     return fingerprint(identity)
+
+
+def read_bound_prompts(root, identity, section):
+    binding = json.loads((root / 'identity.json').read_text())
+    if fingerprint(binding) != identity:
+        raise ValueError('v2 prompt binding does not match the run identity')
+    path = binding['config']['v2'][section].get('prompts')
+    if not path:
+        return None
+    data = (ROOT / path).read_bytes()
+    if hashlib.sha256(data).hexdigest() != binding['prompt_inputs'][section]:
+        raise ValueError(f'{section} prompt input changed after binding')
+    return data.decode('utf-8')
 
 
 def plan(config):

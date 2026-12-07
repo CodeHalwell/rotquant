@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from scripts.ternary_inference import InferenceProfile, require_dispatch
+from scripts.ternary_inference import InferenceProfile, expected_model_dispatch, require_dispatch
 from scripts.w4_research_measure import ChunkedNativeModel, NativeBackend
 
 
@@ -98,7 +98,6 @@ def test_generation_reports_finished_answer_latency_and_ttft():
 
 
 def test_dispatch_expectations_cover_model_precisions():
-    from scripts.ternary_inference import expected_model_dispatch
     profile = InferenceProfile(kernel="head-warp")
     assert expected_model_dispatch(profile, "fp16") == {}
     assert expected_model_dispatch(profile, "w6_v6") == {"w6": ["tile8", "decode4", "head-warp"]}
@@ -108,8 +107,22 @@ def test_dispatch_expectations_cover_model_precisions():
         expected_model_dispatch(profile, "unknown")
 
 
+@pytest.mark.parametrize(("label", "weight_format"), [
+    ("ternary_global_qat", "w4_s8"), ("w4_v6", "w4_s8"), ("w5_v6", "other"), ("w6_v6", "w6"),
+])
+def test_group128_receipt_credits_generic_weight_path_to_the_launched_kernel(label, weight_format):
+    profile = InferenceProfile(kernel="ternary-g128")
+    expected = expected_model_dispatch(profile, label)
+    receipt = {fmt: dict.fromkeys(paths, 1) for fmt, paths in expected.items()}
+    receipt[weight_format].pop("ternary-g128")
+    receipt[weight_format]["decode4"] = 1
+    with pytest.raises(RuntimeError, match="ternary-g128"):
+        require_dispatch(receipt, expected)
+    receipt[weight_format]["ternary-g128"] = receipt[weight_format].pop("decode4")
+    assert require_dispatch(receipt, expected) == receipt
+
+
 def test_fused_profiles_require_separate_arithmetic_and_decode_dispatch():
-    from scripts.ternary_inference import expected_model_dispatch
     profile = InferenceProfile(kernel="ternary-w2a8", arithmetic="w2a8")
     expected = expected_model_dispatch(profile, "ternary_global_qat")
     assert expected["w2_g128_s16"] == ["ternary-w2a8"]

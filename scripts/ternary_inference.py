@@ -90,7 +90,7 @@ def require_dispatch(receipt, expected):
 
 def matrix_dispatch_path(profile, *, ternary=False):
     kernel = profile.kernel
-    if ternary and kernel in ("ternary-g128", "ternary-w2a8"):
+    if kernel == "ternary-g128" or (ternary and kernel == "ternary-w2a8"):
         return kernel
     if kernel == "tensorcore-fused":
         return "tensorcore-fused"
@@ -98,7 +98,7 @@ def matrix_dispatch_path(profile, *, ternary=False):
         return "staged-gemm"
     if kernel in ("tile8", "head-warp", "ternary-w2a8"):
         return "tile8"
-    return "tiled4" if kernel == "decode4" else "decode4" if kernel == "ternary-g128" else "reference"
+    return "tiled4" if kernel == "decode4" else "reference"
 
 
 def matrix_dispatch_paths(profile, *, ternary=False):

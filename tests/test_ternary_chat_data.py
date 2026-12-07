@@ -12,6 +12,7 @@ from scripts.ternary_chat_data import (
     load_prompt_jsonl,
     partition_prompts,
     prompt_identity,
+    template_input_ids,
     validate_chat_manifest,
 )
 
@@ -24,8 +25,8 @@ class Tokenizer:
         assert not add_special_tokens
         return [ord(x) + 3 for x in text]
 
-    def apply_chat_template(self, messages, tokenize, add_generation_prompt, enable_thinking):
-        assert tokenize and add_generation_prompt and not enable_thinking
+    def apply_chat_template(self, messages, tokenize, add_generation_prompt, enable_thinking, return_dict):
+        assert tokenize and add_generation_prompt and not enable_thinking and not return_dict
         return [1] + self.encode(messages[-1]["content"]) + [2]
 
 
@@ -51,6 +52,10 @@ def frozen(**kwargs):
     return freeze_chat_dataset(Tokenizer(), kwargs.pop("model", Teacher()),
                                 kwargs.pop("prompts", prompts()), model_revision="a" * 40,
                                 tokenizer_revision="b" * 40, stop_ids=(99,), **kwargs)
+
+
+def test_real_chat_template_returns_flat_token_ids(chat_tokenizer):
+    assert template_input_ids(chat_tokenizer, [{"role": "user", "content": "hello"}]) == [1, 2]
 
 
 def test_complete_turns_have_source_template_disjoint_hashes_and_eos_supervision(tmp_path):
@@ -89,7 +94,7 @@ def test_partition_and_frozen_public_prompt_exclusion_fail_closed():
     with pytest.raises(ValueError, match="overlap"):
         partition_prompts(duplicate)
     ids = Tokenizer().apply_chat_template([{"role": "user", "content": source[0]["prompt"]}],
-                                          True, True, False)
+                                          True, True, False, False)
     with pytest.raises(ValueError, match="public evaluation"):
         frozen(forbidden_token_hashes=(fingerprint(ids),))
 

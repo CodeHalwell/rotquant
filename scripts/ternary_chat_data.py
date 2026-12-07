@@ -84,7 +84,11 @@ def builtin_prompts():
 
 
 def load_prompt_jsonl(path):
-    rows = [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+    return parse_prompt_jsonl(Path(path).read_text())
+
+
+def parse_prompt_jsonl(text):
+    rows = [json.loads(line) for line in text.splitlines() if line.strip()]
     allowed = {"id", "prompt", "messages", "split", "source", "domain", "format_contract"}
     if any(set(row) - allowed for row in rows):
         raise ValueError("chat prompt JSONL accepts prompts only, not evaluation labels")
@@ -114,7 +118,7 @@ def partition_prompts(prompts, forbidden_prompt_hashes=()):
 
 def template_input_ids(tokenizer, messages):
     ids = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True,
-                                        enable_thinking=False)
+                                        enable_thinking=False, return_dict=False)
     if torch.is_tensor(ids):
         ids = ids.reshape(-1).tolist()
     if not ids or any(not isinstance(x, int) or x < 0 for x in ids):
