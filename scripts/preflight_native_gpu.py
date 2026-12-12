@@ -6,7 +6,6 @@ import json
 import platform
 import shutil
 import sys
-from importlib import metadata
 from pathlib import Path
 
 import torch
@@ -16,10 +15,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rotquant.checkpoint import MANIFEST_NAME
 from scripts.build_rq3_runtime import digest
 from scripts.export_rotquant_gguf_v2 import validate_recipe
+from scripts.native_gpu_environment import package_pins, package_versions
 from scripts.run_rq3_retained_gpu import verified_source_evidence
 
-PACKAGES = {"transformers": "5.9.0", "safetensors": "0.8.0", "sentencepiece": "0.2.1",
-            "scipy": "1.15.3", "pyyaml": "6.0.3", "ninja": "1.13.0", "cmake": "3.31.10"}
+PACKAGES = package_pins()
 
 
 def environment(backend, expected_torch, enforce_pins=True):
@@ -27,9 +26,7 @@ def environment(backend, expected_torch, enforce_pins=True):
 
     if expected_torch and torch.__version__ != expected_torch:
         raise ValueError("PyTorch changed during dependency setup; stop before rebuilding CUDA")
-    versions = {name: metadata.version(name) for name in PACKAGES}
-    if enforce_pins and versions != PACKAGES:
-        raise ValueError(f"unexpected dependency versions: {versions}")
+    versions = package_versions(PACKAGES, enforce=enforce_pins)
     if backend == "CUDA":
         if not torch.cuda.is_available() or not shutil.which("nvcc"):
             raise ValueError("CUDA GPU and nvcc required; no CPU fallback")

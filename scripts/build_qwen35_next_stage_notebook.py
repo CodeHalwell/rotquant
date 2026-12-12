@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import hashlib
+import sys
 from pathlib import Path
 from textwrap import dedent
 
 import nbformat
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.colab_notebook_pins import install_cell
 
 OUTPUT = Path("notebooks/qwen35_4b_optimization_stage_colab.ipynb")
 
@@ -180,15 +186,10 @@ def build_notebook():
         print(f"Persistent results: {RESULT_ROOT}")
         """),
         md("## 3. Install the pinned model runtime and fast Hadamard kernel"),
-        code("""
+        install_cell("""
         import importlib
 
-        runtime_packages = [
-            "transformers==5.9.0", "datasets==4.8.5", "accelerate==1.13.0",
-            "safetensors==0.7.0", "sentencepiece==0.2.1", "scipy==1.15.3",
-            "pyyaml==6.0.3", "pandas==2.3.3", "matplotlib==3.10.9",
-            "huggingface_hub==1.17.0", "ninja==1.13.0", "nbformat==5.10.4",
-        ]
+        runtime_packages = COLAB_PACKAGES
         print("Installing pinned Python runtime...", flush=True)
         subprocess.run(
             [sys.executable, "-m", "pip", "install", "-q", "-U",
@@ -264,7 +265,7 @@ def build_notebook():
         (RESULT_ROOT / "environment.json").write_text(
             json.dumps(environment_manifest, indent=2), encoding="utf-8")
         print("Pinned runtime ready.")
-        """),
+        """, "ninja", "pandas", "matplotlib", "nbformat"),
         md("## 4. Live subprocess and persistent-log helpers"),
         code("""
         import queue
@@ -494,7 +495,7 @@ def build_notebook():
             subprocess.run([
                 sys.executable, "-m", "pip", "install", "-q", "-U",
                 "diskcache==5.6.3", "jinja2==3.1.6",
-                "typing-extensions==4.15.0",
+                "typing-extensions==4.16.0",
             ], check=True)
             llama_env = os.environ.copy()
             llama_env.update({

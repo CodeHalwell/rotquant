@@ -16,6 +16,21 @@ def _max_rel(a, b):
     return ((a - b).abs() / (b.abs().max() + 1e-9)).max().item()
 
 
+@pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16, torch.float32, torch.float64])
+@pytest.mark.parametrize("normalize", [False, True])
+def test_cpu_inference_butterflies_match_autograd_path(dtype, normalize):
+    generator = torch.Generator().manual_seed(47)
+    for width in (2, 4, 8, 16, 64, 128, 256, 1024):
+        values = torch.randn((2, width, 5), dtype=dtype, generator=generator).transpose(1, 2)
+        original = values.clone()
+        with torch.enable_grad():
+            expected = rotate_module.fwht(values, normalize)
+        with torch.no_grad():
+            actual = rotate_module.fwht(values, normalize)
+        assert torch.equal(actual, expected)
+        assert torch.equal(original, values)
+
+
 def test_fast_hadamard_disable_flag_bypasses_imported_kernel(monkeypatch):
     class FallbackSelected(Exception):
         pass

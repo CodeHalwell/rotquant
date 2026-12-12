@@ -7,7 +7,6 @@ from pathlib import Path
 from scripts.native_gpu_workflow import Workflow, fingerprint, write_json
 from scripts.run_qwen35_ternary_research import TernaryStudy
 from scripts.run_qwen35_vocabulary_budget import runtime_identity
-from scripts.ternary_historical import HistoricalStudy
 from scripts.ternary_research_continuation import read
 from scripts.ternary_research_plan import LABELS
 from scripts.ternary_research_results import complete_measurement
@@ -31,7 +30,8 @@ class V2Study(TernaryStudy):
         self.continuation = None
         self.data, self.teacher, self.runtime, self.chat, self.diagnostics = None, None, None, None, None
         self.prepared, self.exported, self.measured, self.failures, self.gates = {}, {}, {}, {}, {}
-        self.references, self.native_parity = {}, {}
+        self.references, self.native_parity, self.reloaded = {}, {}, {}
+        self.reference_requests = {}
         self.historical_rows, self.historical_receipt = [], None
         self.bonsai_export = {}
         self.bonsai_artifacts = {}
@@ -89,8 +89,11 @@ class V2Study(TernaryStudy):
         hydrate_charged(self)
 
     def import_history(self):
+        from scripts.ternary_research_v2_resume import BoundedVerifier, load_current_history
+
         def action(stage):
-            history = getattr(self, '_verified_history', None) or HistoricalStudy(self.args.historical_root)
+            history = getattr(self, '_verified_history', None) or load_current_history(
+                self.args.historical_root, BoundedVerifier(stage.limit))
             receipt = history.save(self.root)
             self.accept_history(history, receipt)
             write_json(stage.directory / 'report.json', {'passed': True, 'receipt': fingerprint(receipt)})
@@ -118,13 +121,22 @@ class V2Study(TernaryStudy):
         self.bonsai_artifacts = assets['artifact_files']
         self.bonsai_export = next(row for row in self.historical_rows if row['label'] == 'bonsai2_4b')
 
+    def cache_inputs(self, label):
+        inputs = {'source': self.teacher['source'], 'diagnostics': self.diagnostics['diagnostics']}
+        if label != 'fp16':
+            inputs['checkpoint'] = self.prepared[label]['checkpoint']
+        return inputs
+
     def reference(self, label, profile='reference'):
         key = label if profile == 'reference' else label + '@' + profile
-        options = {'checkpoint': self.prepared[label]['checkpoint']} if label != 'fp16' else {}
+        inputs = self.cache_inputs(label)
+        # Share logits across equivalent profiles only after validating this run's request.
+        if self.reference_requests.get(key) == inputs:
+            return self.references[key]
         value = self.worker('cache-reference-' + key, 'cache_reference', label=label, profile=profile,
-                            source=self.teacher['source'], diagnostics=self.diagnostics['diagnostics'],
-                            minutes=90, **options)
+                            minutes=90, **inputs)
         self.references[key] = value
+        self.reference_requests[key] = inputs
         return value
 
     def preflight_profile(self, profile):
@@ -153,22 +165,22 @@ class V2Study(TernaryStudy):
     def gate(self, label, profile):
         self.preflight_profile(profile)
         arithmetic = self.config['v2']['inference_profiles'][profile].get('arithmetic', 'w2a16')
-        key = label if arithmetic == 'w2a16' else label + '@' + profile
-        reference = self.references.get(key) or self.reference(label, profile if arithmetic != 'w2a16' else 'reference')
+        reference = self.reference(label, profile if arithmetic == 'w2a8' else 'reference')
         key = label + '@' + profile
         result = self.worker('cache-native-' + key, 'cache_native',
                              label=label, profile=profile, references=reference['references'],
-                             library=self.runtime['library'], native=self.exported[label]['native'], minutes=60)
+                             library=self.runtime['library'], native=self.exported[label]['native'],
+                             minutes=60, **self.cache_inputs(label))
         self.native_parity[key] = result
         self.gates[key] = result
         self.summarize()
         return result
 
     def parity_first(self):
+        self.gates.pop('retained-cached-parity', None)
         self.diagnostics = self.worker('freeze-cached-chat-diagnostics', 'diagnostics', minutes=30)
         for label in LABELS:
             if label != 'bonsai2_4b':
-                self.reference(label)
                 self.gate(label, 'reference')
         self.gates['retained-cached-parity'] = {'passed': True}
         self.summarize()
@@ -185,10 +197,10 @@ class V2Study(TernaryStudy):
                                chat=self.chat['chat'], calls=self.chat['calls'], minutes=240, **options)
         self.worker('reload-' + candidate.name, 'reload', checkpoint=prepared['checkpoint'],
                      probes=prepared['probes'], minutes=30)
+        self.reloaded[candidate.name] = prepared['checkpoint']
         self.prepared[candidate.name] = prepared
         self.exported[candidate.name] = self.worker('export-' + candidate.name, 'export',
             checkpoint=prepared['checkpoint'], llama_dir=self.runtime['source'], minutes=40)
-        self.reference(candidate.name)
         self.gate(candidate.name, 'reference')
 
     def fresh_measure(self, label, profile):
@@ -271,17 +283,23 @@ class V2Study(TernaryStudy):
                     else:
                         for profile in self.config['v2']['inference_profiles']:
                             self.fresh_measure(label, profile)
+                # Finish independent profiles before reporting an incomplete
+                # matrix to the workflow, which uses the exit status as its gate.
+                self.active_stage = 'verify-fresh-comparison'
+                if not self.requested_complete('full'):
+                    detail = ', '.join(self.failures) or 'missing or mismatched measurement receipts'
+                    raise RuntimeError(f'fresh comparison incomplete ({detail})')
             except BaseException as error:
                 self.failures[getattr(self, 'active_stage', active)] = f'{type(error).__name__}: {error}'
                 raise
             finally:
                 self.finalize_resume()
 
-    def requested_complete(self):
+    def requested_complete(self, stage=None):
         if (not self.historical_rows
                 or self.gates.get('retained-cached-parity', {}).get('passed') is not True):
             return False
-        if self.args.stage == 'parity':
+        if (stage or self.args.stage) == 'parity':
             return True
         rows = self.expected_rows()
         if self.failures:
@@ -293,12 +311,21 @@ class V2Study(TernaryStudy):
 
         key = label + '@' + profile
         value = self.measured.get(key, {})
-        if (not complete_measurement(value) or self.data is None
+        if (not complete_measurement(value) or self.data is None or value.get('label') != label
                 or value.get('data_fingerprint') != self.data['fingerprint']):
             return False
         if label == 'bonsai2_4b':
-            return True
-        return verified_cache_gate(self, label, profile)
+            return (profile == 'prism' and value.get('backend') == 'CUDA0/Prism/chunk16'
+                    and bool(self.bonsai_artifacts)
+                    and value.get('artifacts', {}).get('artifact_files') == self.bonsai_artifacts)
+        if not verified_cache_gate(self, label, profile):
+            return False
+        gate = self.native_parity[key]
+        return (value.get('backend') == f'CUDA0/{profile}/chunk16'
+                and value.get('inference') == gate['inference']
+                and value.get('runtime') == gate['runtime_files']
+                and value.get('parity') == gate['parity_artifacts']
+                and value.get('native_artifacts') == gate['native_artifacts'])
 
     def finalize_resume(self):
         previous = self.root / 'comparison.json'
@@ -319,25 +346,28 @@ class V2Study(TernaryStudy):
 
     def fresh_row(self, label, profile):
         key = label + '@' + profile
+        value = self.measured.get(key, {})
+        if complete_measurement(value) and not self.completed_row(label, profile):
+            # Preserve the original stage, but keep its stale metrics out of current plots.
+            value = {}
         checkpoint = self.teacher if label == 'fp16' else self.prepared.get(label)
         exported = self.exported.get(label, {})
         if label == 'bonsai2_4b':
             exported = {'artifact_bytes': self.bonsai_export.get('native_payload_bytes'),
                         'language_payload_bytes': self.bonsai_export.get('language_payload_bytes')}
-        row = comparison_row(key, checkpoint, exported, self.measured.get(key, {}))
+        row = comparison_row(key, checkpoint, exported, value)
         row.update(model=label, profile=profile, phase='fresh', origin={'root': str(self.root), 'identity': self.identity},
-                   backend=self.measured.get(key, {}).get('backend'), parity=self.gates.get(key),
-                   runtime=self.measured.get(key, {}).get('runtime'),
-                   inference=self.measured.get(key, {}).get('inference'),
+                   backend=value.get('backend'), parity=self.gates.get(key),
+                   runtime=value.get('runtime'), inference=value.get('inference'),
                    language_payload_bytes=exported.get('language_payload_bytes'),
                    behaviour=(checkpoint or {}).get('behaviour'),
                    training_metrics=(checkpoint or {}).get('metrics'), error=self.row_error(label, profile),
                    precision_scope=(checkpoint or {}).get('precision_scope'))
         if row['error']:
             row['status'] = 'failed'
-        elif self.measured.get(key, {}).get('status') == 'failed':
-            row.update(status='failed', error=self.measured[key].get('error'))
-        elif not complete_measurement(self.measured.get(key, {})):
+        elif value.get('status') == 'failed':
+            row.update(status='failed', error=value.get('error'))
+        elif not complete_measurement(value):
             row['status'] = 'pending'
         return row
 
@@ -354,6 +384,6 @@ class V2Study(TernaryStudy):
                   'historical_import': self.historical_receipt, 'errors': self.failures,
                   'error': next(iter(self.failures.values()), None),
                   'parity_complete': self.gates.get('retained-cached-parity', {}).get('passed') is True,
-                  'complete': bool(rows) and all(row['status'] == 'measured' for row in rows) and not self.failures,
+                  'complete': self.requested_complete('full'),
                   'scope': 'Historical controls retain their original source/runtime/data identities. Fresh rows reuse frozen test inputs with separately gated runtime profiles. New private teacher data never uses public evaluation labels.'}
         write_json(self.root / 'comparison.json', result)

@@ -78,7 +78,7 @@ def _generation_kwargs(tokenizer, tokens: int) -> dict[str, Any]:
 def _generate(model, tokenizer, prompt, tokens: int) -> tuple[int, ...]:
     output = model.generate(**prompt, **_generation_kwargs(tokenizer, tokens))
     prompt_len = prompt["input_ids"].shape[-1]
-    continuation = output[0, prompt_len:]
+    continuation = getattr(output, "sequences", output)[0, prompt_len:]
     if continuation.numel() != tokens:
         raise ValueError(
             f"generation returned {continuation.numel()} tokens; expected {tokens}"

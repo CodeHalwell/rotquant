@@ -10,6 +10,7 @@
 #include <vector>
 
 namespace {
+constexpr int32_t max_output_rows = 16;
 thread_local std::string last_error;
 struct session {
     llama_model * model = nullptr;
@@ -124,6 +125,9 @@ void * rq3_model_open(const char * path, const char * device, uint32_t context) 
         s->no_logits = strcmp(architecture, "qwen35") == 0;
         auto cp = llama_context_default_params();
         cp.n_ctx = context; cp.n_batch = context; cp.n_ubatch = context;
+        // Keep full-context inputs, but reserve the vocabulary head and sampler
+        // scratch only for the largest output this bridge can request.
+        cp.n_outputs_max = max_output_rows;
         cp.n_threads = 4; cp.n_threads_batch = 4;
         cp.type_k = GGML_TYPE_F16; cp.type_v = GGML_TYPE_F16;
         cp.offload_kqv = !cpu; cp.op_offload = !cpu;
@@ -145,13 +149,15 @@ bool rq3_model_is_eog(void * handle, int32_t token) {
 int rq3_model_eval_selected(void * handle, const int32_t * input, int32_t count, bool reset, int32_t selected, float * output) {
     last_error.clear();
     try {
-        if (!handle || !input || (selected && !output) || count < 1 || selected < 0 || selected > count || selected > 16) {
+        if (!handle || !input || (selected && !output) || count < 1 || selected < 0 || selected > count || selected > max_output_rows) {
             throw std::runtime_error("invalid model probe");
         }
         auto & s = *(session *) handle;
         const int vocab = rq3_model_vocab(handle);
         if (!selected && !s.no_logits) { throw std::runtime_error("graph no-logits requires Qwen35"); }
-        compact_mode(s, false);
+        // A zero-output Qwen35 graph has no head or sampler nodes. Detaching
+        // here would force two scheduler rebuilds on every new compact prompt.
+        if (selected) { compact_mode(s, false); }
         validate_input(s, input, count, reset);
         std::vector<llama_token> ids(input, input + count);
         auto batch = llama_batch_get_one(ids.data(), count);

@@ -432,8 +432,11 @@ def test_notebook_cells_execute_in_order_with_mock_colab(tmp_path, monkeypatch):
 
 
 def test_dependency_pins_match_preflight():
+    from packaging.requirements import Requirement
+
     from scripts.preflight_native_gpu import PACKAGES
-    requirements = {line.split("==")[0]: line.split("==")[1] for line in
-                    (pipeline.ROOT / "requirements/native-gpu.txt").read_text().splitlines()
-                    if line and not line.startswith("#")}
-    assert PACKAGES == requirements
+
+    lines = (pipeline.ROOT / "requirements/native-gpu.txt").read_text().splitlines()
+    requirements = [Requirement(line) for line in lines if line and not line.startswith("#")]
+    assert PACKAGES == {req.name: next(iter(req.specifier)).version for req in requirements
+                        if req.marker is None or req.marker.evaluate()}

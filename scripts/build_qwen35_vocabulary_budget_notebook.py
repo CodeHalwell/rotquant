@@ -2,11 +2,17 @@
 """Generate the vocabulary-budget Colab directly (no inherited string rewrites)."""
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from textwrap import dedent
 
 import nbformat
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.colab_notebook_pins import install_cell
 
 OUTPUT = Path("notebooks/qwen35_4b_vocabulary_budget_colab.ipynb")
 
@@ -155,13 +161,8 @@ def build_notebook():
             return path
         """),
         md("## 4. Install the tested experiment dependencies"),
-        code("""
-        packages = [
-            "transformers==5.9.0", "datasets==4.8.5", "accelerate==1.13.0",
-            "safetensors==0.7.0", "sentencepiece==0.2.1", "scipy==1.15.3",
-            "pyyaml==6.0.3", "pandas==2.3.3", "huggingface_hub==1.17.0",
-            "ninja==1.13.0", "nbformat==5.10.4",
-        ]
+        install_cell("""
+        packages = COLAB_PACKAGES
         run_live([sys.executable, "-m", "pip", "install", *packages], "install")
         run_live([sys.executable, "-m", "pip", "install", "-e", str(REPO_DIR), "--no-deps"], "install-project")
         # Keep Colab's GPU-compatible torch; never downgrade it as a side effect.
@@ -185,7 +186,7 @@ def build_notebook():
             if REQUIRE_FAST_HADAMARD:
                 raise RuntimeError(f"Fast kernel failed; inspect {LOG_ROOT}. Set REQUIRE_FAST_HADAMARD=False only to accept a slow fallback.")
             print("WARNING: using the slower torch Hadamard fallback.")
-        """),
+        """, "ninja", "pandas", "nbformat"),
         md("## 5. Optional Hugging Face authentication"),
         code("""
         # Public weights work without a token. Never print secrets or store them in results.

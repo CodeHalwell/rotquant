@@ -203,10 +203,10 @@ verdict and the ordered next steps.
 
 ```bash
 # Core + dev deps (CPU, no GPU required):
-uv sync --extra dev
+uv sync --locked --extra dev
 
 # Add the eval stack (transformers, datasets, lm-eval, …) — installs on CPU too:
-uv sync --extra eval
+uv sync --locked --extra dev --extra eval
 
 # On the GPU box only: the CUDA FWHT kernel (source build, needs nvcc; the
 # pure-torch fallback is used automatically when it's absent):
@@ -222,20 +222,11 @@ Run commands inside the managed venv with `uv run <cmd>`, or activate it first:
 source .venv/bin/activate
 ```
 
-> **Torch wheel:** `uv sync` installs the build pinned in `uv.lock`: PyTorch
-> 2.12 on Python 3.10–3.14 and 2.14 on Python 3.15. The Python 3.15 wheels come
-> from the [official PyTorch indexes](https://pytorch.org/blog/pytorch-2-14-release-blog/)
-> configured in `pyproject.toml`. Linux uses the CUDA 13.0 build, which also
-> runs on CPU when no GPU is present; macOS uses the CPU/MPS build. For a
-> smaller CPU-only Linux environment, or a
-> different CUDA version, follow the [PyTorch install selector](https://pytorch.org/get-started/locally/)
-> and either use `uv pip install` with the appropriate `--extra-index-url`, or add a
-> `[tool.uv.sources]` override in `pyproject.toml` pointing at the wheel index.
-> With pip on Python 3.15, install the matching PyTorch build from that index
-> first, then install RotQuant.
-
-On Python 3.15, the eval extra builds SentencePiece from source and needs
-CMake and a C++17 compiler.
+The evaluation lock uses PyTorch 2.15.0 and Transformers 5.27.1 on Python
+3.11–3.15. Python 3.10 uses PyTorch 2.14.1 and Transformers 5.20.2.
+For a different CUDA build, see the [PyTorch install selector](https://pytorch.org/get-started/locally/).
+The native and ternary Colab installers inherit the runtime's CUDA Torch
+and check its version and import path before and after dependency setup.
 
 The **core foundation + correctness tests run on CPU with just `torch`, `numpy`,
 `scipy`** — no GPU, model download, or CUDA kernel needed.
@@ -449,9 +440,9 @@ perplexity uses its tokenizer directly.
 > [`docs/scientific_validity_review_2026-09-01.md`](docs/scientific_validity_review_2026-09-01.md).
 > The simulator now clones all cache state, fails closed on shared storage,
 > and rejects any run whose uniform 8-bit cache does not reproduce the fp16
-> cache (`eval.kv_cache.endpoint_check_bits`). Notebooks pin
-> `transformers==5.9.0`. The notebooks below still run, but their earlier
-> conclusions must be re-established.
+> cache (`eval.kv_cache.endpoint_check_bits`). The Qwen notebooks target
+> `transformers==5.27.1` on Python 3.11 and newer. Earlier conclusions
+> must be re-established.
 
 Rotation-aware cache experiments use true post-RoPE K/V states. The uniform
 control and held-out dynamic allocator are separate configs:

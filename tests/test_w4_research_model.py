@@ -58,7 +58,12 @@ def test_tiny_qwen_research_arm_recovers_exports_and_reloads(tmp_path, monkeypat
     assert report["metrics"]["recovery"]["steps"] == 2
     numerics = report["metrics"]["recovery"]["numerics"]
     assert numerics["policy"] == "source_forward_fp32_l2_backward_v1"
-    assert numerics["patched_fallbacks"]
+    gdn = source.model.language_model.layers[0].linear_attn
+    if hasattr(gdn, "chunk_gated_delta_rule"):
+        assert numerics["patched_fallbacks"]
+    else:
+        assert numerics["patched_fallbacks"] == []
+        assert torch.isfinite(actual).all()
     for module in source.modules():
         for attribute in ("chunk_gated_delta_rule", "recurrent_gated_delta_rule"):
             function = getattr(module, attribute, None)

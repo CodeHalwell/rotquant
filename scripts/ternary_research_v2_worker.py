@@ -15,7 +15,7 @@ if str(ROOT) not in sys.path:
 import torch
 
 from scripts.cached_decode_models import DecodeTrace, HFDecodeModel, greedy_trace
-from scripts.cached_decode_parity import capture_references, compare_native
+from scripts.cached_decode_parity import capture_references, compare_native, distinct_histories
 from scripts.native_gpu_workflow import artifacts, fingerprint, write_json
 from scripts.ternary_inference import (
     DispatchReceipt,
@@ -80,9 +80,11 @@ class V2Worker(TernaryWorker):
                 'fingerprint': manifest['fingerprint'], 'token_counts': manifest['token_counts']}
 
     def cache_binding(self):
-        return {'identity': self.args.identity, 'checkpoint': artifacts(
-            [self.args.checkpoint / 'rotquant_config.json']) if self.args.checkpoint else artifacts(
-                self.args.source.glob('*.safetensors')),
+        files = ([self.args.checkpoint / 'rotquant_config.json'] if self.args.checkpoint
+                 else list(self.args.source.glob('*.safetensors')))
+        if not files:
+            raise ValueError('no FP16 source weights for cached parity')
+        return {'identity': self.args.identity, 'checkpoint': artifacts(files),
                 'diagnostics': artifacts([self.args.diagnostics]), 'model': self.args.label,
                 'arithmetic': self.profile().arithmetic}
 
@@ -93,7 +95,7 @@ class V2Worker(TernaryWorker):
             verify_checkpoint(self.args.checkpoint)
             model = load_packed_model(self.args.checkpoint, device=self.config['device'], dtype=torch.float16, fallback=True)
         else:
-            model = load_source(self.config)[0]
+            model = load_source({**self.config, 'model': str(self.args.source), 'model_revision': None})[0]
         diagnostic = read(self.args.diagnostics)
         factory = lambda mode: HFDecodeModel(model, self.config['device'], cached=mode != 'recompute')
         from rotquant.ternary_w2a8 import grouped_w2a8_model
@@ -106,18 +108,31 @@ class V2Worker(TernaryWorker):
         return {'references': str(self.output / 'references.json'), 'passed': True,
                 'binding': record['binding']}
 
+    def expected_binding(self, references):
+        binding = self.cache_binding()
+        diagnostic = read(self.args.diagnostics)
+        if (references.get('binding') != binding
+                or references.get('source_cases') != diagnostic['cases']
+                or references.get('stop_ids') != diagnostic['stop_ids']
+                or references.get('max_steps') != diagnostic['max_steps']):
+            raise ValueError('cached references differ from active weights, run or diagnostics')
+        return binding
+
     def cache_native(self):
         from scripts.check_rq3_model import runtime_identity
         from scripts.rq3_test_runtime import NativeTests
         references, profile = read(self.args.references), self.profile()
-        if references.get('binding', {}).get('arithmetic') != profile.arithmetic:
-            raise ValueError('cached references use a different numerical arithmetic lane')
+        binding = self.expected_binding(references)
         profile.apply()
         os.environ['ROTQUANT_REQUIRE_GPU'] = '1'
         runtime = NativeTests(self.args.library)
+        dispatch = DispatchReceipt(self.args.library)
         with runtime.model(self.args.native / 'model.gguf', 'CUDA0', 4160) as model:
-            result = compare_native(lambda mode: model, references, references['binding'], self.output)
+            dispatch.snapshot(reset=True)
+            result = compare_native(lambda mode: model, references, binding, self.output)
             self.compact_parity(model, references, result)
+            result['dispatch'] = require_dispatch(
+                dispatch.snapshot(), expected_model_dispatch(profile, self.args.label))
         result.update(inference=profile.identity(), runtime=artifacts([self.args.library]),
                       runtime_files=runtime_identity(self.args.library),
                       native_artifacts=artifacts(self.args.native.glob('*.gguf')))
@@ -126,13 +141,15 @@ class V2Worker(TernaryWorker):
             raise ValueError('native cached chat parity failed; candidate/profile is blocked')
         return {'passed': True, 'parity': str(self.output / 'parity.json'),
                 'references': str(self.args.references), 'runtime_files': result['runtime_files'],
+                'native_artifacts': result['native_artifacts'],
+                'parity_artifacts': artifacts([self.output / 'parity.json']),
                 'inference': profile.identity()}
 
     def compact_parity(self, model, references, result):
         wrapper = self.profile().wrap(model)
         checks = []
         for case in references['cases']:
-            for history_name, history in case['histories'].items():
+            for history_name, history in distinct_histories(case):
                 checks.append(self.capability_trace(model, wrapper, case, history_name,
                                                     history['continuation_ids']))
         result['capability_checks'] = checks
@@ -154,8 +171,10 @@ class V2Worker(TernaryWorker):
             tokens = self.compact_trace_tokens(wrapper, case['prompt_ids'], continuation)
             for step, (token, expected) in enumerate(zip(tokens, reference)):
                 rows[step]['compact_token_identical'] = token == int(expected.argmax())
+        trailing = rows.pop()
         passed = [all(value for key, value in row.items() if key != 'step') for row in rows]
         return {'id': case['id'], 'history': history_name, 'passed': all(passed), 'rows': rows,
+                'post_continuation': trailing,
                 'first_failed_step': next((i for i, value in enumerate(passed) if not value), None)}
 
     @staticmethod
@@ -182,7 +201,8 @@ class V2Worker(TernaryWorker):
         os.environ['ROTQUANT_REQUIRE_GPU'] = '1'
         parity = read(self.args.parity)
         if (parity.get('passed') is not True or parity.get('inference') != profile.identity()
-                or parity.get('binding', {}).get('model') != self.args.label):
+                or parity.get('binding', {}).get('model') != self.args.label
+                or parity.get('binding', {}).get('identity') != self.args.identity):
             raise ValueError('fresh measurement requires this profile cached-parity receipt')
         if parity['native_artifacts'] != artifacts(self.args.native.glob('*.gguf')):
             raise ValueError('native payload changed after cached parity')

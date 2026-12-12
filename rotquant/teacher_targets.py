@@ -77,8 +77,17 @@ def union_indices(log_probs, topk, required_ids, response_ids):
 def remainder_log_probability(log_probs, indices, valid_mask):
     remainder = log_probs.scatter(-1, indices, -torch.inf)
     full = valid_mask.sum(-1) == log_probs.shape[-1]
-    safe = remainder.masked_fill(full.unsqueeze(-1), 0)
-    return safe.logsumexp(-1).masked_fill(full, -torch.inf)
+    # Avoid an all-negative-infinity logsumexp in the differentiable path.
+    remainder.masked_fill_(full.unsqueeze(-1), 0)
+    return remainder.logsumexp(-1).masked_fill(full, -torch.inf)
+
+
+def _bucket_log_probs(selected, tail):
+    # Normalise once over the explicit IDs plus the aggregated tail. With
+    # 248k classes a dense FP32 log_softmax and a separate tail reduction
+    # can disagree by more than the full-mass tolerance.
+    buckets = torch.cat((selected, tail.unsqueeze(-1)), -1)
+    return buckets - buckets.logsumexp(-1, keepdim=True)
 
 
 def capture_union_targets(logits, topk, temperature, required_ids=(), response_ids=None):
@@ -87,12 +96,15 @@ def capture_union_targets(logits, topk, temperature, required_ids=(), response_i
     if logits.ndim != 3 or not torch.isfinite(logits).all():
         raise ValueError("teacher logits must be finite batch/sequence/vocabulary tensors")
     with torch.no_grad():
-        log_probs = F.log_softmax(logits.float() / temperature, -1)
-        indices, valid = union_indices(log_probs, topk, required_ids, response_ids)
-        selected = log_probs.gather(-1, indices).masked_fill(~valid, -torch.inf)
-        tail = remainder_log_probability(log_probs, indices, valid)
-    target = SparseTeacherTarget(indices.cpu().to(torch.int32), selected.cpu(), valid.cpu(),
-                                 tail.cpu(), float(temperature), logits.shape[-1])
+        scores = logits.float() / temperature
+        scores.sub_(scores.amax(-1, keepdim=True))
+        indices, valid = union_indices(scores, topk, required_ids, response_ids)
+        selected = scores.gather(-1, indices).masked_fill(~valid, -torch.inf)
+        # Reuse our private scratch tensor. A full union has an empty tail.
+        tail = scores.scatter_(-1, indices, -torch.inf).logsumexp(-1)
+        buckets = _bucket_log_probs(selected, tail).cpu()
+    target = SparseTeacherTarget(indices.to(torch.int32).cpu(), buckets[..., :-1], valid.cpu(),
+                                 buckets[..., -1], float(temperature), logits.shape[-1])
     target.validate()
     return target
 
@@ -108,11 +120,12 @@ def sparse_teacher_kl(student_log_probs, target):
     valid = target.valid_mask.to(device)
     student = student_log_probs.gather(-1, indices).masked_fill(~valid, -torch.inf)
     student_tail = remainder_log_probability(student_log_probs, indices, valid)
-    student = torch.cat((student, student_tail.unsqueeze(-1)), -1)
+    student = _bucket_log_probs(student, student_tail)
     teacher = torch.cat((target.log_probs.to(device), target.tail_log_prob.to(device).unsqueeze(-1)), -1)
-    positive = teacher.exp() > 0
+    probability = teacher.exp()
+    positive = probability > 0
     ratio = teacher.masked_fill(~positive, 0) - student.masked_fill(~positive, 0)
-    return (teacher.exp() * ratio).sum(-1)
+    return (probability * ratio).sum(-1)
 
 
 def next_token_mask(input_ids, response_mask=None, attention_mask=None):
@@ -138,9 +151,11 @@ def distillation_loss(student_logits, target, input_ids, *, response_mask=None,
     student = student_logits.float()
     loss = student.sum() * 0
     if kl_weight:
-        log_probs = F.log_softmax(student / target.temperature, -1)
+        # The normalisation constant cancels across all buckets.
+        scores = student / target.temperature
+        scores = scores - scores.detach().amax(-1, keepdim=True)
         loss = loss + kl_weight * target.temperature ** 2 * masked_mean(
-            sparse_teacher_kl(log_probs, target)[:, :-1], mask)
+            sparse_teacher_kl(scores, target)[:, :-1], mask)
     if ce_weight:
         ce = F.cross_entropy(student[:, :-1].reshape(-1, student.shape[-1]),
                              labels.reshape(-1), reduction="none").reshape_as(labels)

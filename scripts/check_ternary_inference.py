@@ -94,48 +94,54 @@ def dispatch_expectations(kernel):
     return expected_model_dispatch(profile, "ternary_operator_fixture")
 
 
-def operator_case(runtime, backend, kernel, matrix, signs, inputs, mode, rows=None, columns=None):
-    os.environ["ROTQUANT_RQ3_KERNEL"] = "reference"
-    reference = runtime.operator(backend, matrix, signs, inputs, mode=mode, rows=rows, columns=columns)
-    os.environ["ROTQUANT_RQ3_KERNEL"] = kernel
-    actual = runtime.operator(backend, matrix, signs, inputs, mode=mode, rows=rows, columns=columns)
+def operator_reference(runtime, backend, kernel, matrix, signs, inputs, mode, rows, columns):
     if kernel == "ternary-w2a8" and matrix.layout.bits == 2:
         from rotquant.ternary_w2a8 import native_w2a8_reference
-        reference = native_w2a8_reference(matrix, signs, inputs, rows=rows, columns=columns)
+        return native_w2a8_reference(matrix, signs, inputs, rows=rows, columns=columns)
+    return runtime.operator(backend, matrix, signs, inputs, mode=mode, rows=rows, columns=columns)
+
+
+def operator_case(runtime, backend, kernel, reference, matrix, signs, inputs, mode, rows, columns):
+    actual = runtime.operator(backend, matrix, signs, inputs, mode=mode, rows=rows, columns=columns)
     np.testing.assert_allclose(actual, reference, rtol=.002, atol=.001)
     if ("gemm" not in kernel and kernel != "tensorcore-fused") or mode == 1:
         np.testing.assert_array_equal(actual, reference)
-    return {"tokens": len(inputs), "max_abs": float(np.abs(actual - reference).max()),
+    bits = matrix.layout.bits
+    return {"bits": bits, "scale_bits": 8 if bits == 4 else 16, "width": inputs.shape[1],
+            "permuted": rows is not None, "tokens": len(inputs),
+            "max_abs": float(np.abs(actual - reference).max()),
             "exact": bool(np.array_equal(actual, reference)), "passed": True}
 
 
-def operator_fixture_rows(runtime, backend, kernel, bits, width, generator):
+def operator_inputs(bits, width, generator):
     matrix = matrix_fixture(bits, width)
     signs = generator.choice(np.array([-1, 1], dtype=np.int8), width)
-    rows = []
     for count in (1, 7, 16, 17):
         inputs = generator.normal(0, .3, (count, width)).astype(np.float16).astype(np.float32)
         permuted = count == 7 and bits != 6
         row_map = np.ascontiguousarray(generator.permutation(5), dtype=np.int32) if permuted else None
         col_map = np.ascontiguousarray(generator.permutation(width), dtype=np.int32) if permuted else None
-        row = operator_case(runtime, backend, kernel, matrix, signs, inputs, 1 if bits == 6 else 0,
-                            rows=row_map, columns=col_map)
-        row["permuted"] = permuted
-        rows.append({"bits": bits, "scale_bits": 8 if bits == 4 else 16, "width": width, **row})
-    return rows
+        yield matrix, signs, inputs, 1 if bits == 6 else 0, row_map, col_map
 
 
 def operator_check(runtime, backend, kernel, *, production_widths=False):
     generator = np.random.default_rng(1707)
-    rows = []
+    widths = (2560, 9216) if production_widths else (256,)
+    cases = [case for bits in (2, 4, 6) for width in widths
+             for case in operator_inputs(bits, width, generator)]
     dispatch = DispatchReceipt(runtime.library) if backend.startswith("CUDA") else None
+    # No reference execution may contribute to the requested kernel's counts.
+    os.environ["ROTQUANT_RQ3_KERNEL"] = "reference"
+    try:
+        references = [operator_reference(runtime, backend, kernel, *case) for case in cases]
+    finally:
+        os.environ["ROTQUANT_RQ3_KERNEL"] = kernel
     if dispatch:
         dispatch.snapshot(reset=True)
-    for bits in (2, 4, 6):
-        for width in ((2560, 9216) if production_widths else (256,)):
-            rows.extend(operator_fixture_rows(runtime, backend, kernel, bits, width, generator))
+    rows = [operator_case(runtime, backend, kernel, reference, *case)
+            for case, reference in zip(cases, references, strict=True)]
     receipt = dispatch.snapshot() if dispatch else None
-    if receipt:
+    if dispatch:
         require_dispatch(receipt, dispatch_expectations(kernel))
     return {"rows": rows, "dispatch": receipt,
             "cuda_kernel_executed": backend.startswith("CUDA"),

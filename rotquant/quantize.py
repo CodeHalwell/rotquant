@@ -262,6 +262,22 @@ class QuantConfig:
                 defaults[1] if self.mse_search_hi is None else self.mse_search_hi)
 
 
+def _decode_scalar(codebook: ScalarCodebook, indices: torch.Tensor) -> torch.Tensor:
+    centroids = codebook.centroids.to(indices.device)
+    if indices.device.type == "cpu":
+        return centroids.index_select(0, indices.flatten()).view_as(indices)
+    return centroids[indices]
+
+
+def _apply_scales(values: torch.Tensor, scales: torch.Tensor, group_size: int) -> torch.Tensor:
+    # Broadcast one scale per full group without materialising another
+    # weight-sized matrix of repeated scales. Preserve partial final groups.
+    if scales.shape[1] * group_size == values.shape[1]:
+        grouped = values.view(*scales.shape, group_size)
+        return (grouped * scales.unsqueeze(-1)).view_as(values)
+    return values * _expand_scales(scales, group_size, values.shape[1])
+
+
 @dataclass
 class QuantizedWeight:
     packed: PackedTensor
@@ -317,21 +333,18 @@ class QuantizedWeight:
             )
         else:
             idx = idx.reshape(self.out_features, self.in_features)
-            centroids = self.codebook.centroids.to(idx.device)
-            q = centroids[idx]
+            q = _decode_scalar(self.codebook, idx)
         scales = self.main_scales()
         if scales is not None:
             sgs = self.scale_group_size if self.scale_group_size is not None else self.group_size
-            w = q * _expand_scales(scales, sgs, self.in_features)
+            w = _apply_scales(q, scales, sgs)
         else:
             w = q
         if self.residual_packed is not None:
             ridx = unpack_indices(self.residual_packed).reshape(
                 self.out_features, self.in_features)
-            rc = self.residual_codebook.centroids.to(ridx.device)[ridx]
-            rs = _expand_scales(
-                self.residual_scale_values(), self.group_size, self.in_features)
-            w = w + rc * rs
+            rc = _decode_scalar(self.residual_codebook, ridx)
+            w = w + _apply_scales(rc, self.residual_scale_values(), self.group_size)
         return w
 
     def bit_budget(self) -> BitBudget:

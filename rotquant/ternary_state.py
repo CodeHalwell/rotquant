@@ -65,6 +65,8 @@ def source_state_digest(source):
 
 def checkpoint_contract(source, name, config, train_calls, validation_calls):
     settings = asdict(config)
+    if config.activation_aware:
+        settings["activation_fit"] = "ternary-coordinate-mean-diagonal-ridge-v1"
     for key in ("checkpoint_dir", "checkpoint_interval", "resume", "max_blocks"):
         settings.pop(key, None)
     def calls_digest(records):

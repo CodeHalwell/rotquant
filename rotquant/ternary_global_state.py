@@ -31,7 +31,8 @@ def global_contract(model, train, validation, config, latent_identities, audit_i
     settings = asdict(config)
     for key in ("checkpoint_dir", "resume", "checkpoint_interval"):
         settings.pop(key)
-    return {"version": 1, "objective": "response-union-ce-kl-global-assignment-qat-v1",
+    return {"version": 2, "objective": "response-union-ce-kl-global-assignment-qat-v1",
+            "selection": "validation-schedule-only",
             "source": content_digest({"model": source_state_digest(model),
                                       "vocabulary": vocabulary_state(model)}),
             "config": content_digest(settings),

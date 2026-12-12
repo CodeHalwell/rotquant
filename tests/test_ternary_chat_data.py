@@ -12,6 +12,7 @@ from scripts.ternary_chat_data import (
     load_prompt_jsonl,
     partition_prompts,
     prompt_identity,
+    teacher_required_ids,
     template_input_ids,
     validate_chat_manifest,
 )
@@ -56,6 +57,26 @@ def frozen(**kwargs):
 
 def test_real_chat_template_returns_flat_token_ids(chat_tokenizer):
     assert template_input_ids(chat_tokenizer, [{"role": "user", "content": "hello"}]) == [1, 2]
+
+
+def test_distinct_json_delimiters_survive_teacher_topk_and_keep_tail_mass():
+    from rotquant.teacher_targets import capture_union_targets
+
+    class MergingTokenizer(Tokenizer):
+        def encode(self, text, add_special_tokens=False):
+            if text == "{}[]:\n":
+                return [150, 151, 61, 13]
+            return super().encode(text, add_special_tokens)
+
+    required = teacher_required_ids(MergingTokenizer(), [166])
+    logits = torch.zeros(1, 2, 200)
+    logits[..., 1] = 4
+    target = capture_union_targets(logits, 1, 1., required, torch.tensor([[3, 2]]))
+    active = target.indices[0, 0][target.valid_mask[0, 0]].tolist()
+    assert {1, 2, 150, 151, 166, *(ord(char) + 3 for char in "{}[]")} <= set(active)
+    assert len(active) == len(set(active))
+    mass = target.log_probs.exp().sum(-1) + target.tail_log_prob.exp()
+    torch.testing.assert_close(mass, torch.ones_like(mass))
 
 
 def test_complete_turns_have_source_template_disjoint_hashes_and_eos_supervision(tmp_path):

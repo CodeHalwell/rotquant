@@ -28,6 +28,22 @@ class TinyTied(nn.Module):
 
 
 @pytest.mark.parametrize("bits", [6, 8])
+def test_sparse_lookup_crosses_chunk_boundaries_in_input_order(bits):
+    torch.manual_seed(21)
+    owner = quantize_vocabulary(TinyTied().embedding.weight, VocabularyConfig(
+        bits=bits, block=32, group_size=32, chunk_rows=4))
+    # Put the short final chunk first to exercise unequal internal offsets.
+    owner = type(owner)(owner.chunks[-1:] + owner.chunks[:-1], owner.config,
+                        (17, 64), torch.float32, owner.source_digest)
+    dense = torch.cat([x for _, x in owner.reconstructed_chunks()])
+    for ids in (torch.empty((1, 0), dtype=torch.int32), torch.tensor(16),
+                torch.tensor([[16, 4, 5, 0, 4], [3, 12, 1, 9, 5]], dtype=torch.int32).T):
+        torch.testing.assert_close(owner.lookup(ids), dense[ids.long()], rtol=0, atol=0)
+    with pytest.raises(IndexError):
+        owner.lookup(torch.tensor([-1]))
+
+
+@pytest.mark.parametrize("bits", [6, 8])
 def test_chunked_prototype_restores_source_and_tie(tmp_path, bits):
     torch.manual_seed(5)
     model = TinyTied()

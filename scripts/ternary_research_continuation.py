@@ -33,6 +33,9 @@ class HashVerifier:
     def __call__(self, files):
         try:
             return all(self.matches(Path(name), expected) for name, expected in files.items())
+        except TimeoutError:
+            # An unfinished verification must not invalidate saved results.
+            raise
         except OSError:
             return False
 

@@ -58,9 +58,11 @@ def train_blocks(model, candidate, worker, manifest):
     data = {split: [{k: v for k, v in batch.items() if k != 'response_mask'} for batch in
                      fitting_batches(manifest, worker.data, worker.config, split)]
             for split in ('train', 'validation')}
+    # Attempts change on restart. Keep the latents with the checkpoints that bind them.
+    state_dir = worker.args.root / 'training-state' / candidate.name
     cfg.update(source_id=worker.args.identity, data_id=fitting_identity(manifest, worker.data, worker.config),
-               checkpoint_dir=str(worker.args.root / 'training-state' / candidate.name),
-               training_artifact_dir=str(worker.output / 'training-artifacts'),
+               checkpoint_dir=str(state_dir),
+               training_artifact_dir=str(state_dir / 'training-artifacts'),
                retain_latents=True, activation_aware=True,
                train_batches=len(data['train']), validation_batches=len(data['validation']))
     if candidate.method == 'haware':

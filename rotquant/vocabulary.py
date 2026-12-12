@@ -13,16 +13,18 @@ import json
 import math
 import os
 import time
+from bisect import bisect_right
 from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
+from itertools import accumulate
 from pathlib import Path
 
 import torch
 from torch import nn
 
-from .pack import PackedTensor
-from .quantize import QuantConfig, QuantizedWeight, Quantizer
+from .pack import PackedTensor, unpack_indices
+from .quantize import QuantConfig, QuantizedWeight, Quantizer, _apply_scales, _decode_scalar
 from .rotate import RandomizedHadamard
 from .utils import write_result
 
@@ -142,6 +144,7 @@ class PackedVocabulary(nn.Module):
             chunk.codebook = shared_codebook
         if sum(q.out_features for q in chunks) != self.vocab_size:
             raise ValueError("packed vocabulary has incomplete rows")
+        self._row_ends = tuple(accumulate(q.out_features for q in chunks))
         self.fingerprint = hashlib.sha256(json.dumps({
             "protocol": VOCABULARY_PROTOCOL, "config": asdict(config),
             "source_digest": source_digest,
@@ -178,36 +181,40 @@ class PackedVocabulary(nn.Module):
     def lookup(self, ids):
         if ids.dtype not in (torch.int32, torch.int64):
             raise TypeError("embedding ids must be int32 or int64")
-        flat = ids.reshape(-1)
-        if flat.numel() and (flat.min() < 0 or flat.max() >= self.vocab_size):
+        # Transfer only token IDs once. A per-chunk nonzero() would synchronise
+        # the device for every vocabulary chunk, even for one decode token.
+        flat = ids.reshape(-1).tolist()
+        if flat and (min(flat) < 0 or max(flat) >= self.vocab_size):
             raise IndexError("vocabulary index out of range")
-        result = torch.empty((flat.numel(), self.hidden_size), device=ids.device,
+        result = torch.empty((len(flat), self.hidden_size), device=ids.device,
                              dtype=self.execution_dtype)
-        start = 0
-        for chunk in self.chunks:
-            positions = ((flat >= start) & (flat < start + chunk.out_features)).nonzero().flatten()
-            # Bound lookup temporaries to the same row-chunk limit as projection.
-            for offset in range(0, len(positions), self.config.chunk_rows):
-                selected = positions[offset:offset + self.config.chunk_rows]
-                rows = (flat[selected] - start).to(chunk.packed.data.device)
-                cols = torch.arange(self.hidden_size, device=rows.device)
-                bits = (rows[:, None] * self.hidden_size + cols) * self.config.bits
-                word, shift = bits // 32, bits % 32
-                words = chunk.packed.data
-                low = (words[word].long() & 0xFFFFFFFF) >> shift
-                spill = shift + self.config.bits > 32
-                if spill.any():
-                    low[spill] |= ((words[word[spill] + 1].long() & 0xFFFFFFFF)
-                                   << (32 - shift[spill]))
-                indices = low & ((1 << self.config.bits) - 1)
-                centroids = chunk.codebook.centroids.to(rows.device)
-                scales = chunk.scales[rows].float().repeat_interleave(
-                    self.config.group_size, dim=1)
-                rotated = centroids[indices] * scales
-                result[selected] = self.rotation.inverse_activation(
-                    rotated.to(ids.device)).to(result.dtype)
-            start += chunk.out_features
+        for offset in range(0, len(flat), self.config.chunk_rows):
+            selected = flat[offset:offset + self.config.chunk_rows]
+            rotated = self._lookup_rotated(selected)
+            result[offset:offset + len(selected)] = self.rotation.inverse_activation(
+                rotated.to(ids.device)).to(result.dtype)
         return result.reshape(*ids.shape, self.hidden_size)
+
+    def _lookup_rotated(self, selected):
+        # Rows start on word boundaries. Gather packed rows before unpacking
+        # so repeated and out-of-order IDs share one bounded transform.
+        width = self.hidden_size * self.config.bits // 32
+        words, scales = [], []
+        for token in selected:
+            index = bisect_right(self._row_ends, token)
+            chunk = self.chunks[index]
+            row = token - (self._row_ends[index] - chunk.out_features)
+            data = chunk.packed.data.narrow(0, row * width, width)
+            # A manually sharded owner can span devices. Keep transfers
+            # confined to the requested packed rows and their scales.
+            device = words[0].device if words else data.device
+            words.append(data.to(device))
+            scales.append(chunk.scales[row].to(device))
+        shape = (len(selected), self.hidden_size)
+        data = words[0] if len(words) == 1 else torch.cat(words)
+        packed = PackedTensor(data, shape, self.config.bits, math.prod(shape))
+        values = _decode_scalar(self.chunks[0].codebook, unpack_indices(packed))
+        return _apply_scales(values, torch.stack(scales).float(), self.config.group_size)
 
     def project(self, x):
         if self.projection_mode == "dense_equivalent":

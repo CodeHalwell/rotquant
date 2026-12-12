@@ -104,3 +104,56 @@ def test_invalid_nonfinite_or_out_of_vocabulary_stops():
         stop_metrics([0, 1], [2])
     with pytest.raises(ValueError, match='nonnegative integers'):
         validate_cases([{'id': 'a', 'prompt_ids': [True], 'teacher_ids': [1]}])
+
+
+@pytest.mark.parametrize('tokens', [[2], [1, 1, 2], [1, 1, 1]])
+def test_decision_gate_preserves_post_stop_and_cap_diagnostics(tmp_path, tokens):
+    calls = []
+
+    class Toy:
+        def __init__(self, drift):
+            self.drift = drift
+
+        def evaluate(self, ids, *, reset=False, selected=1):
+            self.step = len(ids) - 1 if reset else self.step + len(ids)
+            calls.append(self.step)
+            logits = np.zeros(3, dtype=np.float32)
+            logits[tokens[min(self.step, len(tokens) - 1)]] = 1.
+            if self.step == self.drift:
+                logits += .02
+            return logits
+
+    case = {'id': 'single', 'prompt_ids': [0], 'teacher_ids': tokens}
+    record = capture_references(lambda m: Toy(None if m == 'recompute' else len(tokens)),
+                                [case], [2], tmp_path / 'hf', {}, 3)
+    assert record['passed']
+    histories = record['cases'][0]['histories']
+    assert histories['candidate']['reused_from'] == 'teacher'
+    assert len(calls) == len(tokens) + 3 * (len(tokens) + 1)
+    assert len(list((tmp_path / 'hf').rglob('[0-9]*.npy'))) == len(tokens) + 1
+    for check in histories['teacher']['hf_checks']:
+        assert len(check['rows']) == len(tokens) and check['first_failed_step'] is None
+        assert not check['post_continuation']['passed']
+    native = compare_native(lambda m: Toy(len(tokens)), record, {}, tmp_path / 'native')
+    assert native['passed'] and len(native['rows']) == 1
+    assert native['rows'][0]['also_covers_candidate']
+    broken = compare_native(lambda m: Toy(len(tokens) - 1), record, {}, tmp_path / 'broken')
+    assert not broken['passed']
+    assert broken['rows'][0]['checks'][0]['first_failed_step'] == len(tokens) - 1
+    changed = copy.deepcopy(record)
+    changed['cases'][0]['histories']['candidate']['continuation_ids'] = [0, 2]
+    with pytest.raises(ValueError, match='trajectory reuse'):
+        verify_references(changed, {})
+
+
+def test_hf_adapter_projects_only_requested_positions_when_supported():
+    class Selective(CachedToy):
+        def forward(self, input_ids, attention_mask, use_cache, past_key_values=None, logits_to_keep=0):
+            assert logits_to_keep == 2
+            output = super().forward(input_ids, attention_mask, use_cache, past_key_values)
+            output.logits = output.logits[:, -logits_to_keep:]
+            return output
+
+    expected = HFDecodeModel(CachedToy(), 'cpu').evaluate([1, 2, 3], reset=True, selected=2)
+    actual = HFDecodeModel(Selective(), 'cpu').evaluate([1, 2, 3], reset=True, selected=2)
+    np.testing.assert_array_equal(actual, expected)

@@ -1,9 +1,20 @@
 # CUDA Torch is inherited from Colab, constrained to its existing version.
 # These packages are installed in a dedicated system-site-packages venv.
-transformers==5.9.0
+transformers==5.27.1 ; python_version >= "3.11"
+transformers==5.20.2 ; python_version < "3.11"
+huggingface-hub==2.7.0
+tokenizers==0.23.3
+kernels==0.19.1 ; python_version >= "3.11"
+regex==2026.12.10 ; python_version >= "3.11"
+regex==2026.9.29 ; python_version < "3.11"
 safetensors==0.8.0
-sentencepiece==0.2.1
-scipy==1.15.3
-pyyaml==6.0.3
-ninja==1.13.0
-cmake==3.31.10
+sentencepiece==0.2.3
+numpy==2.5.5 ; python_version >= "3.12"
+numpy==2.4.6 ; python_version == "3.11"
+numpy==2.2.6 ; python_version < "3.11"
+scipy==1.18.1 ; python_version >= "3.12"
+scipy==1.17.1 ; python_version == "3.11"
+scipy==1.15.3 ; python_version < "3.11"
+pyyaml==6.0.4
+ninja==1.13.2
+cmake==4.5.1

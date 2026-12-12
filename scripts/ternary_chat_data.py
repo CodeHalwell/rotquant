@@ -145,7 +145,11 @@ def fixture_context_messages(tokenizer, item, context_length):
 
 def teacher_required_ids(tokenizer, stop_ids):
     required = {int(x) for x in stop_ids}
-    for text in ("<|im_start|>", "<|im_end|>", "<|endoftext|>", "<think>", "</think>", "{}[]:\n"):
+    # A tokenizer may merge {} or [] even though individual delimiters are
+    # separate decisions when generating a non-empty object or array.
+    delimiters = "{}[]:\n"
+    for text in ("<|im_start|>", "<|im_end|>", "<|endoftext|>", "<think>", "</think>",
+                 delimiters, *delimiters):
         values = tokenizer.encode(text, add_special_tokens=False)
         required.update(values)
     return sorted(required)

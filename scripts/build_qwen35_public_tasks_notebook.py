@@ -134,8 +134,8 @@ def build_notebook():
         before model loading. Language detection and checker randomness are seeded.
         """),
         code("""
-        run_live([sys.executable, "-m", "pip", "install", "nltk==3.9.2", "langdetect==1.0.9",
-                  "immutabledict==4.2.1", "absl-py==2.3.1"], "checker-dependencies")
+        run_live([sys.executable, "-m", "pip", "install", "nltk==3.10.4", "langdetect==1.0.9",
+                  "immutabledict==4.3.1", "absl-py==2.5.1"], "checker-dependencies")
         if USE_HF_SECRET:
             from google.colab import userdata
             token = userdata.get("HF_TOKEN")
@@ -201,7 +201,7 @@ def build_notebook():
         code("""
         from scripts.run_unsloth_qwen35_4b_kl import LLAMA_CPP_PYTHON_REVISION
         run_live([sys.executable, "-m", "pip", "install", "diskcache==5.6.3", "jinja2==3.1.6",
-                  "typing-extensions==4.15.0"], "llama-dependencies")
+                  "typing-extensions==4.16.0"], "llama-dependencies")
         check_build = ("import torch; from scripts.run_qwen35_fresh_eval import llama_build_identity; "
                        "print(llama_build_identity()); import llama_cpp; "
                        "assert llama_cpp.llama_supports_gpu_offload(), 'CUDA offload unavailable'")

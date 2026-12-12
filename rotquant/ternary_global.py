@@ -110,7 +110,7 @@ class GlobalTernaryTrainer:
     def update(self):
         self.optimizer.zero_grad(set_to_none=True)
         record = self.train[self.step % len(self.train)]
-        self.model.train(bool(getattr(self.model, "is_gradient_checkpointing", False)))
+        self.model.train(_checkpointing_active(self.model))
         for module in self.model.modules():
             if isinstance(module, (torch.nn.Dropout, torch.nn.BatchNorm1d,
                                    torch.nn.BatchNorm2d, torch.nn.BatchNorm3d)):
@@ -135,9 +135,6 @@ class GlobalTernaryTrainer:
         improved = loss < self.best_loss - self.config.min_improvement
         self.history.append({"step": self.step, "validation_loss": loss, "behaviour": behaviour,
                              "behaviour_accepted": accepted, "rejected_metrics": reasons})
-        if self.step % self.config.dense_audit_interval == 0 or self.step == self.config.steps:
-            self.history[-1]["dense_audit"] = audit_dense_kl(
-                self.model, self.audits, self.config, self.device)
         if improved and accepted:
             self.best_loss, self.best_step, self.stale = loss, self.step, 0
             self.best, self.selected_behaviour = parameter_snapshot(self.model), behaviour
@@ -148,13 +145,21 @@ class GlobalTernaryTrainer:
         return self.step >= self.config.steps or bool(
             self.config.early_stopping_patience and self.stale >= self.config.early_stopping_patience)
 
+    def record_evaluations(self):
+        final = self.step == self.config.steps
+        validate = final or self.step % self.config.validation_interval == 0
+        if validate:
+            self.validate()
+        if self.audits and (final or self.step % self.config.dense_audit_interval == 0):
+            if not validate:
+                self.history.append({"step": self.step})
+            self.history[-1]["dense_audit"] = audit_dense_kl(
+                self.model, self.audits, self.config, self.device)
+
     def run(self):
         while not self.finished():
             self.update()
-            if (self.step % self.config.validation_interval == 0
-                    or self.step % self.config.dense_audit_interval == 0
-                    or self.step == self.config.steps):
-                self.validate()
+            self.record_evaluations()
             if self.step % self.config.checkpoint_interval == 0 or self.finished():
                 self.save()
         attempted = parameter_snapshot(self.model)
@@ -286,16 +291,23 @@ def run_global(model, sites, latents, train, validation, config, evaluator, path
     return stats
 
 
+def _checkpointing_active(model):
+    active = getattr(model, "is_activation_checkpointing", None)
+    return bool(getattr(model, "is_gradient_checkpointing", False) if active is None else active)
+
+
 @contextmanager
 def checkpointed_training(model, config):
-    supported = callable(getattr(model, "gradient_checkpointing_enable", None))
-    original = bool(getattr(model, "is_gradient_checkpointing", False))
+    api = "activation_checkpointing" if hasattr(model, "activation_checkpointing_enable") else "gradient_checkpointing"
+    enable = getattr(model, f"{api}_enable", None)
+    supported = callable(enable)
+    original = _checkpointing_active(model)
     enabled = supported and config.gradient_checkpointing
     if enabled and not original:
-        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        enable(**{f"{api}_kwargs": {"use_reentrant": False}})
     try:
         yield {"requested": config.gradient_checkpointing, "supported": supported,
                "enabled": enabled or original, "use_reentrant": False}
     finally:
         if enabled and not original:
-            model.gradient_checkpointing_disable()
+            getattr(model, f"{api}_disable")()

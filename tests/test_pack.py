@@ -26,6 +26,21 @@ def test_pack_roundtrip_all_bitwidths():
         _roundtrip(idx, bits)
 
 
+@pytest.mark.parametrize("bits", range(1, 17))
+def test_unpack_signed_words_and_partial_periods_against_integer_stream(bits):
+    for count in (0, 1, 15, 16, 17, 31, 32, 33, 137):
+        # Include non-zero padding, set sign bits and non-contiguous storage.
+        nwords = packed_word_count(count, bits)
+        data = torch.tensor([-1, 0, -2147483648, 0, 0x12345678, 0] * nwords,
+                            dtype=torch.int32)[:2*nwords:2]
+        stream = sum((x & 0xffffffff) << (32*i) for i, x in enumerate(data.tolist()))
+        expected = [(stream >> (bits*i)) & ((1 << bits) - 1) for i in range(count)]
+        packed = PackedTensor(data, (1, count), bits, count)
+        actual = unpack_indices(packed)
+        assert actual.dtype == torch.int64
+        assert actual.tolist() == [expected]
+
+
 @pytest.mark.parametrize("bits", range(1, 9))
 @pytest.mark.parametrize("numel", [0, 1, 7, 31, 32, 33, 65, 257])
 def test_optimized_profile_packing_has_exact_word_count(bits, numel):

@@ -7,7 +7,7 @@ from scripts.cached_decode_models import DecodeTrace, greedy_trace
 from scripts.native_gpu_workflow import fingerprint, write_json
 from scripts.w4_research_worker import parity_row
 
-PROTOCOL = 'ternary-cached-chat-parity-v1'
+PROTOCOL = 'ternary-cached-chat-parity-v2'
 MODES = ('cached', 'chunked', 'recompute')
 
 
@@ -79,7 +79,11 @@ def trace_rows(model, prompt, continuation, mode, stop_ids, reference_paths, dir
             np.save(path, checked_logits(trace.logits), allow_pickle=False)
             row['actual_logits_path'] = str(path)
         rows.append(row)
+    # Generation consumes exactly N predictions, including the stop decision.
+    # Keep the additional, forced transition for diagnosing cache state.
+    trailing = rows.pop()
     return {'mode': mode, 'passed': all(row['passed'] for row in rows), 'rows': rows,
+            'post_continuation': trailing,
             'first_failed_step': next((r['step'] for r in rows if not r['passed']), None),
             'first_argmax_difference': next((r['step'] for r in rows
                 if r['actual']['argmax'] != r['reference']['argmax']), None)}
@@ -112,6 +116,9 @@ def capture_references(factory, cases, stop_ids, directory, binding, max_steps=1
         histories = {'teacher': case['teacher_ids'], 'candidate': candidate.tokens}
         record = {'id': case['id'], 'prompt_ids': case['prompt_ids'], 'histories': {}}
         for name, continuation in histories.items():
+            if name == 'candidate' and continuation == histories['teacher']:
+                record['histories'][name] = {**record['histories']['teacher'], 'reused_from': 'teacher'}
+                continue
             record['histories'][name] = capture_history(factory, case, continuation, stop_ids,
                                                         root / case['id'] / name)
         records.append(record)
@@ -130,7 +137,8 @@ def verify_references(record, binding):
     if not record.get('passed') or not record.get('cases'):
         raise ValueError('packed PyTorch cached/no-cache parity did not pass')
     cases = validate_cases(record['source_cases'], record['max_steps'])
-    if record['cases_fingerprint'] != fingerprint(cases) or len(cases) != len(record['cases']):
+    if (record['cases_fingerprint'] != fingerprint(cases)
+            or [c['id'] for c in cases] != [c['id'] for c in record['cases']]):
         raise ValueError('cached-decode prompt binding changed')
     expected = {case['id']: case for case in cases}
     for case in record['cases']:
@@ -139,14 +147,32 @@ def verify_references(record, binding):
             raise ValueError('cached-decode histories changed')
         if case['histories']['teacher']['continuation_ids'] != source['teacher_ids']:
             raise ValueError('cached-decode teacher trajectory changed')
-        for history in case['histories'].values():
+        for _, history in distinct_histories(case):
+            validate_case({'id': case['id'], 'prompt_ids': case['prompt_ids'],
+                           'teacher_ids': history['continuation_ids']}, record['max_steps'])
             verify_history(history)
+
+
+def distinct_histories(case):
+    histories = case['histories']
+    for name, history in histories.items():
+        if 'reused_from' in history:
+            if name != 'candidate' or history != {**histories['teacher'], 'reused_from': 'teacher'}:
+                raise ValueError('invalid cached-decode trajectory reuse')
+            continue
+        yield name, history
 
 
 def verify_history(history):
     paths, hashes = history['reference_paths'], history['reference_sha256']
     if len(paths) != len(hashes) or len(paths) != len(history['continuation_ids'])+1:
         raise ValueError('incomplete cached-decode reference trajectory')
+    checks = history['hf_checks']
+    if ([check['mode'] for check in checks] != ['cached', 'chunked']
+            or any(not check['passed'] or len(check['rows']) != len(paths)-1
+                   or any(not row['passed'] or row['step'] != i for i, row in enumerate(check['rows']))
+                   for check in checks)):
+        raise ValueError('incomplete or failed cached-decode decision checks')
     if any(Path(path).is_symlink() or file_hash(path) != expected for path, expected in zip(paths, hashes)):
         raise ValueError('cached-decode reference logits changed')
 
@@ -157,14 +183,16 @@ def compare_native(factory, references, binding, directory):
     directory.mkdir(parents=True, exist_ok=True)
     rows = []
     for case in references['cases']:
-        for history_name, history in case['histories'].items():
+        for history_name, history in distinct_histories(case):
             destination = directory / case['id'] / history_name
             destination.mkdir(parents=True, exist_ok=True)
             checks = [trace_rows(factory(mode), case['prompt_ids'], history['continuation_ids'],
                 mode, references['stop_ids'], history['reference_paths'], destination) for mode in MODES]
-            rows.append({'id': case['id'], 'history': history_name, 'checks': checks})
+            rows.append({'id': case['id'], 'history': history_name, 'checks': checks,
+                         'also_covers_candidate': 'reused_from' in case['histories']['candidate']})
     result = {'protocol': PROTOCOL, 'binding': binding, 'cases_fingerprint': references['cases_fingerprint'],
               'passed': all(check['passed'] for row in rows for check in row['checks']), 'rows': rows,
-              'boundary': 'Fixed identical histories; raw greedy mismatches retained, exact tie-set numerical conformance is separate from identical generation.'}
-    write_json(directory / 'parity.json', result)
+              'boundary': 'Fixed histories through the final decision. Post-continuation logits are diagnostic. Exact tie-set agreement is separate from identical generation.'}
+    # Only the worker can publish parity.json after capability and dispatch checks.
+    write_json(directory / 'logit-parity.json', result)
     return result

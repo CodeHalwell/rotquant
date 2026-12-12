@@ -44,9 +44,12 @@ def capture_probes(model, prompts, device, *, prompt_tokens=64, logit_positions=
             raise ValueError("nonfinite probe logits")
         tensors[f"p{index}.logits"] = selected
         del output, logits
-        tensors[f"p{index}.generated"] = model.generate(
+        generated = model.generate(
             **inputs, max_new_tokens=new_tokens, do_sample=False,
-        ).detach().cpu().contiguous()
+        )
+        sequences = getattr(generated, "sequences", generated)
+        tensors[f"p{index}.generated"] = sequences.detach().cpu().contiguous()
+        del generated, sequences
     return tensors
 
 

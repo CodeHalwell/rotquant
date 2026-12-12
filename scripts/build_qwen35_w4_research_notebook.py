@@ -274,7 +274,7 @@ def setup_cells():
         USE_HF_SECRET = False
         RESULT_BASE = Path("/content/drive/MyDrive/rotquant/w4_research")
         LOCAL_BASE = Path("/content/rotquant-w4-research")
-        UV_VERSION = "0.9.5"
+        UV_VERSION = "0.13.15"
 
         assert SOURCE_MODE in {"upload", "git"}
         assert SEEDS and len(set(SEEDS)) == len(SEEDS) and all(type(seed) is int and seed >= 0 for seed in SEEDS)
@@ -370,16 +370,29 @@ def environment_cells():
         run_live([*check, "--output", str(SETUP_LOGS / "torch-before.json")], "torch-before", 60)
         constraints = VENV / "torch-constraint.txt"
         constraints.write_text(f"torch=={TORCH_VERSION}\\n")
-        packages = ["datasets==4.8.5", "accelerate==1.13.0", "pandas==2.3.3",
-                    "matplotlib==3.10.9", "seaborn==0.13.2", "huggingface_hub==1.17.0",
-                    "nltk==3.9.2", "langdetect==1.0.9", "immutabledict==4.2.1", "absl-py==2.3.1",
-                    "setuptools==80.9.0", "wheel==0.45.1"]
+        packages = [
+            "datasets==5.2.0",
+            'accelerate==1.16.0 ; python_version >= "3.11"',
+            'accelerate==1.15.0 ; python_version < "3.11"',
+            'pandas==3.1.2 ; python_version >= "3.11"',
+            'pandas==2.3.3 ; python_version < "3.11"',
+            'matplotlib==3.11.2 ; python_version >= "3.11"',
+            'matplotlib==3.10.9 ; python_version < "3.11"',
+            'pyarrow==26.0.1 ; python_version >= "3.11"',
+            'pyarrow==25.0.1 ; python_version < "3.11"',
+            "seaborn==0.13.2", "nltk==3.10.4", "langdetect==1.0.9",
+            "immutabledict==4.3.1", "absl-py==2.5.1",
+            "setuptools==84.2.1", "wheel==0.48.0",
+        ]
         install = [sys.executable, "-m", "pip", "--isolated", "--python", str(PYTHON),
                    "--require-virtualenv", "--disable-pip-version-check", "install",
                    "--constraint", str(constraints)]
         run_live([*install, "-r", str(REPO_DIR / "requirements/native-gpu.txt"), *packages], "dependencies", 1200)
         run_live([*install, "--no-deps", "--no-build-isolation", "-e", str(REPO_DIR)], "install-project", 300)
+        check.extend(["--verify-packages", *packages])
         run_live([*check, "--output", str(SETUP_LOGS / "torch-after.json")], "torch-after", 60)
+        if os.environ["PATH"].split(os.pathsep)[0] != str(PYTHON.parent):
+            os.environ["PATH"] = str(PYTHON.parent) + os.pathsep + os.environ["PATH"]
         os.environ.update({"MAX_JOBS": "2", "NVCC_THREADS": "2"})
         smoke = ("import torch; from fast_hadamard_transform import hadamard_transform; "
                  "x=hadamard_transform(torch.ones(1,128,device='cuda',dtype=torch.float16),scale=128**-0.5); "

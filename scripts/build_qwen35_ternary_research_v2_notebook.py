@@ -99,6 +99,15 @@ def port_cells(cells):
     return cells
 
 
+def stage_device(stage, properties):
+    if stage not in ("parity", "full"):
+        raise ValueError("Select parity or full")
+    minimum = 14 if stage == "parity" else 70
+    if properties.total_memory < minimum * 2**30:
+        raise ValueError(f"{stage} requires at least {minimum} GiB of GPU memory")
+    return {"name": properties.name, "capability": [properties.major, properties.minor]}
+
+
 def setup_cells():
     cells = port_cells(w4.setup_cells())
     cells[0] = md('''
@@ -109,8 +118,9 @@ def setup_cells():
         assignment-changing ternary QAT with **FP16, W4, W5/W6, W6 and Bonsai 2 4B**.
         Measure complete payload bytes, quality, termination, repetition, and speed.
 
-        Use an **A100 80 GB GPU** and high host RAM. Upload the new source ZIP.
-        The default `STAGE = "parity"` runs bounded correctness diagnostics only.
+        Upload the new source ZIP. The default `STAGE = "parity"` runs bounded
+        correctness diagnostics and accepts a **T4**. For the full study, use
+        an **A100 80 GB GPU** and high host RAM. Each GPU type gets its own results.
         Review the saved gates before deliberately setting `STAGE = "full"`.
         This notebook contains no newly measured results.
     ''')
@@ -128,9 +138,10 @@ def setup_cells():
     cells[2].source = '\n'.join(line for line in cells[2].source.splitlines()
                                  if 'PUBLIC_SAMPLES' not in line)
     cells[2].source += '\nassert STAGE in {"parity", "full"}\nassert SEEDS == [0], "The historical seed-0 comparison is immutable."'
-    cells[5].source = cells[5].source.replace('>= 35 * 2**30', '>= 70 * 2**30')
-    cells[5].source = cells[5].source.replace('Choose an A100 40 GB-class GPU.',
-                                            'Choose an A100 80 GB GPU for global QAT.')
+    cells[4].source += "\n\n" + inspect.getsource(stage_device)
+    cells[5].source = cells[5].source.replace(
+        'assert torch.cuda.get_device_properties(0).total_memory >= 35 * 2**30, "Choose an A100 40 GB-class GPU."',
+        'DEVICE = stage_device(STAGE, torch.cuda.get_device_properties(0))')
     return cells
 
 
@@ -152,6 +163,7 @@ def experiment_cells():
         cannot be presented as a new CUDA result. Public task labels are excluded
         from teacher fitting and checkpoint selection.
     '''), code('''
+        assert stage_device(STAGE, torch.cuda.get_device_properties(0)) == DEVICE, "Rerun setup after a GPU change."
         assert HISTORICAL_ROOT.is_dir(), "Mount the existing completed v1 result folder."
         historical_path = HISTORICAL_ROOT / "comparison.json"
         historical_report = json.loads(historical_path.read_text())
@@ -173,6 +185,7 @@ def experiment_cells():
             config = json.loads(json.dumps(base_config))
             config["seed"] = seed
             identity = {"study": STUDY_VERSION, "source": SOURCE_ID, "config": config,
+                        "gpu": DEVICE, "torch": TORCH_VERSION,
                         "historical_root": str(HISTORICAL_ROOT), "historical_comparison_sha256": historical_sha,
                         "budget_minutes": minutes_per_seed, "fast_hadamard_required": REQUIRE_FAST_HADAMARD}
             run_id = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:16]
@@ -211,6 +224,8 @@ def experiment_cells():
     '''), code('''
         if RUN_EXPERIMENT:
             for run in RUNS:
+                if run["command"][-1] != STAGE:
+                    raise ValueError("Rerun the plan after changing STAGE")
                 try:
                     _run_live(run["command"], f"v2-{STAGE}-s{run['seed']}", repo_dir=REPO_DIR,
                               log_root=run["root"] / "launch-logs")

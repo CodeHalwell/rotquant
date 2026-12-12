@@ -16,11 +16,14 @@ from scripts.build_qwen35_w4_research_notebook import (
     OUTPUT,
     build_notebook,
     comparison_tables,
+    environment_cells,
     quality_figure,
     render_comparison,
     speed_figure,
     unpack_source_bundle,
 )
+from scripts.native_gpu_environment import package_pins
+from scripts.public_task_suite import SCORER_PACKAGES
 
 
 def _bundle(path, files=None, extras=None):
@@ -90,6 +93,41 @@ def test_notebook_defaults_use_upload_isolated_pip_and_existing_torch_checks():
     assert '[uv, "pip"' not in source
     assert 'https://astral.sh/uv/{UV_VERSION}/install.sh' in source
     assert 'fast-hadamard-transform.git@v1.1.0.post2' in source
+
+
+def test_research_setup_checks_all_active_installer_pins_before_and_after_kernel_build(tmp_path):
+    calls = {}
+    venv = tmp_path / "environments" / "test"
+    venv.mkdir(parents=True)
+    scope = {
+        "LOCAL_BASE": tmp_path, "REPO_DIR": tmp_path, "SETUP_LOGS": tmp_path,
+        "SOURCE_ID": "test", "TORCH_VERSION": "2.14.0+cu130", "TORCH_FILE": "/base/torch.py",
+        "USE_HF_SECRET": False, "REQUIRE_FAST_HADAMARD": True,
+        "os": SimpleNamespace(environ={"PATH": "/base"}, pathsep=":"),
+        "shutil": SimpleNamespace(which=lambda _: "/base/uv"),
+        "subprocess": SimpleNamespace(check_output=lambda *a, **kw: "uv"),
+        "sys": SimpleNamespace(executable="/base/python"),
+        "run_live": lambda cmd, label, timeout: calls.update({label: cmd}),
+    }
+    exec(environment_cells()[1].source, scope)  # noqa: S102 - authored setup, external calls mocked
+    assert (venv / "torch-constraint.txt").read_text() == "torch==2.14.0+cu130\n"
+    assert scope["os"].environ["PATH"] == f"{venv}/bin:/base"
+    assert "--verify-packages" not in calls["torch-before"]
+    install = calls["dependencies"]
+    extras = install[install.index(str(tmp_path / "requirements/native-gpu.txt")) + 1:]
+    for label in ("torch-after", "torch-final"):
+        check = calls[label]
+        assert check[check.index("--verify-packages") + 1:check.index("--output")] == extras
+    for minor in range(10, 16):
+        pins = package_pins(extras, python_version=f"3.{minor}")
+        assert not {"torch", "torchaudio", "torchvision"} & pins.keys()
+        assert SCORER_PACKAGES.items() <= pins.items()
+        assert pins["huggingface-hub"] == "2.7.0"
+        assert pins["transformers"] == ("5.20.2" if minor == 10 else "5.27.1")
+        assert pins.get("kernels") == (None if minor == 10 else "0.19.1")
+        assert pins["accelerate"] == ("1.15.0" if minor == 10 else "1.16.0")
+        assert pins["numpy"] == {10: "2.2.6", 11: "2.4.6"}.get(minor, "2.5.5")
+        assert pins["scipy"] == {10: "1.15.3", 11: "1.17.1"}.get(minor, "1.18.1")
 
 
 def test_source_upload_verifies_files_and_reuses_unchanged_extraction(tmp_path):

@@ -6,7 +6,9 @@ quantisation precision. Fused FLA kernels are not modified.
 """
 from __future__ import annotations
 
+import copy
 import functools
+import inspect
 import types
 from contextlib import contextmanager
 
@@ -42,6 +44,15 @@ def stable_l2norm(value, dim=-1, eps=1e-6):
     return _StableL2Norm.apply(value, dim, eps)
 
 
+def _with_globals(function, **overrides):
+    namespace = {**function.__globals__, **overrides}
+    result = types.FunctionType(function.__code__, namespace, function.__name__,
+                                function.__defaults__, function.__closure__)
+    functools.update_wrapper(result, function)
+    result.__kwdefaults__ = function.__kwdefaults__
+    return result
+
+
 def _private_fallback(function, expected_name, token):
     if not isinstance(function, types.FunctionType):
         return None
@@ -51,11 +62,7 @@ def _private_fallback(function, expected_name, token):
         return None
     if "l2norm" not in function.__code__.co_names:
         raise RuntimeError("Qwen fallback normalisation changed; verify its numerical contract")
-    namespace = {**function.__globals__, "l2norm": stable_l2norm}
-    result = types.FunctionType(function.__code__, namespace, function.__name__,
-                                function.__defaults__, function.__closure__)
-    functools.update_wrapper(result, function)
-    result.__kwdefaults__ = function.__kwdefaults__
+    result = _with_globals(function, l2norm=stable_l2norm)
     result._rotquant_original = function
     result._rotquant_numerics_token = token
     return result
@@ -96,11 +103,50 @@ def stable_qwen_fallbacks(model):
         _restore_functions(model.modules(), token)
 
 
+def _torch_reference(implementation, name):
+    function = getattr(implementation, name, None)
+    # kernels.Func holds the Python implementation in its class forward closure.
+    if isinstance(function, torch.nn.Module):
+        function = inspect.getclosurevars(type(function).forward).nonlocals.get("func")
+    function = inspect.unwrap(function)
+    if not (inspect.isfunction(function) and function.__module__ == _QWEN_MODULE and function.__name__ == name):
+        raise RuntimeError(f"Cannot identify Qwen torch reference for {name}")
+    return function
+
+
+def _reference_forward(module, implementation):
+    forward = inspect.unwrap(type(module).forward)
+    names = set(forward.__code__.co_names)
+    if forward.__module__ != _QWEN_MODULE or not names.issuperset(_FALLBACKS.values()):
+        raise RuntimeError("Qwen GDN dispatch changed; verify the training kernels")
+    kernels = {name: _torch_reference(implementation, name) for name in
+               (*_FALLBACKS.values(), "causal_conv1d_fn", "causal_conv1d_update")}
+    if "causal_conv1d_forward" in names:
+        conv = _torch_reference(implementation, "causal_conv1d_forward")
+        kernels["causal_conv1d_forward"] = _with_globals(conv, **kernels)
+    elif not {"causal_conv1d_fn", "causal_conv1d_update"} <= names:
+        raise RuntimeError("Qwen GDN convolution dispatch changed")
+    local = _with_globals(forward, **kernels)
+    if "cache" in inspect.signature(forward).parameters:
+        local = implementation.deprecate_kwarg("cache_params", "5.40.0", new_name="cache")(local)
+    local = implementation.force_accelerate_hooks("conv1d")(local)
+
+    @functools.wraps(local)
+    def reference(self, *args, **kwargs):
+        if any(kwargs.get(k) is not None for k in ("cu_seq_lens_q", "cu_seqlens", "seq_idx")):
+            raise ValueError("Qwen torch reference cannot isolate packed sequences")
+        return local(self, *args, **kwargs)
+
+    return types.MethodType(reference, module)
+
+
 def _fp32_gdn_changes(module, implementation):
     """Avoid optional kernels whose training contracts require FP16/BF16."""
     norm = implementation.Qwen3_5RMSNormGated(
         module.head_v_dim, eps=module.layer_norm_epsilon)
     norm.weight = module.norm.weight
+    if not hasattr(implementation, "torch_causal_conv1d_update"):
+        return {"forward": _reference_forward(module, implementation), "norm": norm}
     return {
         "chunk_gated_delta_rule": implementation.torch_chunk_gated_delta_rule,
         "recurrent_gated_delta_rule": implementation.torch_recurrent_gated_delta_rule,
@@ -108,6 +154,16 @@ def _fp32_gdn_changes(module, implementation):
         "causal_conv1d_update": implementation.torch_causal_conv1d_update,
         "norm": norm,
     }
+
+
+def _sdpa_forward(self, hidden_states, position_embeddings, attention_mask, **kwargs):
+    if attention_mask is not None and attention_mask.ndim == 2:
+        # FlashAttention captures a padding mask. SDPA needs causality in the same mask.
+        length = hidden_states.shape[1]
+        causal = torch.ones(length, length, device=hidden_states.device, dtype=torch.bool).tril()
+        attention_mask = causal & attention_mask[:, None, None, :].bool()
+    return type(self).forward(self, hidden_states=hidden_states, position_embeddings=position_embeddings,
+                              attention_mask=attention_mask, **kwargs)
 
 
 def _training_changes(module):
@@ -119,7 +175,12 @@ def _training_changes(module):
             raise ValueError("FP32 Qwen fallback requires the source SiLU gating contract")
         return [(module, name, value) for name, value in _fp32_gdn_changes(module, implementation).items()]
     if isinstance(module, implementation.Qwen3_5Attention):
-        return [(module.config, "_attn_implementation", "eager")]
+        # Replaying an implicit SDPA causal mask under eager would expose future tokens.
+        if module.config._attn_implementation in ("sdpa", "eager"):
+            return []
+        config = copy.copy(module.config)
+        config._attn_implementation = "sdpa"
+        return [(module, "config", config), (module, "forward", types.MethodType(_sdpa_forward, module))]
     return []
 
 
@@ -134,9 +195,13 @@ def qwen_fp32_training(model):
     try:
         for module in list(model.modules()):
             for owner, name, replacement in _training_changes(module):
-                restored.append((owner, name, getattr(owner, name)))
+                original = vars(owner).get(name) if name == "forward" else getattr(owner, name)
+                restored.append((owner, name, original))
                 setattr(owner, name, replacement)
         yield
     finally:
         for owner, name, value in reversed(restored):
-            setattr(owner, name, value)
+            if name == "forward" and value is None:
+                delattr(owner, name)
+            else:
+                setattr(owner, name, value)

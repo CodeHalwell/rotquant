@@ -76,6 +76,34 @@ def test_actual_format_specific_dispatch_is_required():
     assert require_dispatch(receipt, {"w2_g128_s16": ["ternary-g128"]}) == receipt
 
 
+def test_operator_comparator_cannot_supply_missing_candidate_head_dispatch(monkeypatch):
+    import os
+
+    from scripts import check_ternary_inference as checks
+
+    counters = {}
+
+    def snapshot(reset=False):
+        if reset:
+            counters.clear()
+        return counters
+
+    def operator(backend, matrix, signs, inputs, **kwargs):
+        bits = matrix.layout.bits
+        kernel = os.environ["ROTQUANT_RQ3_KERNEL"]
+        if bits == 6 and kernel == "reference":
+            counters["w6"] = {"reference": 1}
+        elif bits != 6:
+            counters["w2_g128_s16" if bits == 2 else "w4_s8"] = {kernel: 1}
+        return np.zeros((len(inputs), 5), dtype=np.float32)
+
+    monkeypatch.setenv("ROTQUANT_RQ3_KERNEL", "ternary-g128")
+    monkeypatch.setattr(checks, "DispatchReceipt", lambda _: SimpleNamespace(snapshot=snapshot, binding={}))
+    runtime = SimpleNamespace(library=None, operator=operator)
+    with pytest.raises(RuntimeError, match="did not execute for w6"):
+        checks.operator_check(runtime, "CUDA0", "ternary-g128")
+
+
 def test_compact_speed_replay_calls_native_sampling_not_full_logits(tmp_path):
     from scripts.w4_research_measure import native_speeds
     native = NativeFixture()

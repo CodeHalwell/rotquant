@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 import yaml
+from test_ternary_research_v2_resume import cache_receipts
 
 from scripts.ternary_research_v2_plan import DEFAULT_CONFIG, candidates, validate_config
 from scripts.ternary_research_v2_study import V2Study
@@ -23,6 +24,7 @@ class StudyProbe(V2Study):
         self.prepared, self.exported, self.measured, self.failures, self.gates = {}, {}, {}, {}, {}
         self.historical_rows, self.historical_receipt, self.teacher = [], None, None
         self.bonsai_export = {}
+        self.reference_requests, self.reloaded = {}, {}
 
     def hydrate_verified(self):
         return None
@@ -76,7 +78,9 @@ def test_cache_failure_blocks_teacher_capture_training_and_measurement(tmp_path)
 
 def test_full_stage_runs_declared_candidates_and_fresh_controls_after_gate(tmp_path):
     probe = StudyProbe(tmp_path, stage='full')
-    probe.run()
+    # This probe schedules every operation but returns no measurement receipts.
+    with pytest.raises(RuntimeError, match='missing or mismatched measurement receipts'):
+        probe.run()
     assert probe.events[:4] == ['verify-history', 'build-current-runtime', 'cached-parity', 'freeze_chat']
     assert [x for x in probe.events if x.startswith('train:')] == [
         'train:' + candidate.name for candidate in candidates()]
@@ -85,6 +89,21 @@ def test_full_stage_runs_declared_candidates_and_fresh_controls_after_gate(tmp_p
     assert 'measure:w5_v6@ternary-g128' in probe.events
     assert 'measure:w6_v6@reference' in probe.events
     assert 'measure:bonsai' in probe.events
+
+
+def test_profile_failure_finishes_independent_work_and_fails_workflow(tmp_path):
+    probe = StudyProbe(tmp_path, stage='full')
+    def measure(label, profile):
+        if profile == 'decode4':
+            probe.failures[f'measure-{label}@{profile}'] = 'kernel failed'
+        else:
+            probe.events.append('measured:' + label + '@' + profile)
+    probe.fresh_measure = measure
+    with pytest.raises(RuntimeError, match='fresh comparison incomplete .*decode4'):
+        probe.run()
+    assert 'measured:w6_v6@ternary-g128' in probe.events and 'measure:bonsai' in probe.events
+    report = json.loads((tmp_path / 'comparison.json').read_text())
+    assert not report['complete'] and report['errors']['measure-w6_v6@decode4'] == 'kernel failed'
 
 
 def test_profiles_cannot_claim_unsupported_arithmetic_or_change_identity(tmp_path):
@@ -160,10 +179,55 @@ def test_pre_hydration_expired_cap_never_overwrites_saved_comparison(tmp_path):
     assert probe.events == []
 
 
-def test_completed_full_resume_verifies_then_returns_without_model_or_build_work(tmp_path):
+def test_timeout_mid_verification_preserves_previous_comparison(tmp_path):
+    from test_ternary_research_v2_resume import passed_worker
+
+    from scripts.ternary_research_v2_resume import hydrate_charged
+
+    probe = StudyProbe(tmp_path)
+    probe.workflow.state = {'active_seconds': 0, 'attempts': []}
+    probe.workflow.save = lambda: None
+    passed_worker(probe, 'measure-fp16@reference', {'status': 'complete'})
+    previous = tmp_path / 'comparison.json'
+    previous.write_text('{"complete":true}')
+    probe.hydrate_verified = lambda: hydrate_charged(probe, seconds=-1)
+    with pytest.raises(TimeoutError, match='verification time limit'):
+        probe.run()
+    assert previous.read_text() == '{"complete":true}'
+    assert (tmp_path / 'resume-error.json').exists()
+    assert probe.events == []
+
+
+def test_initial_historical_verification_obeys_remaining_stage_budget(tmp_path, monkeypatch):
+    from scripts import ternary_research_v2_resume as resume
+
+    probe = StudyProbe(tmp_path)
+    probe.args.historical_root = tmp_path / 'history'
+    stage = SimpleNamespace(limit=1)
+    probe.workflow = SimpleNamespace(stage=lambda name, action, **options: action(stage))
+    clock = iter((0., 2.))
+    monkeypatch.setattr(resume.time, 'monotonic', lambda: next(clock))
+
+    def verify_history(root, verify):
+        verify({str(root / 'payload'): {}})
+        pytest.fail('historical verification continued past the deadline')
+
+    monkeypatch.setattr(resume, 'load_current_history', verify_history)
+    with pytest.raises(TimeoutError, match='verification time limit'):
+        V2Study.import_history(probe)
+
+
+@pytest.mark.parametrize('damage', [
+    None, 'preflight', 'checkpoint', 'export', 'reload', 'chat', 'runtime', 'parity',
+    'native_artifacts', 'inference', 'label', 'data_fingerprint', 'backend', 'bonsai',
+])
+def test_completed_full_resume_requires_current_payloads_and_gate_receipts(tmp_path, damage):
     probe = StudyProbe(tmp_path, stage='full')
     probe.native_parity, probe.references = {}, {}
     probe.data = {'fingerprint': 'same-data'}
+    probe.teacher = {'source': 'source'}
+    probe.chat = {'fingerprint': 'chat'}
+    probe.bonsai_artifacts = {'pinned.gguf': {'sha256': 'original'}}
     def verified():
         probe.events.append('verify-saved-receipts')
         probe.historical_rows = [{'label': 'fp16', 'status': 'measured'}]
@@ -172,23 +236,47 @@ def test_completed_full_resume_verifies_then_returns_without_model_or_build_work
         runtime = {'libggml-cuda.so': 'verified-digest'}
         for label, profile in probe.expected_rows():
             key = label + '@' + profile
-            probe.measured[key] = {
-                'status': 'complete', 'data_fingerprint': 'same-data',
+            value = probe.measured[key] = {
+                'status': 'complete', 'data_fingerprint': 'same-data', 'label': label,
                 'quality': {part: {'summary': {'ppl': 18.2}} for part in ('test', 'long_test')},
                 'tasks': {'rows': [{'id': 'one'}], 'summary': {'task': {'items': 1}}},
                 'speed': {'completed': True, 'summary': {'512': {'decode_tokens_per_second': 25.}}}}
-            references = f'{label}-references.json'
-            probe.references[label] = {
-                'passed': True, 'references': references,
-                'binding': {'diagnostics': {'verified-diagnostics.json': {}}},
-            }
-            probe.native_parity[key] = {'passed': True, 'references': references, 'runtime_files': runtime}
+            if label == 'bonsai2_4b':
+                value.update(backend='CUDA0/Prism/chunk16', artifacts={'artifact_files': probe.bonsai_artifacts})
+                continue
+            references, native = cache_receipts(probe, label, profile, runtime)
+            probe.references[label] = references
+            probe.native_parity[key] = probe.gates[key] = native
             probe.gates['preflight@' + profile] = {'passed': True, 'runtime_files': runtime}
+            value.update(backend=f'CUDA0/{profile}/chunk16', inference=native['inference'], runtime=runtime,
+                         parity=native['parity_artifacts'], native_artifacts=native['native_artifacts'])
+        target = 'ternary_haware_ptq'
+        if damage == 'preflight':
+            del probe.gates['preflight@decode4']
+        elif damage == 'checkpoint':
+            probe.prepared[target]['checkpoint'] = 'new/checkpoint'
+        elif damage == 'export':
+            del probe.exported[target]
+        elif damage == 'reload':
+            del probe.reloaded[target]
+        elif damage == 'chat':
+            probe.chat = None
+        elif damage == 'bonsai':
+            probe.measured['bonsai2_4b@prism']['artifacts'] = {}
+        elif damage:
+            probe.measured[target + '@decode4'][damage] = 'old'
+        assert probe.requested_complete('full') == (damage is None)
     probe.hydrate_verified = verified
+    if damage:
+        probe.args.stage = 'parity'  # Opening parity must not re-certify a stale full comparison.
     probe.run()
     assert probe.events == ['verify-saved-receipts']
     report = json.loads((tmp_path / 'comparison.json').read_text())
-    assert report['complete'] and all(row['status'] == 'measured' for row in report['rows'])
+    assert report['complete'] == (damage is None)
+    assert all(row['status'] == 'measured' for row in report['rows']) == (damage is None)
+    for row in report['rows']:
+        if row['status'] == 'pending':
+            assert row['quality'] is None and row['speed'] is None and row['tasks'] is None
 
 
 def test_v2_rejects_unsupported_precision_scope_and_missing_text_mixture():
@@ -242,6 +330,35 @@ def test_native_gate_request_changes_when_only_the_cuda_dependency_is_rebuilt(tm
     cuda.write_bytes(b'rebuilt-cuda-binary')
     after = probe.worker_options(library=library)['runtime_id']
     assert before != after
+
+
+@pytest.mark.parametrize('label', ['fp16', 'ternary_global_qat'])
+def test_native_gate_rechecks_hydrated_w2a8_reference_and_binds_the_current_inputs(tmp_path, label):
+    probe = StudyProbe(tmp_path)
+    settings = probe.config['v2']
+    settings['inference_profiles']['w2a8'] = settings['optional_inference_profiles']['w2a8']
+    probe.preflight_profile = lambda profile: None
+    probe.native_parity = {}
+    probe.teacher, probe.runtime = {'source': 'source'}, {'library': 'runtime.so'}
+    probe.diagnostics = {'diagnostics': 'current.json'}
+    probe.prepared[label], probe.exported[label] = {'checkpoint': 'current'}, {'native': 'native'}
+    probe.references = {label + '@w2a8': {'references': 'stale.json'}}
+    calls = []
+
+    def worker(name, phase, **options):
+        calls.append((phase, options))
+        return {'references': 'fresh.json'} if phase == 'cache_reference' else {'passed': True}
+
+    probe.worker = worker
+    probe.gate(label, 'w2a8')
+    assert [phase for phase, _ in calls] == ['cache_reference', 'cache_native']
+    assert calls[1][1]['references'] == 'fresh.json'
+    for _, options in calls:
+        assert options['source'] == 'source' and options['diagnostics'] == 'current.json'
+        assert options.get('checkpoint') == (None if label == 'fp16' else 'current')
+    probe.diagnostics = {'diagnostics': 'replacement.json'}
+    probe.gate(label, 'w2a8')
+    assert calls[-2][0] == 'cache_reference' and calls[-1][1]['diagnostics'] == 'replacement.json'
 
 
 def test_fresh_measure_rechecks_parity_even_with_a_hydrated_old_gate(tmp_path):

@@ -2,11 +2,17 @@
 from __future__ import annotations
 
 import hashlib
+import sys
 from pathlib import Path
 from textwrap import dedent
 
 import nbformat
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.colab_notebook_pins import install_cell
 
 OUTPUT = Path("notebooks/rotquant_algorithm_lab_colab.ipynb")
 
@@ -272,19 +278,14 @@ def build_notebook():
         print(f"Using commit {commit}; result root: {COMMIT_ROOT}")
         """),
         md("### 3. Install the evaluation runtime without replacing CUDA PyTorch"),
-        code("""
+        install_cell("""
         import hashlib
         import importlib
         import importlib.metadata
         import json
         import platform
 
-        runtime_packages = [
-            "transformers==5.9.0", "datasets==4.8.5", "accelerate==1.13.0",
-            "safetensors==0.7.0", "sentencepiece==0.2.1", "scipy==1.15.3",
-            "pyyaml==6.0.3", "pandas==2.3.3", "matplotlib==3.10.9",
-            "huggingface_hub==1.17.0", "ninja==1.13.0",
-        ]
+        runtime_packages = COLAB_PACKAGES
         subprocess.run(
             [sys.executable, "-m", "pip", "install", "-q", "-U", *runtime_packages],
             check=True,
@@ -452,7 +453,7 @@ def build_notebook():
         print("Runtime ready without replacing the preinstalled CUDA torch wheel.")
         print(json.dumps(RUNTIME_MANIFEST, indent=2))
         print(f"Runtime-specific results: {RESULT_ROOT}")
-        """),
+        """, "ninja", "pandas", "matplotlib"),
         md("### 4. Validate the repository and predeclared matrix"),
         code("""
         import json
@@ -1404,6 +1405,12 @@ def build_notebook():
                         frontier.append((child, depth + 1))
             return None
 
+        def find_output_cache(root):
+            cache = find_output_attribute(root, "cache")
+            if cache is None:
+                cache = find_output_attribute(root, "past_key_values")
+            return cache
+
         if retrieval_output is not None:
             from rotquant.kv_cache import (
                 KVQuantConfig,
@@ -1413,7 +1420,7 @@ def build_notebook():
             )
 
             attentions = find_output_attribute(retrieval_output, "attentions")
-            cache = find_output_attribute(retrieval_output, "past_key_values")
+            cache = find_output_cache(retrieval_output)
             assert attentions is not None, (
                 "Model returned no attentions; ensure eager attention is active."
             )

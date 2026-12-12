@@ -6,12 +6,22 @@ The historical input is `/content/drive/MyDrive/rotquant/ternary_research_v1/f15
 
 ## Execution order
 
+The [library update and CPU checks](ternary_library_update_2026-12-12.md) cover the current local code and notebook dependencies. Use a new seed 0 parity directory and retain the failed T4 run.
+
 1. Verify the historical chain and source/model/data pins; build and test the current native runtime.
 2. Freeze private, non-thinking chat diagnostics with source teacher continuations. Compare each retained FP16, W4, W5/W6, W6 and ternary checkpoint in full recomputation, cached teacher forcing and chunk16 prefill, along source-teacher and candidate trajectories. Save errors, raw top-1/tie sets, margins and EOS probability/rank at every step. A failure blocks training. Numerical thresholds remain max error 0.125, mean error 0.005, KL 0.0001 and exact maximum-set agreement 0.99.
 3. Freeze complete source-teacher assistant turns ending in a true stop token. Reject cap-truncated teacher responses. Hash distinct train, validation and behavioural-selection prompts. Mix 512/1024/2048 contexts and ordinary immutable C4 fitting windows. Prompt/padding positions are excluded from chat KL/CE; real ordinary-text positions remain supervised. Public benchmark labels never enter teacher fitting or selection.
 4. Compare H-aware legal ternary initialisation and block QAT with retained selected latent states. Then run whole-model hard ternary QAT, followed by fixed-assignment scale recovery on the exact selected packed parent. Global training uses teacher top-k UNION response/EOS/format IDs and the exact remaining probability mass. A separate dense validation example audits unresolved tail KL at validation checkpoints.
 5. Accept a global/recovery checkpoint only when validation improves, completion/format clear their explicit absolute thresholds and do not regress, and repetition clears its threshold and does not regress. The default absolute gates are completion >=0.9, format >=0.9 and repetition <=0.05. Otherwise restore the baseline and report `best_step=0`; this is not a training gain. Latent/optimizer artifacts remain outside deployed checkpoints.
 6. Reload and export each candidate, repeat cached chat parity, then measure held-out quality, the original public tasks, complete model bytes, prefill/decode throughput and answer latency. Each model/runtime pair has its own row and dispatch receipt.
+
+## Reading a cached parity result
+
+`ternary-cached-chat-parity-v2` checks all N predictions that produce an N-token continuation, including the prediction that chooses EOS or reaches the length cap. The transition after forcing that last token back through the model is saved as `post_continuation`. It is diagnostic and has no effect on single-turn acceptance. A subsequent user turn would require a separate cache test.
+
+When teacher and candidate token IDs match exactly, the candidate records `reused_from` and the native comparison records `also_covers_candidate`. Different token histories receive independent checks. The worker saves intermediate numerical comparisons in `logit-parity.json`. Only the combined numerical, capability and dispatch results go into `parity.json`. A full workflow with any incomplete requested profile exits unsuccessfully after the remaining independent measurements.
+
+Use a fresh result root for the new protocol. The activation-aware fitting and global selection rules also have new checkpoint identities. Dense KL audits can add history rows without `validation_loss`. Only validation rows affect selection or patience. See the [CPU measurements and reproduction steps](ternary_cpu_hill_climb_2026-12-12.md).
 
 ## Runtime profiles
 
@@ -25,7 +35,7 @@ Only configured profiles are measured. Defaults are reference, decode4 and terna
 
 ## Run from a source bundle
 
-Upload the reviewed source ZIP through the notebook's existing upload cell. It verifies all source checksums and protects Colab's installed CUDA Torch. Keep `HISTORICAL_ROOT` on the completed v1 directory and select A100 80 GB/high RAM.
+Upload the reviewed source ZIP through the notebook's existing upload cell. It verifies all source checksums and protects Colab's installed CUDA Torch. Keep `HISTORICAL_ROOT` on the completed v1 directory. Seed 0 parity accepts a T4 with at least 14 GiB. For the full study use an A100 80 GB with high host RAM. Changing GPU type or Torch version selects a separate result directory and requires fresh parity.
 
 The command-line equivalent is:
 

@@ -51,9 +51,10 @@ eval = [
     # internals (cache.layers / cache.update) and rotquant.checkpoint uses the
     # v5 from_config(dtype=...) signature; a major bump needs a deliberate,
     # tested migration.
-    "transformers>=5,<6",
+    "transformers[torch]>=5.27.1,<6; python_version >= '3.11'",
+    "transformers[torch]>=5.20.2,<6; python_version < '3.11'",
     # Earlier Hub dataclasses import a private type removed in Python 3.15.
-    "huggingface-hub>=1.19,<2; python_version >= '3.15'",
+    "huggingface-hub>=1.19,<3; python_version >= '3.15'",
     "datasets",
     "accelerate",
     "safetensors",
@@ -91,24 +92,6 @@ version = { attr = "rotquant.__version__" }
 
 [tool.setuptools.package-data]
 rotquant = ["py.typed"]
-
-# Python 3.15 wheels are published on the PyTorch indexes, not PyPI.
-# Match the existing platform defaults: CUDA on Linux, CPU/MPS elsewhere.
-[tool.uv.sources]
-torch = [
-    { index = "pytorch-cu130", marker = "python_version >= '3.15' and sys_platform == 'linux'" },
-    { index = "pytorch-cpu", marker = "python_version >= '3.15' and sys_platform != 'linux'" },
-]
-
-[[tool.uv.index]]
-name = "pytorch-cu130"
-url = "https://download.pytorch.org/whl/cu130"
-explicit = true
-
-[[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-explicit = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

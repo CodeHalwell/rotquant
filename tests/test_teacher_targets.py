@@ -21,6 +21,49 @@ def fixture(topk=2):
     return teacher, ids, capture_union_targets(teacher, topk, 2, (7, 8), ids)
 
 
+def test_wide_nearly_uniform_teacher_preserves_mass_input_and_identical_student():
+    # Flat FP32 logits expose different summation errors across the dense and
+    # masked reductions at the actual Qwen vocabulary width.
+    teacher = torch.zeros(1, 2, 248320)
+    teacher[..., 1] = 4
+    saved = teacher.clone()
+    ids = torch.tensor([[2, 3]])
+    required = (90, 92, 58, 60, 248046)
+    target = capture_union_targets(teacher, 1, 1., required, ids)
+    assert torch.equal(teacher, saved)
+    expected = teacher.double().log_softmax(-1).gather(-1, target.indices.long())
+    torch.testing.assert_close(target.log_probs, expected.float(), atol=2e-6, rtol=0)
+    mass = target.log_probs.exp().sum(-1) + target.tail_log_prob.exp()
+    torch.testing.assert_close(mass, torch.ones_like(mass), atol=1e-6, rtol=0)
+    student = teacher.clone().requires_grad_()
+    loss = distillation_loss(student, target, ids, ce_weight=0)
+    loss.backward()
+    assert loss.abs() < 1e-6 and student.grad.abs().max() < 1e-6
+    full = capture_union_targets(teacher, teacher.shape[-1], 1., required, ids)
+    assert torch.isneginf(full.tail_log_prob).all()
+    torch.testing.assert_close(full.log_probs.exp().sum(-1), torch.ones_like(mass))
+
+
+def test_sparse_loss_and_gradient_match_dense_float64_bucket_oracle():
+    teacher, ids, target = fixture()
+    student = torch.randn_like(teacher, requires_grad=True)
+    active = torch.zeros_like(teacher, dtype=torch.bool).scatter_(-1, target.indices.long(), True)
+
+    def buckets(values):
+        p = (values.double() / 2).softmax(-1)
+        chosen = p.gather(-1, target.indices.long()).masked_fill(~target.valid_mask, 1.)
+        tail = p.masked_fill(active, 0).sum(-1, keepdim=True)
+        return torch.cat((chosen, tail), -1)
+
+    p, q = buckets(teacher), buckets(student)
+    expected = 4 * (p * (p.log() - q.log())).sum(-1)[:, :-1].mean()
+    actual = distillation_loss(student, target, ids, ce_weight=0)
+    torch.testing.assert_close(actual, expected.float(), atol=1e-6, rtol=1e-5)
+    grad, = torch.autograd.grad(actual, student)
+    oracle, = torch.autograd.grad(expected, student)
+    torch.testing.assert_close(grad, oracle, atol=1e-7, rtol=1e-5)
+
+
 def test_union_tracks_each_next_response_id_and_required_stops_without_double_counting():
     _, ids, target = fixture()
     for row in range(2):

@@ -4,8 +4,9 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from scripts.native_gpu_workflow import artifacts
+from scripts.native_gpu_workflow import artifacts, fingerprint
 from scripts.ternary_historical import HistoricalStudy
+from scripts.ternary_inference import InferenceProfile
 from scripts.ternary_research_continuation import HashVerifier, read
 from scripts.ternary_research_plan import LABELS
 from scripts.ternary_research_results import partial_measurement
@@ -123,17 +124,49 @@ def restore_value(study, name, value):
 def verified_cache_gate(study, label, profile):
     key = f'{label}@{profile}'
     native = study.native_parity.get(key, {})
-    reference_key = key if native.get('inference', {}).get('arithmetic') == 'w2a8' else label
+    if native.get('passed') is not True or not study.diagnostics or not study.teacher:
+        return False
+    expected = InferenceProfile.from_mapping(study.config['v2']['inference_profiles'][profile])
+    reference_key = key if expected.arithmetic == 'w2a8' else label
     reference = study.references.get(reference_key, {})
+    binding = reference.get('binding', {})
     preflight = study.gates.get(f'preflight@{profile}', {})
-    diagnostics = (study.diagnostics or {}).get('diagnostics')
-    reference_path = reference.get('references')
-    return (native.get('passed') is True and reference.get('passed') is True
-            and preflight.get('passed') is True
-            and diagnostics in reference.get('binding', {}).get('diagnostics', {})
-            and bool(reference_path) and reference_path == native.get('references')
+    exported = study.exported.get(label, {}).get('native')
+    return (reference.get('passed') is True and preflight.get('passed') is True
+            and binding.get('identity') == study.identity and binding.get('model') == label
+            and binding.get('arithmetic') == expected.arithmetic
+            and study.diagnostics['diagnostics'] in binding.get('diagnostics', {})
+            and verified_source(study, label, binding.get('checkpoint', {}))
+            and bool(exported) and str(Path(exported) / 'model.gguf') in native.get('native_artifacts', {})
+            and native.get('inference') == expected.identity()
+            and bool(reference.get('references')) and reference['references'] == native.get('references')
+            and bool(native.get('parity')) and native['parity'] in native.get('parity_artifacts', {})
             and bool(native.get('runtime_files'))
             and native['runtime_files'] == preflight.get('runtime_files'))
+
+
+def verified_source(study, label, checkpoint_files):
+    if label == 'fp16':
+        return bool(checkpoint_files) and all(
+            Path(path).parent == Path(study.teacher['source']) for path in checkpoint_files)
+    prepared = study.prepared.get(label, {})
+    checkpoint = prepared.get('checkpoint')
+    if not checkpoint or str(Path(checkpoint) / 'rotquant_config.json') not in checkpoint_files:
+        return False
+    if label in LABELS:
+        return True  # Historical models were verified recursively against the original study.
+    return (study.reloaded.get(label) == checkpoint and prepared.get('identity') == study.identity
+            and bool(study.chat) and prepared.get('chat_data') == study.chat['fingerprint'])
+
+
+def restore_reload(study, row):
+    label = row['name'].removeprefix('reload-')
+    prepared = study.prepared.get(label)
+    if not prepared or not study.data:
+        return
+    options = study.worker_options(checkpoint=prepared['checkpoint'], probes=prepared['probes'])
+    if row.get('signature') == fingerprint({key: str(value) for key, value in options.items()}):
+        study.reloaded[label] = prepared['checkpoint']
 
 
 def hydrate(study, *, verify=None):
@@ -146,6 +179,8 @@ def hydrate(study, *, verify=None):
         value = verified_record(study, row, verify)
         if value is not None:
             restore_value(study, name, value)
+            if name.startswith('reload-') and row['status'] == 'passed':
+                restore_reload(study, row)
             if row['status'] != 'passed':
                 study.failures[name] = row.get('error', 'measurement interrupted')
     if all(verified_cache_gate(study, label, 'reference') for label in LABELS if label != 'bonsai2_4b'):

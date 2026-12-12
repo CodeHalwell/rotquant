@@ -297,6 +297,9 @@ def test_tiny_real_qwen_hybrid_global_update_has_finite_gradients(checkpointing)
                          stats_out=stats)
     report = stats["ternary_global"]
     assert report["steps_completed"] == 1 and report["optimiser_seen_tokens"] == 3
+    assert report["gradient_checkpointing"]["enabled"] is checkpointing
+    assert not (model.is_activation_checkpointing if hasattr(model, "is_activation_checkpointing")
+                else model.is_gradient_checkpointing)
     assert math.isfinite(report["packed_validation_loss"])
     assert content_digest(vocabulary_state(model)) == protected_vocabulary
     assert not any(isinstance(module, TernaryLinear) for module in model.modules())
@@ -311,3 +314,25 @@ def test_dense_audit_interval_is_independent_of_validation_interval():
     history = stats['ternary_global']['history']
     assert [row['step'] for row in history] == [2, 3, 4, 5]
     assert [row['step'] for row in history if 'dense_audit' in row] == [2, 4, 5]
+    assert [row['step'] for row in history if 'validation_loss' in row] == [3, 5]
+
+
+@pytest.mark.parametrize("with_audit", [False, True])
+def test_dense_audit_cannot_select_weights_or_exhaust_patience(with_audit):
+    def run(interval):
+        model, config, train, validation = fixture(steps=9)
+        config = replace(config, validation_interval=3, dense_audit_interval=interval,
+                         early_stopping_patience=2, min_improvement=100.)
+        stats = {}
+        train_global_ternary(model, train, validation, config, behavioural_evaluator=behaviour,
+                             dense_audit_calls=[example([0, 3, 4, 5, 6])] if with_audit else [],
+                             stats_out=stats)
+        report = stats["ternary_global"]
+        assert report["steps_completed"] == 6 and report["best_step"] == 0
+        validations = [r["step"] for r in report["history"] if "validation_loss" in r]
+        assert validations == [3, 6]
+        if not with_audit:
+            assert len(report["history"]) == 2
+        return source_state_digest(model), report["selected_validation_loss"]
+
+    assert run(2) == run(500)

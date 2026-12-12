@@ -4,7 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from scripts.native_gpu_workflow import artifacts, write_json
+from scripts.native_gpu_workflow import artifacts, fingerprint, write_json
+from scripts.ternary_inference import InferenceProfile
 from scripts.ternary_research_plan import LABELS
 from scripts.ternary_research_v2_resume import hydrate, measurement_context, preserve_partial
 from scripts.ternary_research_v2_study import V2Study
@@ -13,13 +14,16 @@ from scripts.ternary_research_v2_study import V2Study
 def study(tmp_path):
     result = V2Study.__new__(V2Study)
     result.root, result.identity = tmp_path, 'exact-source-config-runtime'
+    result.config = {'v2': {'inference_profiles': {'reference': {}}}}
+    result.config_path = tmp_path / 'config.json'
     result.args = SimpleNamespace(historical_root=tmp_path.parent / 'historical')
     result.workflow = SimpleNamespace(state={'attempts': []})
-    result.data = {'fingerprint': 'frozen'}
+    result.data = {'fingerprint': 'frozen', 'data_path': str(tmp_path / 'data.json')}
     result.teacher, result.bonsai_export = None, {}
     result.historical_rows, result.historical_receipt = [], None
     result.prepared, result.exported, result.measured, result.failures = {}, {}, {}, {}
     result.gates, result.native_parity, result.references = {}, {}, {}
+    result.reloaded = {}
     result.diagnostics = None
     return result
 
@@ -58,6 +62,41 @@ def test_resume_refuses_changed_receipts_or_reports(tmp_path):
     assert result.measured == {}
 
 
+@pytest.mark.parametrize('damage', [None, 'signature', 'report'])
+def test_resume_requires_reload_for_the_current_preparation(tmp_path, damage):
+    result = study(tmp_path)
+    options = {'checkpoint': '/saved/checkpoint', 'probes': '/saved/probes.npz'}
+    passed_worker(result, 'prepare-ternary_global_qat', options)
+    row = passed_worker(result, 'reload-ternary_global_qat', {'parity': [{'passed': True}]})
+    request = result.worker_options(**options)
+    if damage == 'signature':
+        request['checkpoint'] = '/older/checkpoint'
+    if damage == 'report':
+        Path(row['directory'], 'report.json').unlink()
+    row['signature'] = fingerprint({k: str(v) for k, v in request.items()})
+    hydrate(result)
+    assert ('ternary_global_qat' in result.reloaded) == (damage is None)
+
+
+def cache_receipts(result, label, profile, runtime):
+    lane = InferenceProfile.from_mapping(result.config['v2']['inference_profiles'][profile])
+    source = 'source/model.safetensors'
+    if label != 'fp16':
+        checkpoint = f'{label}/checkpoint'
+        result.prepared[label] = {'checkpoint': checkpoint, 'identity': result.identity, 'chat_data': 'chat'}
+        result.reloaded[label] = checkpoint
+        source = checkpoint + '/rotquant_config.json'
+    result.exported[label] = {'native': f'{label}/native'}
+    refs = {'passed': True, 'references': f'{label}-references.json',
+            'binding': {'identity': result.identity, 'model': label, 'arithmetic': lane.arithmetic,
+                        'checkpoint': {source: {}}, 'diagnostics': {result.diagnostics['diagnostics']: {}}}}
+    parity = f'{label}-{profile}-parity.json'
+    native = {'passed': True, 'references': refs['references'], 'runtime_files': runtime,
+              'parity': parity, 'parity_artifacts': {parity: {'sha256': 'new'}},
+              'inference': lane.identity(), 'native_artifacts': {f'{label}/native/model.gguf': {}}}
+    return refs, native
+
+
 @pytest.mark.parametrize('damage', [
     None, 'preflight-reference', 'freeze-cached-chat-diagnostics', 'cache-reference-fp16',
     'different-reference', 'different-runtime',
@@ -66,23 +105,23 @@ def test_parity_resume_requires_verified_dependencies(tmp_path, damage):
     result = study(tmp_path)
     result.args.stage = 'parity'
     result.historical_rows = [{'label': label} for label in LABELS]
+    result.teacher = {'source': 'source'}
     diagnostics = str(tmp_path / 'diagnostics.json')
     runtime = {'libggml-cuda.so': 'verified-digest'}
     passed_worker(result, 'freeze-cached-chat-diagnostics', {'diagnostics': diagnostics})
+    result.diagnostics = {'diagnostics': diagnostics}
     passed_worker(result, 'preflight-reference', {'passed': True, 'runtime_files': runtime})
     for label in LABELS:
         if label == 'bonsai2_4b':
             continue
-        references = str(tmp_path / f'{label}-references.json')
-        passed_worker(result, f'cache-reference-{label}', {
-            'passed': True, 'references': references, 'binding': {'diagnostics': {diagnostics: {}}},
-        })
-        native = {'passed': True, 'references': references, 'runtime_files': runtime}
+        references, native = cache_receipts(result, label, 'reference', runtime)
+        passed_worker(result, f'cache-reference-{label}', references)
         if label == 'fp16' and damage == 'different-reference':
             native['references'] = str(tmp_path / 'old-reference.json')
         if label == 'fp16' and damage == 'different-runtime':
             native['runtime_files'] = {'libggml-cuda.so': 'old-digest'}
         passed_worker(result, f'cache-native-{label}@reference', native)
+    result.diagnostics = None
     if damage and not damage.startswith('different-'):
         row = next(row for row in result.workflow.state['attempts'] if row['name'] == damage)
         Path(row['directory'], 'report.json').unlink()

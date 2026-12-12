@@ -281,7 +281,17 @@ def test_uniform_and_dynamic_use_same_explicit_held_out_batches():
     assert dynamic["top1_agreement"] == uniform["top1_agreement"]
 
 
-def test_frozen_recipe_matches_explicit_uniform_profile():
+class _ModernCacheModel(_CacheModel):
+    """Require the newer Transformers input and output names without aliases."""
+
+    def forward(self, input_ids, attention_mask=None, cache=None, use_cache=True):
+        result = super().forward(input_ids, attention_mask=attention_mask,
+                                 past_key_values=cache, use_cache=use_cache)
+        return SimpleNamespace(logits=result.logits, cache=result.past_key_values)
+
+
+@pytest.mark.parametrize("model_type", [_CacheModel, _ModernCacheModel])
+def test_frozen_recipe_matches_explicit_uniform_profile(model_type):
     batches = [
         {"input_ids": (torch.arange(offset, offset + 24).reshape(1, -1) % 31)}
         for offset in (1, 7)
@@ -300,7 +310,7 @@ def test_frozen_recipe_matches_explicit_uniform_profile():
         _CacheModel(), batches,
         KVCacheEvalConfig(**common, key_bits=2, value_bits=4), "cpu")
     frozen = evaluate_kv_cache(
-        _CacheModel(), batches,
+        model_type(), batches,
         KVCacheEvalConfig(**common, frozen_recipe=[{
             "layer": 0, "key_bits": 2, "value_bits": 4,
         }]),

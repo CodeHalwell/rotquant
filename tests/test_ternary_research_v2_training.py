@@ -1,4 +1,5 @@
 import copy
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -53,3 +54,26 @@ def test_mixed_identity_binds_exact_text_partition_counts_and_rejects_missing_in
     assert before != training.fitting_identity(manifest, data, changed)
     with pytest.raises(ValueError, match='not enough immutable text'):
         training.fitting_batches(manifest, data, changed, 'train')
+
+
+def test_block_retry_reuses_checkpoint_contract_across_attempts(tmp_path, monkeypatch):
+    from rotquant import ternary_train
+    from rotquant.ternary_state import checkpoint_contract, load_training_state, save_training_state
+
+    data, config, manifest = mixed_fixture(monkeypatch)
+    config['ternary'] = {'resume': True}
+    worker = SimpleNamespace(config=config, data=data, args=SimpleNamespace(root=tmp_path, identity='run'))
+    candidate = SimpleNamespace(name='ternary_chat_blockqat', method='block')
+    checkpoints = []
+
+    def train(model, train, validation, cfg, **kwargs):
+        state = Path(cfg.checkpoint_dir) / 'block.pt'
+        contract = checkpoint_contract(model, 'block', cfg, [], [])
+        checkpoints.append(load_training_state(state, contract, cfg.resume))
+        save_training_state(state, {'contract': contract, 'step': 7})
+
+    monkeypatch.setattr(ternary_train, 'train_and_patch_ternary', train)
+    for attempt in ('attempt-001', 'attempt-002'):
+        worker.output = tmp_path / 'stages' / 'prepare-ternary_chat_blockqat' / attempt
+        training.train_blocks(Teacher(), candidate, worker, manifest)
+    assert checkpoints[0] is None and checkpoints[1]['step'] == 7

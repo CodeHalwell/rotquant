@@ -218,7 +218,7 @@ def build_notebook():
         if RUN_UNSLOTH:
             from scripts.run_unsloth_qwen35_4b_kl import LLAMA_CPP_PYTHON_REVISION
             run_live([sys.executable, "-m", "pip", "install", "diskcache==5.6.3", "jinja2==3.1.6",
-                      "typing-extensions==4.15.0"], "llama-dependencies")
+                      "typing-extensions==4.16.0"], "llama-dependencies")
             check_build = "from scripts.run_qwen35_fresh_eval import llama_build_identity; print(llama_build_identity())"
             probe = subprocess.run([sys.executable, "-c", check_build], cwd=REPO_DIR,
                                    capture_output=True, text=True)
