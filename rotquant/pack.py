@@ -103,24 +103,39 @@ def pack_indices(idx: torch.Tensor, bits: int) -> PackedTensor:
                         bits=bits, numel=n)
 
 
+def _unpack_words(source: torch.Tensor, bits: int) -> torch.Tensor:
+    """Decode whole word-aligned periods, including any final padding codes."""
+    mask = (1 << bits) - 1
+    if 32 % bits == 0:
+        offsets = torch.arange(0, 32, bits, device=source.device, dtype=torch.int32)
+        return (source[:, None] >> offsets).bitwise_and_(mask).long().flatten()
+
+    # A period contains at most 32 codes. Decode using the same short vector
+    # of shifts for every period, without per-code offsets or a spill-mask sync.
+    width = bits // math.gcd(32, bits)
+    words = source.long().bitwise_and_(0xFFFFFFFF)
+    if words.numel() % width:
+        words = torch.nn.functional.pad(words, (0, -words.numel() % width))
+    words = words.view(-1, width)
+    if width == 3:
+        # W3/W6/W12 split cleanly into two 48-bit lanes per three words.
+        a, b, c = words.unbind(1)
+        lanes = torch.stack((a | (b << 32), (b >> 16) | (c << 16)), dim=1)
+        offsets = torch.arange(0, 48, bits, device=source.device)
+        return (lanes[..., None] >> offsets).bitwise_and_(mask).flatten()
+
+    # A code crossing a word boundary reads the next word's low bits.
+    # No code crosses a period boundary, so the final high half is unused.
+    windows = words | (words.roll(-1, 1) << 32)
+    offsets = torch.arange(0, width * 32, bits, device=source.device)
+    return (windows[:, offsets // 32] >> (offsets % 32)).bitwise_and_(mask).flatten()
+
+
 def unpack_indices(packed: PackedTensor) -> torch.Tensor:
     """Inverse of :func:`pack_indices`."""
-    n, bits = packed.numel, packed.bits
     output_device = packed.data.device
     source = packed.data.cpu() if output_device.type == "mps" else packed.data
-    # Read the stored int32 words back as unsigned 32-bit values.
-    data = source.to(torch.int64) & 0xFFFFFFFF
-    device = data.device
-    bit_positions = torch.arange(n, dtype=torch.int64, device=device) * bits
-    word_idx = bit_positions // 32
-    offset = bit_positions % 32
-    mask = (1 << bits) - 1
-    low = (data[word_idx] >> offset) & mask
-    spill = offset + bits > 32
-    if spill.any():
-        hi = (data[word_idx[spill] + 1] << (32 - offset[spill])) & mask
-        low[spill] = (low[spill] | hi) & mask
-    result = low.reshape(packed.shape)
+    result = _unpack_words(source, packed.bits)[:packed.numel].reshape(packed.shape)
     return result.to(output_device) if result.device != output_device else result
 
 

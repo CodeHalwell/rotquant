@@ -269,12 +269,19 @@ def test_wilson_finite_and_bounded():
 
 def test_runtime_reports_actual_tf32_flags(monkeypatch):
     monkeypatch.setattr(runner.fresh, "fresh_runtime", lambda: {"tf32": False})
-    monkeypatch.setattr(torch.backends.cuda.matmul, "allow_tf32", True)
-    monkeypatch.setattr(torch.backends.cudnn, "allow_tf32", True)
-    assert runner.runtime()["tf32"] and runner.runtime()["cudnn_tf32"]
-    runner.configure_runtime()
-    assert not runner.runtime()["tf32"] and not runner.runtime()["cudnn_tf32"]
-    assert runner.runtime()["float32_matmul_precision"] == "highest"
+    # Torch exposes dynamic attributes that pytest cannot restore with delattr.
+    previous = runner.runtime()
+    try:
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+        assert runner.runtime()["tf32"] and runner.runtime()["cudnn_tf32"]
+        runner.configure_runtime()
+        assert not runner.runtime()["tf32"] and not runner.runtime()["cudnn_tf32"]
+        assert runner.runtime()["float32_matmul_precision"] == "highest"
+    finally:
+        torch.backends.cuda.matmul.allow_tf32 = previous["tf32"]
+        torch.backends.cudnn.allow_tf32 = previous["cudnn_tf32"]
+        torch.set_float32_matmul_precision(previous["float32_matmul_precision"])
 
 
 def test_notebook_reproducible_valid_compilable_and_safe():
@@ -287,6 +294,8 @@ def test_notebook_reproducible_valid_compilable_and_safe():
             assert not cell.outputs and cell.execution_count is None
     text = "\n".join(c.source for c in notebook.cells)
     assert "SMOKE_RUN = True" in text and "run_live" in text
+    for name, version in suite.SCORER_PACKAGES.items():
+        assert f'"{name}=={version}"' in text
     assert "run_qwen35_packed_validation.py" not in text  # Never prepare/quantize.
     assert "manifest[\"identity\"][\"labels\"]" in text
     assert "No model output/program is executed" in text

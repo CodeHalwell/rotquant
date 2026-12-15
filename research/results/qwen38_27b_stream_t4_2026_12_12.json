@@ -1,0 +1,178 @@
+{
+  "scope": "Three independent FP16 block 0 fits. Budgets refer to planned text tensors only. No full-model PPL.",
+  "download_sha256": "77d90a0fc759f4f114edf368caaceaa0294e17cb74bfd05b3df7763356291e3c",
+  "source_zip_sha256": "3330175b3855d46c9aa889fc5733e98a5348a5313df765fe53e677f344167187",
+  "runs": [
+    {
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "scope": "FP16 block 0 only",
+      "device": "Tesla T4",
+      "torch": "2.14.1+cu130",
+      "seed": 0,
+      "cap": 117369451,
+      "tensor_bytes": 115578112,
+      "budget": 8000000000,
+      "fit_seconds": 50.329361984000116,
+      "peak_allocated_bytes": 5878223360,
+      "calibration_tokens": 69,
+      "test_tokens": 64,
+      "relative_mse": 0.008286900818347931,
+      "fused_relative_mse": 0.008286900818347931,
+      "max_path_difference": 0.0,
+      "kernel_sha256": "3e55dabf2682b1ff1e2536d58798d95cbc3ae80472c95073179b49f89c090560",
+      "selection": [
+        [
+          "linear_attn.out_proj",
+          "scalar",
+          4,
+          128
+        ],
+        [
+          "linear_attn.in_proj_qkv",
+          "scalar",
+          2,
+          128
+        ],
+        [
+          "linear_attn.in_proj_z",
+          "scalar",
+          4,
+          128
+        ],
+        [
+          "mlp.gate_proj",
+          "scalar",
+          2,
+          128
+        ],
+        [
+          "mlp.up_proj",
+          "scalar",
+          2,
+          128
+        ],
+        [
+          "mlp.down_proj",
+          "scalar",
+          2,
+          128
+        ]
+      ]
+    },
+    {
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "scope": "FP16 block 0 only",
+      "device": "Tesla T4",
+      "torch": "2.14.1+cu130",
+      "seed": 0,
+      "cap": 98490144,
+      "tensor_bytes": 97236240,
+      "budget": 6800000000,
+      "fit_seconds": 51.20167228299988,
+      "peak_allocated_bytes": 5878223360,
+      "calibration_tokens": 69,
+      "test_tokens": 64,
+      "relative_mse": 0.01926165074110031,
+      "fused_relative_mse": 0.01925726607441902,
+      "max_path_difference": 0.0078125,
+      "kernel_sha256": "3e55dabf2682b1ff1e2536d58798d95cbc3ae80472c95073179b49f89c090560",
+      "selection": [
+        [
+          "linear_attn.out_proj",
+          "scalar",
+          3,
+          128
+        ],
+        [
+          "linear_attn.in_proj_qkv",
+          "scalar",
+          2,
+          128
+        ],
+        [
+          "linear_attn.in_proj_z",
+          "scalar",
+          3,
+          128
+        ],
+        [
+          "mlp.gate_proj",
+          "ptq1_0",
+          2,
+          1024
+        ],
+        [
+          "mlp.up_proj",
+          "ptq1_0",
+          2,
+          1024
+        ],
+        [
+          "mlp.down_proj",
+          "ptq1_0",
+          2,
+          128
+        ]
+      ]
+    },
+    {
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "scope": "FP16 block 0 only",
+      "device": "Tesla T4",
+      "torch": "2.14.1+cu130",
+      "seed": 0,
+      "cap": 85903939,
+      "tensor_bytes": 84852160,
+      "budget": 6000000000,
+      "fit_seconds": 52.86334799799988,
+      "peak_allocated_bytes": 5878223360,
+      "calibration_tokens": 69,
+      "test_tokens": 64,
+      "relative_mse": 0.0576484352350235,
+      "fused_relative_mse": 0.057652056217193604,
+      "max_path_difference": 0.0078125,
+      "kernel_sha256": "3e55dabf2682b1ff1e2536d58798d95cbc3ae80472c95073179b49f89c090560",
+      "selection": [
+        [
+          "linear_attn.out_proj",
+          "ptq1_0",
+          2,
+          1024
+        ],
+        [
+          "linear_attn.in_proj_qkv",
+          "ptq1_0",
+          2,
+          1024
+        ],
+        [
+          "linear_attn.in_proj_z",
+          "ptq1_0",
+          2,
+          1024
+        ],
+        [
+          "mlp.gate_proj",
+          "ptq1_0",
+          2,
+          128
+        ],
+        [
+          "mlp.up_proj",
+          "ptq1_0",
+          2,
+          1024
+        ],
+        [
+          "mlp.down_proj",
+          "ptq1_0",
+          2,
+          128
+        ]
+      ]
+    }
+  ]
+}

@@ -116,6 +116,23 @@ def _is_pow2(n: int) -> bool:
     return n > 0 and (n & (n - 1)) == 0
 
 
+def _cpu_inference_fwht(x: torch.Tensor) -> torch.Tensor:
+    """Use two reusable buffers and contiguous writes for the CPU butterflies."""
+    width = x.shape[-1]
+    current = x.reshape(-1, width)
+    buffers = (x.new_empty(current.shape), x.new_empty(current.shape))
+    # Move the paired index bit to the front after each butterfly. This
+    # exposes the next adjacent pair and restores column order on the last pass.
+    for stage in range(width.bit_length() - 1):
+        target = buffers[stage % 2]
+        left, right = current.reshape(-1, width // 2, 2).unbind(2)
+        plus, minus = target.view(-1, 2, width // 2).unbind(1)
+        torch.add(left, right, out=plus)
+        torch.sub(left, right, out=minus)
+        current = target
+    return current.view_as(x)
+
+
 def fwht(x: torch.Tensor, normalize: bool = True) -> torch.Tensor:
     """Fast Walsh-Hadamard transform along the last dimension.
 
@@ -151,6 +168,11 @@ def fwht(x: torch.Tensor, normalize: bool = True) -> torch.Tensor:
     # Normalization comes after the butterflies. Half-precision intermediate
     # sums can overflow even when the normalized result is representable.
     work = x.float() if x.dtype in (torch.float16, torch.bfloat16) else x
+    if not torch.is_grad_enabled() and work.device.type == "cpu" and d > 1:
+        h = _cpu_inference_fwht(work)
+        if normalize:
+            h = h / math.sqrt(d)
+        return h.to(x.dtype)
     h = work.reshape(-1, d).clone()
     step = 1
     while step < d:

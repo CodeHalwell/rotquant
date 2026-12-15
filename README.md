@@ -1,5 +1,68 @@
 # rotquant-eval
 
+## Quick start — Qwen4 chat on Apple Silicon
+
+Use an Apple Silicon Mac with the Xcode command-line tools, Git, CMake, uv
+and Node.js with npm. [Check prerequisites and disk space](docs/qwen4_quickstart.md#before-you-start)
+before the first download. Both text models are public on Hugging Face.
+
+```bash
+git clone https://github.com/CodeHalwell/rotquant.git
+cd rotquant
+./run.sh --model 12gb
+```
+
+The launcher downloads and verifies the [12 GB model](https://huggingface.co/HallD/Qwen4-35B-A3B-RotQuant-12GB),
+builds the patched Metal server and opens [local chat](http://127.0.0.1:8125/).
+Keep the terminal open. To switch models, press **Ctrl+C** and run
+`./run.sh --model 15gb` for the [15 GB model](https://huggingface.co/HallD/Qwen4-35B-A3B-RotQuant-15GB).
+Later launches reuse the downloads and build.
+
+[Setup and troubleshooting](docs/qwen4_quickstart.md) ·
+[OpenAI-compatible API examples](docs/qwen4_quickstart.md#use-the-local-api) ·
+[Manual build and pinned models](integrations/llama.cpp/README.md#qwen4-35b-a3b-hybrid-chat-on-apple-silicon)
+
+## Recent checkpoints
+
+| Model | Complete size | Text perplexity change | Evaluation |
+| --- | ---: | ---: | --- |
+| [Qwen4-35B-A3B with confidence calibration](docs/qwen4_blind.md) | 11.994 GB | +1.975% vs BF16 | 512 fresh C4 documents on a T4 |
+| [Qwen4-35B-A3B hybrid](docs/qwen4_14998_report.md) | 14.998 GB | −0.366% vs BF16 | 256 different C4 documents |
+| [Qwen3.5-4B with mixed W3/W4 vision](docs/joint_265_t4.md) | 2.649 GB | +0.73% vs FP16 | 26 C4 windows |
+| [Qwen3.5-4B with W6 vision](docs/joint_4b_t4.md) | 2.749 GB | +0.73% vs FP16 | The same 26 windows |
+
+The Qwen4 runs use different samples. The 12 GB result has a paired 95%
+interval of +0.96% to +3.05%. Qwen3.5 text scores do not measure vision quality.
+
+## Compression workflow
+
+**Compress a new model** with [the automatic workflow](docs/auto_compress.md).
+It checks the model layout and budgets, caches rotated weight variants, selects
+mixed precision on validation text and verifies the exported checkpoint on held-out text.
+The [Qwen3.8-27B example](docs/auto_compress.md#qwen38-27b) includes a metadata-only
+capacity check and a real decoder-block experiment. The
+[rotated ternary experiment](docs/ternary_hybrid.md) mixes Bonsai-style PTQ1_0
+storage with 2–4-bit scalar weights. On Qwen3.8-27B's first block the 99.53 MB
+mix cut relative output error by 43.1% against uniform 2-bit across 16 new prompts.
+The [T4 block comparison](docs/streaming.md#t4-block-measurements) measured
+three text budgets from 6 to 8 GB. Whole-model 27B quality remains unmeasured.
+
+**Faster packed inference** with [CUDA replay](docs/packed_inference.md).
+On a T4, the 32-layer Qwen3.5-4B text model reached 6.32 decode tokens/s
+versus 0.565 for portable packed PyTorch. Both paths used the same fresh
+W3/W4/W5 fit and a tied W6 vocabulary. Replay passed all five logit checks
+and matched four generated tokens. The faster fully fused path missed
+the logit tolerance.
+
+**Qwen3.5-4B at 2.50 GB** — the [2.475 GB archive](docs/entropy_gguf.md)
+and [2.49994 GB mixed-vision package](docs/vision_mixed.md) restore the
+same text GGUF. The [direct packed checkpoints](docs/qwen35_hybrid_2500.md)
+missed the 2% limit on long text. On a T4, [FP16 cached decoding](docs/trit_cuda.md)
+passed all 98 decisions and the fused ternary projection passed eight GPU
+tests. The [32K adaptive cache](docs/kv_runtime.md#t4-long-context-replay)
+reduced retained storage by 79.6% on one layer. See the separate
+[CUDA attention comparison](docs/packed_inference.md#long-context-attention).
+
 **Next Colab run:** [ternary QAT comparison](notebooks/qwen35_4b_ternary_research_colab.ipynb)
 against Bonsai2-4B, FP16 and fresh W4/W5/W6 controls. It separates ternary
 initialization, block-wise QAT and fixed-code teacher recovery, then measures
@@ -214,10 +277,10 @@ verdict and the ordered next steps.
 
 ```bash
 # Core + dev deps (CPU, no GPU required):
-uv sync --extra dev
+uv sync --locked --extra dev
 
 # Add the eval stack (transformers, datasets, lm-eval, …) — installs on CPU too:
-uv sync --extra eval
+uv sync --locked --extra dev --extra eval
 
 # On the GPU box only: the CUDA FWHT kernel (source build, needs nvcc; the
 # pure-torch fallback is used automatically when it's absent):
@@ -233,23 +296,50 @@ Run commands inside the managed venv with `uv run <cmd>`, or activate it first:
 source .venv/bin/activate
 ```
 
-> **Torch wheel:** `uv sync` installs the build pinned in `uv.lock`: PyTorch
-> 2.12 on Python 3.10–3.14 and 2.14 on Python 3.15. The Python 3.15 wheels come
-> from the [official PyTorch indexes](https://pytorch.org/blog/pytorch-2-14-release-blog/)
-> configured in `pyproject.toml`. Linux uses the CUDA 13.0 build, which also
-> runs on CPU when no GPU is present; macOS uses the CPU/MPS build. For a
-> smaller CPU-only Linux environment, or a
-> different CUDA version, follow the [PyTorch install selector](https://pytorch.org/get-started/locally/)
-> and either use `uv pip install` with the appropriate `--extra-index-url`, or add a
-> `[tool.uv.sources]` override in `pyproject.toml` pointing at the wheel index.
-> With pip on Python 3.15, install the matching PyTorch build from that index
-> first, then install RotQuant.
-
-On Python 3.15, the eval extra builds SentencePiece from source and needs
-CMake and a C++17 compiler.
+The evaluation lock uses PyTorch 2.15.0 and Transformers 5.27.1 on Python
+3.11–3.15. Python 3.10 uses PyTorch 2.14.1 and Transformers 5.20.2.
+For a different CUDA build, see the [PyTorch install selector](https://pytorch.org/get-started/locally/).
+The native and ternary Colab installers inherit the runtime's CUDA Torch
+and check its version and import path before and after dependency setup.
 
 The **core foundation + correctness tests run on CPU with just `torch`, `numpy`,
 `scipy`** — no GPU, model download, or CUDA kernel needed.
+
+## Automatic compression
+
+Add [`--joint`](docs/joint_compression.md) to compare packed ternary and
+scalar weights, refine sensitive projections with entropy-aware training,
+and choose a rotated KV cache for the target context. The optimiser charges
+the actual encoded tensors and verifies the exported checkpoint after reload.
+
+With the eval extra installed, run a capacity check before downloading the weights.
+
+```bash
+python -m rotquant compress Qwen/Qwen3.8-27B --plan-only \
+  --target-device cuda --context-length 32768 --max-vram 14GiB
+```
+
+For a local Qwen checkpoint that exceeds GPU memory, the
+[streaming CLI](docs/streaming.md) fits and evaluates one text block at a time.
+Its plan reads only the local configuration.
+
+```bash
+python -m scripts.stream_qwen /path/to/Qwen3.8-27B --plan-only --max-tensor-bytes 8GB
+```
+
+For a local run on a smaller model, specify a fresh output directory each time.
+
+```bash
+python -m rotquant compress HuggingFaceTB/SmolLM2-135M-Instruct \
+  --bits 4,6,8 --max-ppl-increase 2% --compute-budget 10m \
+  --vocabulary keep --target-device cpu --output runs/smollm2-first
+```
+
+The installed entry point is `rotquant compress`. Read the
+[workflow and results](docs/auto_compress.md) for data splits, cache reuse and
+the difference between a projected memory budget and a measured runtime.
+For compatible tied vocabularies, `--vocabulary` accepts 4, 5, 6 or 8 bits.
+Use `--kv-cache adaptive` to test the [2–4-bit Qwen cache](docs/kv_runtime.md).
 
 ## Library API
 
@@ -460,9 +550,9 @@ perplexity uses its tokenizer directly.
 > [`docs/scientific_validity_review_2026-09-01.md`](docs/scientific_validity_review_2026-09-01.md).
 > The simulator now clones all cache state, fails closed on shared storage,
 > and rejects any run whose uniform 8-bit cache does not reproduce the fp16
-> cache (`eval.kv_cache.endpoint_check_bits`). Notebooks pin
-> `transformers==5.9.0`. The notebooks below still run, but their earlier
-> conclusions must be re-established.
+> cache (`eval.kv_cache.endpoint_check_bits`). The Qwen notebooks target
+> `transformers==5.27.1` on Python 3.11 and newer. Earlier conclusions
+> must be re-established.
 
 Rotation-aware cache experiments use true post-RoPE K/V states. The uniform
 control and held-out dynamic allocator are separate configs:

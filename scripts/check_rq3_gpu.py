@@ -57,12 +57,12 @@ def check_decode_tails(runtime, backend, generator):
 
 
 def check_weight_groups(runtime, backend, generator):
-    """W4 scale lookup across groups, affine scale blocks and row/column maps."""
+    """W3/W4 scale lookup across groups, affine scale blocks and row/column maps."""
     from scripts.native_performance_study import kernel_environment
     results = []
-    for group_size in (32, 64, 128):
+    for bits, group_size in ((4, 32), (4, 64), (4, 128), (3, 128)):
         for width in (256, 512):
-            q = Quantizer(QuantConfig(bits=4, group_size=group_size, scale="rms", scale_bits=8,
+            q = Quantizer(QuantConfig(bits=bits, group_size=group_size, scale="rms", scale_bits=8,
                                      scale_quant_group_size=256)).quantize_weight(
                 torch.randn(137, width, generator=generator) * 0.02)
             native = encode_native_v3(q)
@@ -79,7 +79,7 @@ def check_weight_groups(runtime, backend, generator):
                     reference = runtime.operator(backend, native, signs, x.float().numpy(), rows=rows, columns=columns)
                 np.testing.assert_array_equal(actual, reference)
                 np.testing.assert_allclose(actual, expected, rtol=0.002, atol=0.001)
-                result = {"bits": 4, "scale_bits": 8, "group_size": group_size,
+                result = {"bits": bits, "scale_bits": 8, "group_size": group_size,
                           "width": width, "rows": 137, "tokens": tokens, "permuted": True,
                           "exact_reference": True, "max_abs": float(np.max(np.abs(actual - expected))),
                           "passed": True}

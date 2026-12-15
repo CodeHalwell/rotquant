@@ -15,7 +15,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rotquant.checkpoint import save_packed_checkpoint
-from rotquant.gguf_v2 import BACKBONE_FORMATS
+from rotquant.gguf_v2 import BACKBONE_BITS, BACKBONE_FORMATS
 from rotquant.patch import PatchConfig, patch_model
 from rotquant.quantize import QuantConfig
 from rotquant.vocabulary import VocabularyConfig, install_packed_vocabulary, quantize_vocabulary
@@ -116,7 +116,7 @@ if __name__ == "__main__":
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--backend", required=True)
-    parser.add_argument("--backbone-bits", type=int, choices=[2, 4, 5, 6], default=5)
+    parser.add_argument("--backbone-bits", type=int, choices=BACKBONE_BITS, default=5)
     parser.add_argument("--group-size", type=int, choices=[32, 64, 128], default=128)
     args = parser.parse_args()
     if args.report.exists():

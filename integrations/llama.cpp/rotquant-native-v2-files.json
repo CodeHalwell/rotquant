@@ -1,23 +1,25 @@
 {
   "base_revision": "17252c769a63c1cb650ce98ae309cf4de0da7778",
-  "patch_sha256": "3a5f8472b2222a23b770dc07609ec13e0294ebe1ec007220279e6a55ecc734b5",
+  "patch_sha256": "4cdcdc0d92731bf6a25825351d22c2c0603ee3020d4ed0b2e10e57733f5392e0",
   "files_sha256": {
     "ggml/src/ggml-backend.cpp": "8197d695b87077912739324f414859f6db7e606ac12798e84924e94844addfd0",
     "ggml/src/ggml-cuda/CMakeLists.txt": "029b62d2189ea25962fdd1a2064aa699c010481081c7d68ec9f3aeaab5198939",
     "ggml/src/ggml-cuda/ggml-cuda.cu": "d0ad8ac6f07c6f70bad4e6029037aa8ab3ce2165beff1c18d3b5fe5ff195ae9b",
     "ggml/src/ggml-cuda/rq3-experiment.cuh": "cae4af867cbec48ccac3259c8db213e445e21dcf36177953ce4ac1012f26e822",
+    "ggml/src/ggml-cuda/rq3-tensorcore.cuh": "5f2f5221811ae93cca14a1141c8dd38dca6abbc518ec6df0516ec60259f4eda8",
     "ggml/src/ggml-cuda/rq3-v2.cuh": "086f58f6e2438e3e5041245696f6e8c3031a42aa0a0950c8bfdd0c508c7ac1e6",
-    "ggml/src/ggml-cuda/rq3.cu": "526cd11da0ee86dd9fecd9fba9e4f2e78e9c76e17910de05777d9bc9723d8c5c",
+    "ggml/src/ggml-cuda/rq3-w2a8.cuh": "905e5f4cd94f18092d391855a811c7fcdd502184389e2d246538c169ceb39dba",
+    "ggml/src/ggml-cuda/rq3.cu": "d8ee34fa97a94d3a2efd6e9834a1adc910e3a302c308d38a34b3e64d0a1b39c7",
     "ggml/src/ggml-metal/CMakeLists.txt": "ef65986ed9f4d318c29ed49ad419066b9f4cf7d977cdbb62c8602ce6d32305b2",
     "ggml/src/ggml-metal/ggml-metal-device.cpp": "bd550f5a0c0ac24f1ad1165bd9665cdee9c3b9466155aa577d4c1bf724c459ef",
     "ggml/src/ggml-metal/ggml-metal-device.h": "7b792f7593738cc6282ee3348ecb26b73143f8400f4a510b458d6e3129352c07",
-    "ggml/src/ggml-metal/ggml-metal-device.m": "1f2e42b9e1bd5ea8836be0813cef0bc01b5cd128c455aa017f63cc6e01ecabb7",
+    "ggml/src/ggml-metal/ggml-metal-device.m": "0f705538665bdc478fbde7ffff7d5de4fa7a447264b304db68ef423272029611",
     "ggml/src/ggml-metal/ggml-metal-impl.h": "2223c48db11bcf5ef4a3a8ec6300e732a7da5a78dc573dcc184665087753e31f",
     "ggml/src/ggml-metal/ggml-metal-ops.cpp": "675dd8ae7782f1ac0eaa623e01255cc8da49365be562e89971d0bef1d8446c90",
     "ggml/src/ggml-metal/ggml-metal-ops.h": "5177812b085d932c050cece67f8388244a15a29019e270ac0f2383eaa55577cc",
     "ggml/src/ggml-metal/kernels/rotquant.metal": "5ef5d27182ab3cdad464341236e11010a265854c18076ec1efaf99f350d7939e",
     "ggml/src/ggml-metal/kernels/rq3.metal": "c33c83e92aa61d0d1ac8cff0bf22cfe1c8bd7de4c84bd3e090dd706946bab1a6",
-    "ggml/src/rotquant-v3.h": "d4a9c4beac05ad84169c7a082c47f90937cdbe33bf763dd87993e6fd15509a4e",
+    "ggml/src/rotquant-v3.h": "635407a32510bc6c8689eda2779d5ca7189be2d2280df6d9e8986f672f6af5fb",
     "src/CMakeLists.txt": "bc74933edfa389496ccea0c00f822b1b5e7ece4e3b1f9dbe16d35afcba7ad2cd",
     "src/llama-graph.cpp": "5defcb350af6f0397c7b2090af85d4766622855469b420d9b25773ab2bd8c23b",
     "src/llama-graph.h": "17e8f7f6b01e9ab500dc545e9cfbdedc2eddb8a89f98e63906c48825ddf01b2a",
@@ -28,9 +30,9 @@
     "src/llama-model.cpp": "768f5cb06bb97d883c8e5e264e7d895648f32ba2103ba4d9aa0001779fa69b7d",
     "src/llama-rotquant.cpp": "575b9f120b8692f630300c6fabbfc6d7fe1bef5187e369859235fc36a3ce47b8",
     "src/llama-rotquant.h": "08b234a1a52dbd3379a4d0935f950585a81c29158cdc491828573fd4849d72d9",
-    "src/llama-rq3.cpp": "59b80481daf8adcc2d29ba64c1d00db4999ca94b802e2f8272bbcf9196266ceb",
-    "src/llama-rq3.h": "41b4e4479076a7837213aebb932da0a4f96fd29beadd905e9189e28490b2ca8b",
+    "src/llama-rq3.cpp": "14d8cbe54e42085e223cbe6530b6c9db46ffbf56f10c06c4c3d873cdfd728a1c",
+    "src/llama-rq3.h": "2894787b136d0f52dfca784eed977809e8483e1ba5870d858d4f95e302f93c45",
     "src/models/models.h": "7cfd965a1d8504e521a25c5f5f79a480bdb2d7cfafe511e3af336801af7d3f41",
-    "src/models/qwen35.cpp": "8bb7e6eb1e13c7cbb1d694bdb11470cee82ef974d1c95054226e8dc10563e33b"
+    "src/models/qwen35.cpp": "bd94ae396fe5ac2b4461018954a3feedd94f52f5fedc6ac1366a9e9bc8551c62"
   }
 }

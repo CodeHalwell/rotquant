@@ -1,0 +1,81 @@
+{
+  "protocol": "rotquant-gguf-archive-vision-v1",
+  "model": "Qwen3.5-4B",
+  "source_recipe": "w8mixed_1_step0",
+  "text_source_receipt": "qwen35_mixed_2750_2026_12_12.json",
+  "scope": "Offline distribution only. Text restores byte-identically. Vision weights use lossy 4-bit quantisation. No new inference or vision-task measurement.",
+  "payload_files": [
+    {
+      "path": "payload/model.gguf.rqans",
+      "bytes": 2296629581,
+      "sha256": "c987f98ff55243ccb080b071fef4c7ca88a0e46c1fa70d31be8f583c490fb1d1"
+    },
+    {
+      "path": "payload/vision-4.safetensors",
+      "bytes": 178538184,
+      "sha256": "5464e873bb306d3271d0def239edabe6a8c5b79321666961083a47b4dd475e50"
+    }
+  ],
+  "payload_bytes": 2475167765,
+  "target_bytes": 2500000000,
+  "headroom_bytes": 24832235,
+  "excluded": "README, verification reports, decoder and temporary workspace",
+  "restored_text_bytes": 2406530080,
+  "expected_reconstructed_vision_bytes": 667061152,
+  "expected_restored_pair_bytes": 3073591232,
+  "text": {
+    "pack": {
+      "original_bytes": 2406530080,
+      "sha256": "235f019144f44115774232a9ec2be30ecfec0ace3c46faf5fb51cb1aa612821f",
+      "archive_bytes": 2296629581,
+      "segments": {
+        "other": {
+          "raw_bytes": 63290400,
+          "stored_bytes": 44185712,
+          "chunks": 209
+        },
+        "w5": {
+          "raw_bytes": 471859200,
+          "stored_bytes": 457399464,
+          "chunks": 138
+        },
+        "w4": {
+          "raw_bytes": 1363148800,
+          "stored_bytes": 1301359651,
+          "chunks": 387
+        },
+        "w3": {
+          "raw_bytes": 31457280,
+          "stored_bytes": 29738373,
+          "chunks": 8
+        },
+        "w6": {
+          "raw_bytes": 476774400,
+          "stored_bytes": 463946333,
+          "chunks": 114
+        }
+      },
+      "matrices": 201,
+      "seconds": 66.96087954202085
+    },
+    "archive_sha256": "c987f98ff55243ccb080b071fef4c7ca88a0e46c1fa70d31be8f583c490fb1d1",
+    "source_sha256": "235f019144f44115774232a9ec2be30ecfec0ace3c46faf5fb51cb1aa612821f",
+    "unpack": {
+      "restored_bytes": 2406530080,
+      "sha256": "235f019144f44115774232a9ec2be30ecfec0ace3c46faf5fb51cb1aa612821f",
+      "seconds": 77.28608720799093
+    },
+    "verified_file_sha256": "235f019144f44115774232a9ec2be30ecfec0ace3c46faf5fb51cb1aa612821f"
+  },
+  "vision": {
+    "format": "rotquant-vision-w4-v1",
+    "seed": 0,
+    "matrices": 98,
+    "quantized_weights": 329252864,
+    "retained_tensors": 199,
+    "source_bytes": 667061152,
+    "packed_bytes": 178538184,
+    "relative_l2": 0.020293771887363674,
+    "sha256": "5464e873bb306d3271d0def239edabe6a8c5b79321666961083a47b4dd475e50"
+  }
+}

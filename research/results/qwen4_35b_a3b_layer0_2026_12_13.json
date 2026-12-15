@@ -1,0 +1,1175 @@
+{
+  "scope": "One complete routed and shared MoE sublayer on CPU. Separate physical n-gram row sample. No full model PPL or inference speed.",
+  "inventory": {
+    "assumptions": [
+      "Parameters count unique stored BF16 elements. I64 lookup metadata is separate.",
+      "All scenarios retain every tensor, including vision, MTP and all experts.",
+      "Projections are optimistic payload estimates, excluding container, runtime and KV.",
+      "Each matrix has one int8 sign per input and one FP16 scale per 128-column group.",
+      "W3/W4 use word-packed codes and one shared FP32 table. PTQ1_0 uses 26 code bytes per group.",
+      "No entropy discount, accuracy or executable Qwen4 backend is assumed."
+    ],
+    "components": {
+      "attention_indexer": {
+        "i64_elements": 0,
+        "parameters": 13109760,
+        "source_bytes": 26219520,
+        "tensors": 30
+      },
+      "hyper_connections": {
+        "i64_elements": 0,
+        "parameters": 343023616,
+        "source_bytes": 686047232,
+        "tensors": 323
+      },
+      "input_embeddings": {
+        "i64_elements": 0,
+        "parameters": 508559360,
+        "source_bytes": 1017118720,
+        "tensors": 1
+      },
+      "linear_attention": {
+        "i64_elements": 0,
+        "parameters": 1011553920,
+        "source_bytes": 2023107840,
+        "tensors": 270
+      },
+      "mtp_other": {
+        "i64_elements": 0,
+        "parameters": 52792064,
+        "source_bytes": 105584128,
+        "tensors": 27
+      },
+      "mtp_routed_experts": {
+        "i64_elements": 0,
+        "parameters": 805306368,
+        "source_bytes": 1610612736,
+        "tensors": 2
+      },
+      "mtp_routers": {
+        "i64_elements": 0,
+        "parameters": 526336,
+        "source_bytes": 1052672,
+        "tensors": 2
+      },
+      "ngram_embeddings": {
+        "i64_elements": 0,
+        "parameters": 20480458752,
+        "source_bytes": 40960917504,
+        "tensors": 128
+      },
+      "output_head": {
+        "i64_elements": 0,
+        "parameters": 508559360,
+        "source_bytes": 1017118720,
+        "tensors": 1
+      },
+      "ple_auxiliary": {
+        "i64_elements": 35,
+        "parameters": 21028864,
+        "source_bytes": 42058008,
+        "tensors": 9
+      },
+      "routed_experts": {
+        "i64_elements": 0,
+        "parameters": 32212254720,
+        "source_bytes": 64424509440,
+        "tensors": 80
+      },
+      "routers": {
+        "i64_elements": 0,
+        "parameters": 21053440,
+        "source_bytes": 42106880,
+        "tensors": 80
+      },
+      "self_attention": {
+        "i64_elements": 0,
+        "parameters": 272634880,
+        "source_bytes": 545269760,
+        "tensors": 60
+      },
+      "shared_experts": {
+        "i64_elements": 0,
+        "parameters": 125829120,
+        "source_bytes": 251658240,
+        "tensors": 120
+      },
+      "vision": {
+        "i64_elements": 0,
+        "parameters": 446571248,
+        "source_bytes": 893142496,
+        "tensors": 333
+      }
+    },
+    "metadata_bytes": 352575,
+    "metadata_sha256": "d61401ae3df9381180536a0eb85be413abdb0dedbeaec4fe41faadbba6e76131",
+    "model": "Qwen/Qwen4-35B-A3B",
+    "projections": {
+      "all_eligible_matrices": {
+        "modes": {
+          "PTQ1_0": {
+            "code_bytes": 11460969312,
+            "codebook_bytes": 0,
+            "total_bytes": 13173289640
+          },
+          "W3": {
+            "code_bytes": 21158152704,
+            "codebook_bytes": 32,
+            "total_bytes": 22870473064
+          },
+          "W4": {
+            "code_bytes": 28210870272,
+            "codebook_bytes": 64,
+            "total_bytes": 29923190664
+          }
+        },
+        "protected_by_component": {
+          "attention_indexer": 26219520,
+          "hyper_connections": 686047232,
+          "linear_attention": 9841920,
+          "mtp_other": 27989504,
+          "mtp_routers": 1052672,
+          "ple_auxiliary": 114968,
+          "routers": 42106880,
+          "self_attention": 10240,
+          "vision": 9659872
+        },
+        "protected_bytes": 803042808,
+        "quantized_parameters": 56421740544,
+        "rotation_sign_bytes": 27664496,
+        "scale_bytes": 881613024
+      },
+      "matrices_except_ngram": {
+        "modes": {
+          "PTQ1_0": {
+            "code_bytes": 7300876128,
+            "codebook_bytes": 0,
+            "total_bytes": 49654090408
+          },
+          "W3": {
+            "code_bytes": 13477980672,
+            "codebook_bytes": 32,
+            "total_bytes": 55831194984
+          },
+          "W4": {
+            "code_bytes": 17970640896,
+            "codebook_bytes": 64,
+            "total_bytes": 60323855240
+          }
+        },
+        "protected_by_component": {
+          "attention_indexer": 26219520,
+          "hyper_connections": 686047232,
+          "linear_attention": 9841920,
+          "mtp_other": 27989504,
+          "mtp_routers": 1052672,
+          "ngram_embeddings": 40960917504,
+          "ple_auxiliary": 114968,
+          "routers": 42106880,
+          "self_attention": 10240,
+          "vision": 9659872
+        },
+        "protected_bytes": 41763960312,
+        "quantized_parameters": 35941281792,
+        "rotation_sign_bytes": 27648112,
+        "scale_bytes": 561605856
+      },
+      "routed_and_ngram": {
+        "modes": {
+          "PTQ1_0": {
+            "code_bytes": 10866785280,
+            "codebook_bytes": 0,
+            "total_bytes": 18380062200
+          },
+          "W3": {
+            "code_bytes": 20061757440,
+            "codebook_bytes": 32,
+            "total_bytes": 27575034392
+          },
+          "W4": {
+            "code_bytes": 26749009920,
+            "codebook_bytes": 64,
+            "total_bytes": 34262286904
+          }
+        },
+        "protected_by_component": {
+          "attention_indexer": 26219520,
+          "hyper_connections": 686047232,
+          "input_embeddings": 1017118720,
+          "linear_attention": 2023107840,
+          "mtp_other": 105584128,
+          "mtp_routers": 1052672,
+          "output_head": 1017118720,
+          "ple_auxiliary": 42058008,
+          "routers": 42106880,
+          "self_attention": 545269760,
+          "shared_experts": 251658240,
+          "vision": 893142496
+        },
+        "protected_bytes": 6650484216,
+        "quantized_parameters": 53498019840,
+        "rotation_sign_bytes": 26886144,
+        "scale_bytes": 835906560
+      },
+      "routed_only": {
+        "modes": {
+          "PTQ1_0": {
+            "code_bytes": 6706692096,
+            "codebook_bytes": 0,
+            "total_bytes": 54860862968
+          },
+          "W3": {
+            "code_bytes": 12381585408,
+            "codebook_bytes": 32,
+            "total_bytes": 60535756312
+          },
+          "W4": {
+            "code_bytes": 16508780544,
+            "codebook_bytes": 64,
+            "total_bytes": 64662951480
+          }
+        },
+        "protected_by_component": {
+          "attention_indexer": 26219520,
+          "hyper_connections": 686047232,
+          "input_embeddings": 1017118720,
+          "linear_attention": 2023107840,
+          "mtp_other": 105584128,
+          "mtp_routers": 1052672,
+          "ngram_embeddings": 40960917504,
+          "output_head": 1017118720,
+          "ple_auxiliary": 42058008,
+          "routers": 42106880,
+          "self_attention": 545269760,
+          "shared_experts": 251658240,
+          "vision": 893142496
+        },
+        "protected_bytes": 47611401720,
+        "quantized_parameters": 33017561088,
+        "rotation_sign_bytes": 26869760,
+        "scale_bytes": 515899392
+      }
+    },
+    "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "safetensors_bytes": 113646722552,
+    "source": "https://huggingface.co/Qwen/Qwen4-35B-A3B/resolve/c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "text_config": {
+      "hidden_size": 2048,
+      "moe_intermediate_size": 512,
+      "mtp_num_hidden_layers": 1,
+      "num_experts": 256,
+      "num_experts_per_tok": 8,
+      "num_hidden_layers": 40,
+      "ple_layer_ids": [
+        2
+      ],
+      "split_ngram_parts": 128,
+      "tie_word_embeddings": false
+    },
+    "totals": {
+      "i64_elements": 35,
+      "parameters": 56823261808,
+      "source_bytes": 113646523896,
+      "tensors": 1466
+    }
+  },
+  "context": {
+    "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "sha256": "f2556cddb47f6976bcc46ecc71cc8172dea9163d01405d72a285a2445d89f9e2",
+    "texts": {
+      "calibration": [
+        "The first train to London leaves the station just after seven in the morning.",
+        "Write a function that adds the numbers in a list and returns the result.",
+        "Why does the sky change colour when the sun sets over the sea?"
+      ],
+      "held_out": [
+        "A small boat crossed the lake before the wind changed direction.",
+        "If a box has twelve apples and three are removed, how many remain?",
+        "def mean(values):\n    return sum(values) / len(values)\n"
+      ]
+    },
+    "token_ids": {
+      "calibration": [
+        [
+          760,
+          1118,
+          5257,
+          310,
+          6924,
+          10583,
+          279,
+          7803,
+          1066,
+          1238,
+          7840,
+          303,
+          279,
+          6353,
+          13
+        ],
+        [
+          7734,
+          264,
+          709,
+          421,
+          11039,
+          279,
+          4947,
+          303,
+          264,
+          1103,
+          321,
+          4523,
+          279,
+          1067,
+          13
+        ],
+        [
+          9930,
+          1503,
+          279,
+          12515,
+          2222,
+          12106,
+          948,
+          279,
+          6797,
+          7062,
+          888,
+          279,
+          9117,
+          30
+        ]
+      ],
+      "held_out": [
+        [
+          32,
+          2526,
+          14882,
+          26164,
+          279,
+          21128,
+          1518,
+          279,
+          9662,
+          5324,
+          4944,
+          13
+        ],
+        [
+          2592,
+          264,
+          3618,
+          682,
+          28279,
+          39332,
+          321,
+          2250,
+          513,
+          6747,
+          11,
+          1204,
+          1599,
+          6922,
+          30
+        ],
+        [
+          727,
+          2977,
+          19490,
+          1590,
+          198,
+          262,
+          460,
+          2542,
+          19490,
+          8,
+          593,
+          2343,
+          19490,
+          8,
+          198
+        ]
+      ]
+    },
+    "tokenizer_sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e",
+    "config_sha256": "14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba"
+  },
+  "study": {
+    "model": "Qwen/Qwen4-35B-A3B",
+    "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "site": "model.language_model.layers.0.mlp",
+    "inputs": {
+      "kind": "pre_router",
+      "sha256": "f2556cddb47f6976bcc46ecc71cc8172dea9163d01405d72a285a2445d89f9e2",
+      "metadata_sha256": "8bb289316e6f1e7f9c33926e6aac8f0eefb1c12c3937d947ff250ec9d5b1c4cb"
+    },
+    "calibration": 44,
+    "held_out": 42,
+    "router_k": 8,
+    "active_experts": 169,
+    "reference": "Official BF16 tensors promoted to CPU FP32. Protected router, shared expert and shared gate.",
+    "mixed_rule": "Rank calibration-active experts by router-weighted squared-error reduction. Upgrade at most half to W4. Use W3 elsewhere.",
+    "rotations": "seed 0, signed FWHT block 128",
+    "torch": "2.15.0",
+    "transformers": "5.27.1",
+    "downloaded_bytes": 0,
+    "source_bytes": 1070898023,
+    "seconds": 9.560003916034475,
+    "protected_bf16_tensor_bytes": 7344128,
+    "source_expert_bf16_bytes": 1063256064,
+    "upgraded_to_w4": [
+      2,
+      13,
+      22,
+      25,
+      26,
+      28,
+      40,
+      44,
+      46,
+      47,
+      49,
+      52,
+      59,
+      62,
+      63,
+      64,
+      67,
+      74,
+      76,
+      78,
+      90,
+      91,
+      96,
+      99,
+      105,
+      110,
+      111,
+      124,
+      132,
+      135,
+      138,
+      140,
+      143,
+      148,
+      151,
+      159,
+      170,
+      171,
+      173,
+      180,
+      184,
+      189,
+      191,
+      199,
+      200,
+      202,
+      204,
+      205,
+      206,
+      209,
+      211,
+      212,
+      226,
+      229,
+      231,
+      233,
+      234,
+      236,
+      252,
+      254
+    ],
+    "results": {
+      "w3": {
+        "packed_expert_tensor_bytes": 204022208,
+        "sampled_branch_tensor_bytes": 211366336,
+        "bits_per_routed_weight": 3.0701497395833335,
+        "calibration": {
+          "routed_only": {
+            "relative_mse": 0.021562905794662326,
+            "relative_rmse": 0.14684313329080909,
+            "mean_cosine": 0.9914731979370117,
+            "max_abs": 0.06578367948532104
+          },
+          "with_shared": {
+            "relative_mse": 0.007826542629344572,
+            "relative_rmse": 0.0884677490916581,
+            "mean_cosine": 0.9966593384742737,
+            "max_abs": 0.06578367948532104
+          }
+        },
+        "held_out": {
+          "routed_only": {
+            "relative_mse": 0.022514677630926447,
+            "relative_rmse": 0.1500489174600285,
+            "mean_cosine": 0.9910601377487183,
+            "max_abs": 0.09508728981018066
+          },
+          "with_shared": {
+            "relative_mse": 0.007125604950869104,
+            "relative_rmse": 0.08441329842429511,
+            "mean_cosine": 0.9967939257621765,
+            "max_abs": 0.09508728981018066
+          }
+        }
+      },
+      "w4": {
+        "packed_expert_tensor_bytes": 270486528,
+        "sampled_branch_tensor_bytes": 277830656,
+        "bits_per_routed_weight": 4.0703125,
+        "calibration": {
+          "routed_only": {
+            "relative_mse": 0.0041578173819616805,
+            "relative_rmse": 0.06448113973838925,
+            "mean_cosine": 0.997946560382843,
+            "max_abs": 0.02550065517425537
+          },
+          "with_shared": {
+            "relative_mse": 0.0015091349513974576,
+            "relative_rmse": 0.03884758617208356,
+            "mean_cosine": 0.999274492263794,
+            "max_abs": 0.02550065517425537
+          }
+        },
+        "held_out": {
+          "routed_only": {
+            "relative_mse": 0.004326946252058192,
+            "relative_rmse": 0.06577952760592153,
+            "mean_cosine": 0.9978513121604919,
+            "max_abs": 0.02175748348236084
+          },
+          "with_shared": {
+            "relative_mse": 0.0013694226625023897,
+            "relative_rmse": 0.037005711214654284,
+            "mean_cosine": 0.9993076324462891,
+            "max_abs": 0.02175760269165039
+          }
+        }
+      },
+      "ternary": {
+        "packed_expert_tensor_bytes": 116726272,
+        "sampled_branch_tensor_bytes": 124070400,
+        "bits_per_routed_weight": 1.7565104166666667,
+        "calibration": {
+          "routed_only": {
+            "relative_mse": 0.23653902205832741,
+            "relative_rmse": 0.48635277531677296,
+            "mean_cosine": 0.9415889978408813,
+            "max_abs": 0.3840828537940979
+          },
+          "with_shared": {
+            "relative_mse": 0.08585497521462372,
+            "relative_rmse": 0.2930101964345673,
+            "mean_cosine": 0.9667630791664124,
+            "max_abs": 0.3840828537940979
+          }
+        },
+        "held_out": {
+          "routed_only": {
+            "relative_mse": 0.2435007977409874,
+            "relative_rmse": 0.4934579999766823,
+            "mean_cosine": 0.9394108653068542,
+            "max_abs": 0.43321657180786133
+          },
+          "with_shared": {
+            "relative_mse": 0.07706486007309829,
+            "relative_rmse": 0.27760558364899346,
+            "mean_cosine": 0.9683711528778076,
+            "max_abs": 0.4332166314125061
+          }
+        }
+      },
+      "mixed": {
+        "packed_expert_tensor_bytes": 227619008,
+        "sampled_branch_tensor_bytes": 234963136,
+        "bits_per_routed_weight": 3.4252371101454635,
+        "calibration": {
+          "routed_only": {
+            "relative_mse": 0.004390393001050752,
+            "relative_rmse": 0.06626004075648273,
+            "mean_cosine": 0.9978010058403015,
+            "max_abs": 0.02617889642715454
+          },
+          "with_shared": {
+            "relative_mse": 0.0015935513382729714,
+            "relative_rmse": 0.03991931034315312,
+            "mean_cosine": 0.9992263317108154,
+            "max_abs": 0.026178836822509766
+          }
+        },
+        "held_out": {
+          "routed_only": {
+            "relative_mse": 0.010155168044588643,
+            "relative_rmse": 0.1007728537086682,
+            "mean_cosine": 0.9952885508537292,
+            "max_abs": 0.07107818126678467
+          },
+          "with_shared": {
+            "relative_mse": 0.0032139796568446347,
+            "relative_rmse": 0.05669197171420866,
+            "mean_cosine": 0.9984914660453796,
+            "max_abs": 0.07107818126678467
+          }
+        }
+      }
+    }
+  },
+  "calibration_experts": 120,
+  "held_out_experts": 139,
+  "new_experts_on_held_out": 49,
+  "held_out_routes_to_new_experts": 81,
+  "packed_first_moe": {
+    "model": "Qwen/Qwen4-35B-A3B",
+    "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "scope": "first MoE sublayer only",
+    "manifest_sha256": "eead5e51e0f7b8e61e7156f14b334aaf07cf3b5f8b5f1d5b48d436cc85084abe",
+    "w3": 196,
+    "w4": 60,
+    "activated_experts": 169,
+    "top_k": 8,
+    "tensor_bytes": 339992320,
+    "artifact_bytes": 340593933,
+    "metadata_bytes": 601613,
+    "bf16_tensor_bytes": 1617956864,
+    "downloaded_bytes": 0,
+    "exact_direct_mixed": true,
+    "exact_router": true,
+    "calibration": {
+      "relative_mse": 0.0015935513382729714,
+      "relative_rmse": 0.03991931034315312,
+      "mean_cosine": 0.9992263317108154,
+      "max_abs": 0.026178836822509766
+    },
+    "held_out": {
+      "relative_mse": 0.0032139796568446347,
+      "relative_rmse": 0.05669197171420866,
+      "mean_cosine": 0.9984914660453796,
+      "max_abs": 0.07107818126678467
+    }
+  },
+  "payload_sha256": "38b9952ea1f3745c50fcd1a94eaf3c619a5dfce0ae419b791dae3571d9cbeef8",
+  "expert_ranges_sha256": "6ad3ae7bf9f83567e7399f1f1d0a167732725bcc6e6a7cea7dc658ff96bee18b",
+  "coverage_check": {
+    "manifest_sha256": "eead5e51e0f7b8e61e7156f14b334aaf07cf3b5f8b5f1d5b48d436cc85084abe",
+    "scope": "Coverage only. Synthetic router right-inverse vectors exercise each expert as first choice.",
+    "distinct_top1": 256,
+    "finite_probe_shape": [
+      256,
+      2048
+    ],
+    "finite_text_shape": [
+      86,
+      2048
+    ]
+  },
+  "ngram_sample": {
+    "device": "cpu",
+    "full_table_bf16_bytes": 40960917504,
+    "full_table_parts": 128,
+    "full_table_projection": {
+      "modes": {
+        "PTQ1_0": {
+          "code_bytes": 4160093184,
+          "codebook_bytes": 0,
+          "total_bytes": 4480116736
+        },
+        "W3": {
+          "code_bytes": 7680172032,
+          "codebook_bytes": 32,
+          "total_bytes": 8000195616
+        },
+        "W4": {
+          "code_bytes": 10240229376,
+          "codebook_bytes": 64,
+          "total_bytes": 10560252992
+        }
+      },
+      "protected_by_component": {},
+      "protected_bytes": 0,
+      "quantized_parameters": 20480458752,
+      "rotation_sign_bytes": 16384,
+      "scale_bytes": 320007168
+    },
+    "lookup_ids_per_sample": [
+      1023,
+      0,
+      1023,
+      684,
+      559,
+      629,
+      192,
+      835,
+      763,
+      707,
+      359,
+      9,
+      723,
+      277,
+      754,
+      804,
+      599,
+      70,
+      472,
+      600,
+      396,
+      314,
+      705,
+      486,
+      551,
+      87,
+      174,
+      600,
+      849,
+      677,
+      537,
+      845,
+      72,
+      777,
+      916,
+      115,
+      976,
+      755,
+      709,
+      1022,
+      847,
+      431,
+      448,
+      850,
+      99,
+      984,
+      177,
+      755,
+      797,
+      659,
+      147,
+      910,
+      423,
+      288,
+      961,
+      265,
+      697,
+      639,
+      544,
+      543,
+      714,
+      244,
+      151,
+      675
+    ],
+    "metadata_sha256": "d61401ae3df9381180536a0eb85be413abdb0dedbeaec4fe41faadbba6e76131",
+    "model": "Qwen/Qwen4-35B-A3B",
+    "protocol": [
+      "Each part uses its numeric ID as the seed for a signed 128-wide Hadamard.",
+      "Gaussian W3/W4 with MSE scale search and PTQ1_0 initialization. FP16 scales.",
+      "Compare BF16 outputs to BF16 source. Relative squared error is sum(error\u00b2)/sum(source\u00b2).",
+      "Selective lookups verified against each 1024-row reconstruction, including repeated IDs.",
+      "Physical sample, unweighted by token use. No model quality or speed estimate.",
+      "Projections exclude file headers and auxiliary PLE tensors outside the n-gram table."
+    ],
+    "results": {
+      "PTQ1_0": {
+        "full_table_bits_per_weight": 1.7500063998566433,
+        "full_table_bytes": 4480116736,
+        "lookup_bitwise_equal": true,
+        "mean_row_cosine": 0.9016532301902771,
+        "mse": 0.010843154203466156,
+        "p05_row_cosine": 0.8815360069274902,
+        "relative_squared_error": 0.18684907100112746,
+        "sample_packed_bytes": 316800,
+        "zero_source_rows": 0
+      },
+      "W3": {
+        "full_table_bits_per_weight": 3.1250064123563632,
+        "full_table_bytes": 8000195616,
+        "lookup_bitwise_equal": true,
+        "mean_row_cosine": 0.9841095209121704,
+        "mse": 0.0018315728752635113,
+        "p05_row_cosine": 0.9792341589927673,
+        "relative_squared_error": 0.03156163638293122,
+        "sample_packed_bytes": 564640,
+        "zero_source_rows": 0
+      },
+      "W4": {
+        "full_table_bits_per_weight": 4.125006424856084,
+        "full_table_bytes": 10560252992,
+        "lookup_bitwise_equal": true,
+        "mean_row_cosine": 0.9961150884628296,
+        "mse": 0.0004512669028400217,
+        "p05_row_cosine": 0.9949976801872253,
+        "relative_squared_error": 0.007776224517978403,
+        "sample_packed_bytes": 744896,
+        "zero_source_rows": 0
+      }
+    },
+    "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "row_width": 128,
+    "rows_per_part": 1024,
+    "sample_bytes": 2883584,
+    "sample_rows": 11264,
+    "samples": [
+      {
+        "errors": {
+          "PTQ1_0": {
+            "mean_row_cosine": 0.9017198085784912,
+            "mse": 0.011332585542837234,
+            "p05_row_cosine": 0.8809038996696472,
+            "relative_squared_error": 0.18672730721047143,
+            "zero_source_rows": 0
+          },
+          "W3": {
+            "mean_row_cosine": 0.9840964674949646,
+            "mse": 0.001916610832732481,
+            "p05_row_cosine": 0.9789792895317078,
+            "relative_squared_error": 0.03158004661987802,
+            "zero_source_rows": 0
+          },
+          "W4": {
+            "mean_row_cosine": 0.9961269497871399,
+            "mse": 0.0004703260631886792,
+            "p05_row_cosine": 0.9949217438697815,
+            "relative_squared_error": 0.007749574795456319,
+            "zero_source_rows": 0
+          }
+        },
+        "part": 0,
+        "row_start": 0,
+        "sha256": "11b4a69b947654a5cf1cbdaca72b1e917e7a12022b0a406b7c41a89a7fc196da",
+        "shard": "model-00001-of-00033.safetensors",
+        "start": 1936,
+        "stop": 264080,
+        "tensor": "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_0.weight"
+      },
+      {
+        "errors": {
+          "PTQ1_0": {
+            "mean_row_cosine": 0.9021686911582947,
+            "mse": 0.01113029135572091,
+            "p05_row_cosine": 0.8833853602409363,
+            "relative_squared_error": 0.18584252323618944,
+            "zero_source_rows": 0
+          },
+          "W3": {
+            "mean_row_cosine": 0.9842844605445862,
+            "mse": 0.001866183234131043,
+            "p05_row_cosine": 0.9796872138977051,
+            "relative_squared_error": 0.031159669587061067,
+            "zero_source_rows": 0
+          },
+          "W4": {
+            "mean_row_cosine": 0.9961364269256592,
+            "mse": 0.00046275599622874666,
+            "p05_row_cosine": 0.9950681328773499,
+            "relative_squared_error": 0.0077266388842214305,
+            "zero_source_rows": 0
+          }
+        },
+        "part": 17,
+        "row_start": 1094679,
+        "sha256": "f9f08a7f971572c652a1f2c7e52df1d26a0a7ad3a291cade5b9b203b648c76b7",
+        "shard": "model-00002-of-00033.safetensors",
+        "start": 1880275616,
+        "stop": 1880537760,
+        "tensor": "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_17.weight"
+      },
+      {
+        "errors": {
+          "PTQ1_0": {
+            "mean_row_cosine": 0.9013220071792603,
+            "mse": 0.01144385761864759,
+            "p05_row_cosine": 0.8813687562942505,
+            "relative_squared_error": 0.1876407430265742,
+            "zero_source_rows": 0
+          },
+          "W3": {
+            "mean_row_cosine": 0.9840137362480164,
+            "mse": 0.0019353145588846578,
+            "p05_row_cosine": 0.9791061282157898,
+            "relative_squared_error": 0.031732644176516715,
+            "zero_source_rows": 0
+          },
+          "W4": {
+            "mean_row_cosine": 0.9960860013961792,
+            "mse": 0.00047785941677415877,
+            "p05_row_cosine": 0.9949749708175659,
+            "relative_squared_error": 0.007835285881190915,
+            "zero_source_rows": 0
+          }
+        },
+        "part": 29,
+        "row_start": 1149488,
+        "sha256": "ed0f2027d9ea9022d3d28407c2359a1bf512d3ceecd3c70e6d7c254bc841f2b5",
+        "shard": "model-00003-of-00033.safetensors",
+        "start": 1894306720,
+        "stop": 1894568864,
+        "tensor": "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_29.weight"
+      },
+      {
+        "errors": {
+          "PTQ1_0": {
+            "mean_row_cosine": 0.9014525413513184,
+            "mse": 0.011331146145050165,
+            "p05_row_cosine": 0.8811157941818237,
+            "relative_squared_error": 0.18705435934391373,
+            "zero_source_rows": 0
+          },
+          "W3": {
+            "mean_row_cosine": 0.9839974641799927,
+            "mse": 0.0019223491056568902,
+            "p05_row_cosine": 0.9790623188018799,
+            "relative_squared_error": 0.03173410489909476,
+            "zero_source_rows": 0
+          },
+          "W4": {
+            "mean_row_cosine": 0.996088981628418,
+            "mse": 0.0004738785373069065,
+            "p05_row_cosine": 0.9950451850891113,
+            "relative_squared_error": 0.007822778478723954,
+            "zero_source_rows": 0
+          }
+        },
+        "part": 41,
+        "row_start": 799058,
+        "sha256": "efe5401ace7b732a57cb5d645c533d155f5838cd7bcf2531f95edf3b6a23b071",
+        "shard": "model-00004-of-00033.safetensors",
+        "start": 1804596640,
+        "stop": 1804858784,
+        "tensor": "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_41.weight"
+      },
+      {
+        "errors": {
+          "PTQ1_0": {
+            "mean_row_cosine": 0.9017132520675659,
+            "mse": 0.011346081527232568,
+            "p05_row_cosine": 0.8826168179512024,
+            "relative_squared_error": 0.1869821378745481,
+            "zero_source_rows": 0
+          },
+          "W3": {
+            "mean_row_cosine": 0.9841006398200989,
+            "mse": 0.0019200402849026185,
+            "p05_row_cosine": 0.9789023399353027,
+            "relative_squared_error": 0.031642046323627576,
+            "zero_source_rows": 0
+          },
+          "W4": {
+            "mean_row_cosine": 0.9961035847663879,
+            "mse": 0.00047397150911929426,
+            "p05_row_cosine": 0.9949991106987,
+            "relative_squared_error": 0.007810996761660668,
+            "zero_source_rows": 0
+          }
+        },
+        "part": 53,
+        "row_start": 453096,
+        "sha256": "47f720ab7f6cc3753d0372f182103a68188ae075b43dada8eb7ade5fc4e85439",
+        "shard": "model-00005-of-00033.safetensors",
+        "start": 1716030368,
+        "stop": 1716292512,
+        "tensor": "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_53.weight"
+      },
+      {
+        "errors": {
+          "PTQ1_0": {
+            "mean_row_cosine": 0.9021902680397034,
+            "mse": 0.011293945740525602,
+            "p05_row_cosine": 0.8829164505004883,
+            "relative_squared_error": 0.18595485314886087,
+            "zero_source_rows": 0
+          },
+          "W3": {
+            "mean_row_cosine": 0.984177827835083,
+            "mse": 0.0019091093944048785,
+            "p05_row_cosine": 0.9792709350585938,
+            "relative_squared_error": 0.03143349235403254,
+            "zero_source_rows": 0
+          },
+          "W4": {
+            "mean_row_cosine": 0.9961137771606445,
+            "mse": 0.00047227684951367933,
+            "p05_row_cosine": 0.9949980974197388,
+            "relative_squared_error": 0.007776039854857298,
+            "zero_source_rows": 0
+          }
+        },
+        "part": 65,
+        "row_start": 869781,
+        "sha256": "dd914bea5d40af7760c27b9ce0bd74f01300130dfe27f794d67779f43f28ffef",
+        "shard": "model-00006-of-00033.safetensors",
+        "start": 1822701728,
+        "stop": 1822963872,
+        "tensor": "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_65.weight"
+      },
+      {
+        "errors": {
+          "PTQ1_0": {
+            "mean_row_cosine": 0.9016911387443542,
+            "mse": 0.011391555501404024,
+            "p05_row_cosine": 0.8826067447662354,
+            "relative_squared_error": 0.18689938262875716,
+            "zero_source_rows": 0
+          },
+          "W3": {
+            "mean_row_cosine": 0.9841362237930298,
+            "mse": 0.0019211627544019755,
+            "p05_row_cosine": 0.9797508120536804,
+            "relative_squared_error": 0.031520202195638405,
+            "zero_source_rows": 0
+          },
+          "W4": {
+            "mean_row_cosine": 0.9961360692977905,
+            "mse": 0.0004717827001168321,
+            "p05_row_cosine": 0.995086669921875,
+            "relative_squared_error": 0.007740461377368193,
+            "zero_source_rows": 0
+          }
+        },
+        "part": 77,
+        "row_start": 530010,
+        "sha256": "3beca317abc6959bdad551387acd0ac12e59f4a4d8d1d05eecfeae5ac92dcaae",
+        "shard": "model-00007-of-00033.safetensors",
+        "start": 1735720352,
+        "stop": 1735982496,
+        "tensor": "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_77.weight"
+      },
+      {
+        "errors": {
+          "PTQ1_0": {
+            "mean_row_cosine": 0.9017446637153625,
+            "mse": 0.011405866470055698,
+            "p05_row_cosine": 0.8818873167037964,
+            "relative_squared_error": 0.18676578199384686,
+            "zero_source_rows": 0
+          },
+          "W3": {
+            "mean_row_cosine": 0.9841669797897339,
+            "mse": 0.0019207564244345943,
+            "p05_row_cosine": 0.9793590903282166,
+            "relative_squared_error": 0.03145149704943726,
+            "zero_source_rows": 0
+          },
+          "W4": {
+            "mean_row_cosine": 0.9961320757865906,
+            "mse": 0.00047305736854901144,
+            "p05_row_cosine": 0.9950100183486938,
+            "relative_squared_error": 0.007746095362150605,
+            "zero_source_rows": 0
+          }
+        },
+        "part": 89,
+        "row_start": 170059,
+        "sha256": "f596ab7290ab6426167a6e136675f4f1bdb08e1d172c2506869a371792288816",
+        "shard": "model-00008-of-00033.safetensors",
+        "start": 1643572896,
+        "stop": 1643835040,
+        "tensor": "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_89.weight"
+      },
+      {
+        "errors": {
+          "PTQ1_0": {
+            "mean_row_cosine": 0.9018089771270752,
+            "mse": 0.011277779855072764,
+            "p05_row_cosine": 0.8812863230705261,
+            "relative_squared_error": 0.18641321711832573,
+            "zero_source_rows": 0
+          },
+          "W3": {
+            "mean_row_cosine": 0.9840996861457825,
+            "mse": 0.0019117104822501084,
+            "p05_row_cosine": 0.9792565703392029,
+            "relative_squared_error": 0.03159913615752782,
+            "zero_source_rows": 0
+          },
+          "W4": {
+            "mean_row_cosine": 0.9961268901824951,
+            "mse": 0.0004692571855330397,
+            "p05_row_cosine": 0.9949309825897217,
+            "relative_squared_error": 0.00775646827081469,
+            "zero_source_rows": 0
+          }
+        },
+        "part": 101,
+        "row_start": 1218764,
+        "sha256": "1160a01362b08b0e5b37b3fbe45d66565d0a04433daa7f580c1d2bdd6fbe4d6e",
+        "shard": "model-00009-of-00033.safetensors",
+        "start": 632012712,
+        "stop": 632274856,
+        "tensor": "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_101.weight"
+      },
+      {
+        "errors": {
+          "PTQ1_0": {
+            "mean_row_cosine": 0.9014507532119751,
+            "mse": 0.01136266158197317,
+            "p05_row_cosine": 0.8816511631011963,
+            "relative_squared_error": 0.18716008500080555,
+            "zero_source_rows": 0
+          },
+          "W3": {
+            "mean_row_cosine": 0.9841144680976868,
+            "mse": 0.001913258008358246,
+            "p05_row_cosine": 0.979638934135437,
+            "relative_squared_error": 0.03151423008504477,
+            "zero_source_rows": 0
+          },
+          "W4": {
+            "mean_row_cosine": 0.9961247444152832,
+            "mse": 0.00047032059731073536,
+            "p05_row_cosine": 0.9950212836265564,
+            "relative_squared_error": 0.0077468859153526715,
+            "zero_source_rows": 0
+          }
+        },
+        "part": 113,
+        "row_start": 64079,
+        "sha256": "34578f06d757952541ee015c736e5550c5a6ec1404556c1023ebbd916eae1abe",
+        "shard": "model-00010-of-00033.safetensors",
+        "start": 1616442024,
+        "stop": 1616704168,
+        "tensor": "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_113.weight"
+      },
+      {
+        "errors": {
+          "PTQ1_0": {
+            "mean_row_cosine": 0.9009231328964233,
+            "mse": 0.005958924899607981,
+            "p05_row_cosine": 0.8797897100448608,
+            "relative_squared_error": 0.1888359184507344,
+            "zero_source_rows": 0
+          },
+          "W3": {
+            "mean_row_cosine": 0.9840170741081238,
+            "mse": 0.001010806547741132,
+            "p05_row_cosine": 0.978802502155304,
+            "relative_squared_error": 0.03203205041756273,
+            "zero_source_rows": 0
+          },
+          "W4": {
+            "mean_row_cosine": 0.9960905313491821,
+            "mse": 0.000248449707599156,
+            "p05_row_cosine": 0.9948982000350952,
+            "relative_squared_error": 0.00787327068451383,
+            "zero_source_rows": 0
+          }
+        },
+        "part": 127,
+        "row_start": 1249004,
+        "sha256": "a10a9fc3c5f66597df9d0f658de6ffea34148846a3cbbd17839b8b107c7ac6b1",
+        "shard": "model-00011-of-00033.safetensors",
+        "start": 3637750256,
+        "stop": 3638012400,
+        "tensor": "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_127.weight"
+      }
+    ],
+    "samples_sha256": "7d27f9882eeb05d01ed1e3feee3579f1cc53633d9e97c700d4d4b2578a5fd58a",
+    "torch": "2.15.0"
+  },
+  "evidence_sha256": {
+    "audit/audit.json": "5dc6af885d8e834bb18968fc881e18b1b6b0b10c1f0adcd6dae0127297d2262a",
+    "ngram/ngram.json": "ae8d22c4084194549a2167fefb57f2addb1184d299e8f12bb1ef2efaa52da172",
+    "inputs.json": "8bb289316e6f1e7f9c33926e6aac8f0eefb1c12c3937d947ff250ec9d5b1c4cb",
+    "probe/real-v2.json": "e866faf0a4802082eca591114e6967cff7455385614d042ce81f4314800be918",
+    "packed/report.json": "663030ea84ac115f8cbba0557a6e55df73ff7992f62f264063e2833cd120c29e",
+    "packed/coverage.json": "b7113d0fff5bceb37ea043ceee7dba53da5fc7eb12744bef997b78bba9e76186"
+  }
+}

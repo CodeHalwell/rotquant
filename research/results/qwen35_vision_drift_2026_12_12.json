@@ -1,0 +1,341 @@
+{
+  "scope": "Complete Qwen3.5-4B vision tower and merger on deterministic synthetic tensors. No source images, language model or task quality measurements.",
+  "device": "cpu",
+  "torch": "2.15.0",
+  "transformers": "5.27.1",
+  "threads": 2,
+  "dtype": "float16",
+  "config_sha256": "b8c38ffec79fa59bf77b1f7083f7d4f7ef0a7d692efdff6a3eae1801ad247411",
+  "original": {
+    "sha256": "97d8113bdc1bc62f3440a315416ed423e420b08db5dd8eb8ba4b51da462ada63",
+    "bytes": 667061152
+  },
+  "blocks": 24,
+  "tensors_loaded_strictly": 297,
+  "patterns": [
+    "ramp",
+    "checker",
+    "seeded_noise"
+  ],
+  "noise_seed": 718,
+  "grid_thw": [
+    [
+      1,
+      8,
+      8
+    ],
+    [
+      1,
+      8,
+      8
+    ],
+    [
+      1,
+      8,
+      8
+    ]
+  ],
+  "patches_shape": [
+    192,
+    1536
+  ],
+  "patches_sha256": "e177e75446580f59ae99197bf88ce1bfb242eaa6dc2903f26fc94bed55a6a00b",
+  "outputs": {
+    "before_merger": [
+      3,
+      64,
+      1024
+    ],
+    "merged": [
+      3,
+      16,
+      2560
+    ]
+  },
+  "results": {
+    "w8": {
+      "bytes": 343165704,
+      "sha256": "5159a3e9ea7f0b7fd674d8d63e19016f92ed6f3c334003b8c9da39ea8c72690b",
+      "restored_bytes": 667061152,
+      "packed_matrices": 98,
+      "retained_tensors": 199,
+      "before_merger": {
+        "aggregate": {
+          "relative_mse": 0.0003824689262767404,
+          "relative_l2": 0.019556812784212573,
+          "mean_token_cosine": 0.9999671804865251,
+          "min_token_cosine": 0.9988813352926296,
+          "max_abs": 160.0
+        },
+        "patterns": {
+          "ramp": {
+            "relative_mse": 0.000336318444503581,
+            "relative_l2": 0.018338987008654023,
+            "mean_token_cosine": 0.9999728828871565,
+            "min_token_cosine": 0.9994724251214702,
+            "max_abs": 160.0
+          },
+          "checker": {
+            "relative_mse": 0.00023473117706848836,
+            "relative_l2": 0.015320939170575946,
+            "mean_token_cosine": 0.9999776076050984,
+            "min_token_cosine": 0.9997468913303728,
+            "max_abs": 101.0
+          },
+          "seeded_noise": {
+            "relative_mse": 0.0005246878108828467,
+            "relative_l2": 0.022906064936667903,
+            "mean_token_cosine": 0.99995105096732,
+            "min_token_cosine": 0.9988813352926296,
+            "max_abs": 160.0
+          }
+        }
+      },
+      "merged": {
+        "aggregate": {
+          "relative_mse": 0.0005434939628977746,
+          "relative_l2": 0.023312956974561906,
+          "mean_token_cosine": 0.9997398033378592,
+          "min_token_cosine": 0.9982860022390107,
+          "max_abs": 0.185546875
+        },
+        "patterns": {
+          "ramp": {
+            "relative_mse": 0.0004404144783046617,
+            "relative_l2": 0.02098605437676796,
+            "mean_token_cosine": 0.9997743382968314,
+            "min_token_cosine": 0.999030659470467,
+            "max_abs": 0.185546875
+          },
+          "checker": {
+            "relative_mse": 0.0004592420604227214,
+            "relative_l2": 0.021429933747511246,
+            "mean_token_cosine": 0.9997709750968113,
+            "min_token_cosine": 0.9995427083047611,
+            "max_abs": 0.033203125
+          },
+          "seeded_noise": {
+            "relative_mse": 0.0006786944004758841,
+            "relative_l2": 0.02605176386496477,
+            "mean_token_cosine": 0.9996740966199347,
+            "min_token_cosine": 0.9982860022390107,
+            "max_abs": 0.15625
+          }
+        }
+      }
+    },
+    "w4": {
+      "bytes": 178538184,
+      "sha256": "5464e873bb306d3271d0def239edabe6a8c5b79321666961083a47b4dd475e50",
+      "restored_bytes": 667061152,
+      "packed_matrices": 98,
+      "retained_tensors": 199,
+      "before_merger": {
+        "aggregate": {
+          "relative_mse": 0.039842458472845475,
+          "relative_l2": 0.1996057576144673,
+          "mean_token_cosine": 0.9949636484953022,
+          "min_token_cosine": 0.9064795498200281,
+          "max_abs": 1366.0
+        },
+        "patterns": {
+          "ramp": {
+            "relative_mse": 0.022589429129321468,
+            "relative_l2": 0.15029780147866922,
+            "mean_token_cosine": 0.9978847421297352,
+            "min_token_cosine": 0.9685458221995622,
+            "max_abs": 899.0
+          },
+          "checker": {
+            "relative_mse": 0.05550979191218529,
+            "relative_l2": 0.2356051610474297,
+            "mean_token_cosine": 0.9947429836797368,
+            "min_token_cosine": 0.938144982842368,
+            "max_abs": 1098.0
+          },
+          "seeded_noise": {
+            "relative_mse": 0.05061606724356587,
+            "relative_l2": 0.22498014855441328,
+            "mean_token_cosine": 0.9922632196764347,
+            "min_token_cosine": 0.9064795498200281,
+            "max_abs": 1366.0
+          }
+        }
+      },
+      "merged": {
+        "aggregate": {
+          "relative_mse": 0.08177063643727542,
+          "relative_l2": 0.28595565466917316,
+          "mean_token_cosine": 0.9620237159064127,
+          "min_token_cosine": 0.8872926856539266,
+          "max_abs": 1.87109375
+        },
+        "patterns": {
+          "ramp": {
+            "relative_mse": 0.03989217110459456,
+            "relative_l2": 0.19973024584322366,
+            "mean_token_cosine": 0.9719000157533014,
+            "min_token_cosine": 0.9478071397490081,
+            "max_abs": 0.34765625
+          },
+          "checker": {
+            "relative_mse": 0.09963605729491289,
+            "relative_l2": 0.3156517975474128,
+            "mean_token_cosine": 0.9564082796269486,
+            "min_token_cosine": 0.9043533334032847,
+            "max_abs": 0.77734375
+          },
+          "seeded_noise": {
+            "relative_mse": 0.1017392061066063,
+            "relative_l2": 0.31896583846331616,
+            "mean_token_cosine": 0.9577628523389882,
+            "min_token_cosine": 0.8872926856539266,
+            "max_abs": 1.87109375
+          }
+        }
+      }
+    },
+    "w5": {
+      "bytes": 219694880,
+      "sha256": "57a937eb8bdbf35965b5dc311e3575063892c4d32716fd46f510a5c65c8702bb",
+      "restored_bytes": 667061152,
+      "packed_matrices": 98,
+      "retained_tensors": 199,
+      "before_merger": {
+        "aggregate": {
+          "relative_mse": 0.03281594069915221,
+          "relative_l2": 0.18115170631035252,
+          "mean_token_cosine": 0.9983671872677994,
+          "min_token_cosine": 0.9602621790050669,
+          "max_abs": 2344.5625
+        },
+        "patterns": {
+          "ramp": {
+            "relative_mse": 0.007905698433600377,
+            "relative_l2": 0.08891399458803084,
+            "mean_token_cosine": 0.9992504766894547,
+            "min_token_cosine": 0.9888053126028078,
+            "max_abs": 460.0
+          },
+          "checker": {
+            "relative_mse": 0.10634284809518345,
+            "relative_l2": 0.3261025116358098,
+            "mean_token_cosine": 0.9977335652402052,
+            "min_token_cosine": 0.9602621790050669,
+            "max_abs": 2344.5625
+          },
+          "seeded_noise": {
+            "relative_mse": 0.01793145392068742,
+            "relative_l2": 0.13390837882928544,
+            "mean_token_cosine": 0.9981175198737383,
+            "min_token_cosine": 0.9780174172438965,
+            "max_abs": 1036.0
+          }
+        }
+      },
+      "merged": {
+        "aggregate": {
+          "relative_mse": 0.02458345438782889,
+          "relative_l2": 0.15679111705651214,
+          "mean_token_cosine": 0.987601793868523,
+          "min_token_cosine": 0.8895726071337189,
+          "max_abs": 0.7685546875
+        },
+        "patterns": {
+          "ramp": {
+            "relative_mse": 0.013666340939310406,
+            "relative_l2": 0.11690312630255192,
+            "mean_token_cosine": 0.991830347307882,
+            "min_token_cosine": 0.9797825129768455,
+            "max_abs": 0.7685546875
+          },
+          "checker": {
+            "relative_mse": 0.039238008096353486,
+            "relative_l2": 0.19808586041500661,
+            "mean_token_cosine": 0.981091912596423,
+            "min_token_cosine": 0.8895726071337189,
+            "max_abs": 0.359375
+          },
+          "seeded_noise": {
+            "relative_mse": 0.023079978272200364,
+            "relative_l2": 0.15192096060847024,
+            "mean_token_cosine": 0.9898831217012637,
+            "min_token_cosine": 0.9778652543123644,
+            "max_abs": 0.494140625
+          }
+        }
+      }
+    },
+    "w6": {
+      "bytes": 260851632,
+      "sha256": "aaf589e9443ded1e601ced42610d88662a68a8324126b34b2f7e3ea4741ae7df",
+      "restored_bytes": 667061152,
+      "packed_matrices": 98,
+      "retained_tensors": 199,
+      "before_merger": {
+        "aggregate": {
+          "relative_mse": 0.004329605084267078,
+          "relative_l2": 0.06579973468234562,
+          "mean_token_cosine": 0.999684485049212,
+          "min_token_cosine": 0.9921833325130408,
+          "max_abs": 609.0
+        },
+        "patterns": {
+          "ramp": {
+            "relative_mse": 0.0029378062759586984,
+            "relative_l2": 0.05420153388935316,
+            "mean_token_cosine": 0.9997239609399812,
+            "min_token_cosine": 0.9921833325130408,
+            "max_abs": 343.75
+          },
+          "checker": {
+            "relative_mse": 0.004811050118910284,
+            "relative_l2": 0.0693617338228384,
+            "mean_token_cosine": 0.9997355770549857,
+            "min_token_cosine": 0.9975389287524314,
+            "max_abs": 319.0
+          },
+          "seeded_noise": {
+            "relative_mse": 0.0056665724814164925,
+            "relative_l2": 0.07527663967936196,
+            "mean_token_cosine": 0.9995939171526691,
+            "min_token_cosine": 0.9946159465001914,
+            "max_abs": 609.0
+          }
+        }
+      },
+      "merged": {
+        "aggregate": {
+          "relative_mse": 0.005103572226348408,
+          "relative_l2": 0.07143929049443595,
+          "mean_token_cosine": 0.997604356532016,
+          "min_token_cosine": 0.9913361230980337,
+          "max_abs": 0.3115234375
+        },
+        "patterns": {
+          "ramp": {
+            "relative_mse": 0.004424560159027639,
+            "relative_l2": 0.06651736734889348,
+            "mean_token_cosine": 0.9980474722818731,
+            "min_token_cosine": 0.9951759061093722,
+            "max_abs": 0.296875
+          },
+          "checker": {
+            "relative_mse": 0.005609802872609943,
+            "relative_l2": 0.07489861729437963,
+            "mean_token_cosine": 0.9972546777344444,
+            "min_token_cosine": 0.9913361230980337,
+            "max_abs": 0.15625
+          },
+          "seeded_noise": {
+            "relative_mse": 0.005282008740144414,
+            "relative_l2": 0.07267742937215387,
+            "mean_token_cosine": 0.9975109195797307,
+            "min_token_cosine": 0.9921581346554873,
+            "max_abs": 0.3115234375
+          }
+        }
+      }
+    }
+  }
+}

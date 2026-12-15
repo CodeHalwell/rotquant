@@ -48,7 +48,7 @@ def measure_throughput(model, tokenizer, device,
         out = model.generate(input_ids, **kwargs)
         if torch.cuda.is_available():
             torch.cuda.synchronize()
-    n_new = (out.shape[1] - cfg.prompt_len) * cfg.batch_size
+    n_new = (getattr(out, "sequences", out).shape[1] - cfg.prompt_len) * cfg.batch_size
     result = {
         "tokens_per_s": n_new / max(t.elapsed, 1e-9),
         "seconds": t.elapsed,

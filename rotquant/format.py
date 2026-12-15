@@ -4,9 +4,8 @@ The format module deliberately contains no model or serialization code.  It is
 the small, stable boundary that producers and runtimes can depend on without
 importing Transformers.  Version 1 checkpoints written before the explicit
 ``packing`` block remain valid: the missing block means the v1 defaults below.
-Version 4 is written only when a checkpoint actually stores entropy-coded code
-streams (``code_encoding``); a reader that predates it rejects the version
-instead of misreading the streams.
+Version 4 stores rANS streams (``code_encoding``) or packed ternary layers
+(``trits``). Version 5 adds addressable projections (``entropy_modules``).
 """
 from __future__ import annotations
 
@@ -20,9 +19,9 @@ FORMAT_NAME = "rotquant-packed"
 FORMAT_VERSION = 2
 VOCABULARY_FORMAT_VERSION = 3
 ENTROPY_CODED_FORMAT_VERSION = 4
-# v3 adds a shared packed vocabulary; v4 adds entropy-coded primary code
-# streams to the v2/v3 layout and is written only when one is stored.
-SUPPORTED_FORMAT_VERSIONS = (1, 2, 3, 4)
+# v4 introduced two self-describing extensions, rANS and packed trits.
+# v5 adds independently addressable entropy projections.
+SUPPORTED_FORMAT_VERSIONS = (1, 2, 3, 4, 5)
 
 PACKED_WORD_BITS = 32
 PACKED_WORD_DTYPE = "int32"
@@ -413,6 +412,60 @@ def _validate_module(
     return name
 
 
+def _validate_trits(value, names):
+    trits = _mapping(value, "trits")
+    if (trits.get("encoding") != "ptq1_0" or trits.get("group_size") != 128
+            or trits.get("bytes_per_group") != 28):
+        _fail("trits", "expected PTQ1_0 with 128 weights per 28 bytes")
+    modules = trits.get("modules")
+    if not isinstance(modules, list) or "vocabulary" not in trits:
+        _fail("trits", "requires modules and vocabulary")
+    vocabulary = trits["vocabulary"]
+    if not modules and vocabulary is None:
+        _fail("trits", "requires ternary projections or vocabulary")
+
+    def check(spec, *, vocab=False):
+        spec = _mapping(spec, "trits.module")
+        for key in ("in_features", "out_features", "block"):
+            if type(spec.get(key)) is not int or spec[key] <= 0:
+                _fail(f"trits.{key}", "must be a positive integer")
+        block = spec["block"]
+        if block & (block - 1) or spec["in_features"] % block:
+            _fail("trits.block", "expected a power of two dividing input width")
+        if type(spec.get("has_bias")) is not bool or not isinstance(spec.get("aliases"), list):
+            _fail("trits", "invalid bias or alias metadata")
+        if vocab and (spec["has_bias"] or spec["aliases"]):
+            _fail("trits.vocabulary", "does not support biases or extra aliases")
+        for name in (spec.get("name"), *spec["aliases"]):
+            if (not isinstance(name, str) or not name or name in names
+                    or any(not p or p.startswith("__") for p in name.split("."))):
+                _fail("trits.name", "expected a unique nonempty module path")
+            names.append(name)
+        return spec["in_features"], spec["out_features"], block
+
+    for spec in modules:
+        check(spec)
+    if vocabulary is not None:
+        vocab = _mapping(vocabulary, "trits.vocabulary")
+        emb = check(vocab.get("embedding"), vocab=True)
+        head = check(vocab.get("head"), vocab=True)
+        if (type(vocab.get("tied")) is not bool or emb[:2] != head[:2]
+                or (vocab["tied"] and emb != head)):
+            _fail("trits.vocabulary", "inconsistent vocabulary shape, rotation or tying")
+    valid_paths = {name for m in modules for name in [m["name"], *m["aliases"]]}
+    if vocabulary is not None:
+        valid_paths.update(vocabulary[k]["name"] + ".owner" for k in ("embedding", "head"))
+    shared = trits.get("shared_rotations", [])
+    if not isinstance(shared, list):
+        _fail("trits.shared_rotations", "expected an array")
+    for group in shared:
+        if (not isinstance(group, list) or len(group) < 2
+                or any(not isinstance(n, str) or n not in valid_paths for n in group)
+                or len(group) != len(set(group))):
+            _fail("trits.shared_rotations", "invalid or repeated rotation owner")
+        valid_paths.difference_update(group)
+
+
 def validate_checkpoint_manifest(manifest: Any) -> None:
     """Fail closed if a checkpoint manifest violates a supported schema.
 
@@ -440,7 +493,11 @@ def validate_checkpoint_manifest(manifest: Any) -> None:
     packing = root.get("packing")
     if packing is not None and packing != CURRENT_PACKING.to_manifest():
         _fail("packing", "does not match the RotQuant v1 packing contract")
-    code_encoding = _code_encoding(root.get("code_encoding"), version)
+    if version == 4 and "code_encoding" not in root and "trits" not in root:
+        _fail("code_encoding", "must be an object for v4 artifacts without trits")
+    code_encoding = (
+        _code_encoding(root["code_encoding"], version) if "code_encoding" in root else None
+    )
 
     architecture = root.get("architecture")
     if architecture is not None:
@@ -452,7 +509,7 @@ def validate_checkpoint_manifest(manifest: Any) -> None:
             _fail("architecture.model_type", "must be a string or null")
 
     modules = root.get("quantized_modules")
-    if not isinstance(modules, list) or not modules:
+    if not isinstance(modules, list) or (not modules and version < 5 and "trits" not in root):
         _fail("quantized_modules", "must be a non-empty array")
     names = [
         _validate_module(module, index, version, code_encoding)
@@ -462,9 +519,43 @@ def validate_checkpoint_manifest(manifest: Any) -> None:
     if len(names) != len(set(names)):
         _fail("quantized_modules", "module names must be unique")
     vocabulary = root.get("tied_vocabulary")
+    deployment = root.get("deployment")
+    if (isinstance(deployment, dict) and deployment.get("joint") is True
+            and deployment.get("kv_cache") not in ("fp16", "k4v4", "adaptive")):
+        _fail("deployment.kv_cache", "invalid joint cache policy")
+    if version == 5:
+        records = root.get("entropy_modules")
+        if not isinstance(records, list) or not records:
+            _fail("entropy_modules", "requires at least one entropy projection")
+        for item in records:
+            item = _mapping(item, "entropy_modules")
+            _mapping(item.get("layout"), "entropy_modules.layout")
+            if any(type(item.get(k)) is not int or item[k] <= 0
+                   for k in ("in_features", "out_features")):
+                _fail("entropy_modules", "invalid projection shape")
+            if type(item.get("has_bias")) is not bool or not isinstance(item.get("aliases"), list):
+                _fail("entropy_modules", "invalid bias or aliases")
+            keys = item.get("tensors")
+            if (not isinstance(keys, list) or not keys
+                    or not all(isinstance(k, str) and k for k in keys)
+                    or len(keys) != len(set(keys))):
+                _fail("entropy_modules", "expected distinct tensor keys")
+            for path in (item.get("name"), *item["aliases"]):
+                if (not isinstance(path, str) or path in names
+                        or any(not p or p.startswith("__") for p in path.split("."))):
+                    _fail("entropy_modules", "invalid or duplicate projection name")
+                names.append(path)
+    elif "entropy_modules" in root:
+        _fail("entropy_modules", "requires format v5")
+    if version >= 4 and "trits" in root:
+        _validate_trits(root.get("trits"), names)
+        if vocabulary is not None and root["trits"]["vocabulary"] is not None:
+            _fail("trits.vocabulary", "multiple vocabulary representations")
+    elif "trits" in root:
+        _fail("trits", "requires format v4")
     if vocabulary is not None:
-        if version not in (VOCABULARY_FORMAT_VERSION, ENTROPY_CODED_FORMAT_VERSION):
-            _fail("tied_vocabulary", "requires format v3 (or v4 with entropy-coded backbone)")
+        if version < VOCABULARY_FORMAT_VERSION:
+            _fail("tied_vocabulary", "requires format v3 or later")
         vocabulary = _mapping(vocabulary, "tied_vocabulary")
         aliases = [vocabulary.get(key) for key in ("embedding", "head")]
         if (any(not isinstance(name, str) or not name for name in aliases)
@@ -472,8 +563,8 @@ def validate_checkpoint_manifest(manifest: Any) -> None:
             _fail("tied_vocabulary", "requires two distinct non-backbone aliases")
         config = _mapping(vocabulary.get("config"), "tied_vocabulary.config")
         if (isinstance(config.get("bits"), bool) or not isinstance(config.get("bits"), int)
-                or config.get("bits") not in (6, 8)):
-            _fail("tied_vocabulary.config.bits", "must be 6 or 8")
+                or config.get("bits") not in (4, 5, 6, 8)):
+            _fail("tied_vocabulary.config.bits", "must be 4, 5, 6 or 8")
         for field in ("group_size", "block", "chunk_rows", "seed"):
             value = config.get(field)
             if (isinstance(value, bool) or not isinstance(value, int)

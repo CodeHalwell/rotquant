@@ -14,6 +14,7 @@ class TinyGenerator:
     def __init__(self):
         self.config = SimpleNamespace()
         self.offset = 0
+        self.structured = False
 
     def eval(self):
         return self
@@ -22,7 +23,8 @@ class TinyGenerator:
         del kwargs
         token = (input_ids[:, -1:] + self.offset + 1) % 31
         continuation = token.repeat(1, max_new_tokens)
-        return torch.cat((input_ids, continuation), dim=-1)
+        sequences = torch.cat((input_ids, continuation), dim=-1)
+        return SimpleNamespace(sequences=sequences) if self.structured else sequences
 
 
 class TinyTokenizer:
@@ -39,6 +41,10 @@ def test_trajectory_fidelity_detects_free_running_divergence():
     ]
     references = capture_trajectories(
         model, TinyTokenizer(), batches, "cpu", config)
+    model.structured = True
+    structured = capture_trajectories(model, TinyTokenizer(), batches, "cpu", config)
+    assert all(torch.equal(a.continuation, b.continuation)
+               for a, b in zip(references, structured, strict=True))
     perfect = evaluate_trajectories(
         model, TinyTokenizer(), references, "cpu", config)
     assert perfect["token_agreement"] == 1.0

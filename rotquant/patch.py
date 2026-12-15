@@ -159,7 +159,7 @@ def validate_projection_aliases(model, targets, excluded):
             raise ValueError(f"shared projection alias conflicts with include/exclude: {name}")
 
 
-def unique_projection_targets(targets, cfg, hessians):
+def unique_projection_targets(targets, cfg, hessians, activation_means):
     if any(not name for name, _ in targets):
         raise ValueError("in-place patching requires a model containing projections; use QuantLinear.from_linear for a root projection")
     unique = {}
@@ -169,10 +169,11 @@ def unique_projection_targets(targets, cfg, hessians):
             raise ValueError(f"shared projection aliases require one quantization config: {name}")
     for name, _ in unique.values():
         quant = quant_config_for(cfg, name)
-        needs_hessian = (quant.error_comp == "gptq" or quant.scale_refit != "none"
-                         or quant.code_refit_passes > 0)
+        needs_hessian = quant.error_comp == "gptq" or quant.activation_refit
         if needs_hessian and hessians.get(name) is None:
             raise ValueError(f"GPTQ/activation-aware refitting requires a calibrated Hessian for {name}")
+        if quant.bias_correction in {"mean", "length_mean"} and activation_means.get(name) is None:
+            raise ValueError(f"mean bias correction requires activation mean for {name}")
     return list(unique.values())
 
 
@@ -261,13 +262,13 @@ def patch_model(model: nn.Module, cfg: PatchConfig,
         return model
 
     validate_projection_aliases(model, targets, support.excluded_modules)
-    targets = unique_projection_targets(targets, cfg, hessians)
-
-    model.__dict__["_rotquant_adapter_name"] = adapter.name
+    targets = unique_projection_targets(targets, cfg, hessians, activation_means)
 
     train_stats: list = []
     shared_rotations: dict[str, tuple[Rotation, Rotation]] = {}
     trained_shared_sites: set[str] = set()
+    cache_parents = []
+    replacements = []
     for i, (name, source_module) in enumerate(targets):
         linear = adapter.to_linear(source_module)
         if not isinstance(linear, nn.Linear):
@@ -311,7 +312,7 @@ def patch_model(model: nn.Module, cfg: PatchConfig,
             if share_key is not None:
                 act_rot.enable_activation_cache(True)
                 site_parent, _ = get_parent(model, name)
-                install_activation_cache_scope(site_parent)
+                cache_parents.append(site_parent)
                 shared_rotations[share_key] = (weight_rot, act_rot)
         should_train_rotation = (
             isinstance(weight_rot, (LearnedRotation, ButterflyRotation))
@@ -457,23 +458,29 @@ def patch_model(model: nn.Module, cfg: PatchConfig,
                                        fallback_dtype=source_dtype,
                                        activation_bits=cfg.activation_bits)
         if layer_quant.bias_correction in {"mean", "length_mean"}:
-            activation_mean = activation_means.get(name)
-            if activation_mean is None:
-                raise ValueError(
-                    f"mean bias correction requires activation mean for {name}"
-                )
+            activation_mean = activation_means[name]
+            if (activation_mean.numel() != linear.in_features
+                    or not torch.isfinite(activation_mean).all()):
+                raise ValueError(f"activation mean must be finite and match input features for {name}")
             qlin.apply_mean_bias_correction(
                 work_linear.weight, activation_mean
             )
         if stage_on_cpu:
             qlin = qlin.to(device=source_device, dtype=source_dtype)
+        replacements.append((name, source_module, qlin))
+        if i == 0 or (i + 1) % 8 == 0:
+            logger.info("prepared %d/%d layers (last: %s)", i + 1, len(targets), name)
+
+    # Keep the source model usable if calibration or quantization fails on any layer.
+    model.__dict__["_rotquant_adapter_name"] = adapter.name
+    for parent in cache_parents:
+        install_activation_cache_scope(parent)
+    for i, (name, source_module, qlin) in enumerate(replacements):
         adapter.replace_quantized_aliases(model, source_module, qlin)
         if stats_out is not None:
             stats_out["patched_modules"] = i + 1
             if qlin.qweight.scale_diagnostics is not None:
                 stats_out.setdefault("scale_storage_diagnostics", {})[name] = qlin.qweight.scale_diagnostics
-        if i == 0 or (i + 1) % 8 == 0:
-            logger.info("patched %d/%d layers (last: %s)", i + 1, len(targets), name)
 
     if train_stats:
         agg = {

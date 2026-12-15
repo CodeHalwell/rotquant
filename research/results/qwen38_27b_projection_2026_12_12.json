@@ -1,0 +1,146 @@
+{
+  "model": "Qwen/Qwen3.8-27B",
+  "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+  "architecture": "Qwen3_5ForConditionalGeneration",
+  "shard": "model-00001-of-00018.safetensors",
+  "source_sha256": {
+    "config.json": "191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab",
+    "model.safetensors.index.json": "77042094076611b69791a610065f28b7013b8c621795fa86ddccc8bac7d1b9df",
+    "header.bin": "1580e5166cfc6fe79df47db60e4ed6278d86e76aebc1e3bd389db47719742311",
+    "k_proj.bin": "e51b2206a8fbc35c980a3e4d2173c4a0050cd79944593e664a5b24aa21e91101",
+    "v_proj.bin": "ed51ec966e2d4deeaabf444d14d121859a58f9713c42ef689d86625f2cfb7ce9"
+  },
+  "weight_bytes_read": 20971520,
+  "scope": "Two complete BF16 projections, synthetic inputs only. No model-level evaluation.",
+  "device": "cpu",
+  "torch": "2.15.0",
+  "threads": 4,
+  "method": "VariantBank RTN, FWHT, Gaussian scalar codes, MSE search, 8-bit scales",
+  "group_size": 128,
+  "rotation_block": 128,
+  "base_seed": 0,
+  "inputs": "FP32 standard normal, 128 calibration rows seed 0, 64 held-out rows seed 1",
+  "measurement": "Packed layers reloaded from disk, FP32 forward against FP32-cast BF16 weights.",
+  "relative_mse": "Sum of squared errors divided by sum of squared reference values.",
+  "compression_ratio": "BF16 bytes divided by saved tensor bytes including scales and signs.",
+  "projections": [
+    {
+      "projection": "model.language_model.layers.3.self_attn.k_proj",
+      "rotation_seed": 733905590334682349,
+      "shape": [
+        1024,
+        5120
+      ],
+      "source_bf16_bytes": 10485760,
+      "variants": [
+        {
+          "bits": 3,
+          "tensor_bytes": 2012832,
+          "safetensors_file_bytes": 2013336,
+          "bits_per_weight": 3.071337890625,
+          "compression_ratio": 5.209456129473299,
+          "weight_relative_mse": 0.031592417508363724,
+          "calibration_output_relative_mse": 0.031775105660401634,
+          "held_out_output_relative_mse": 0.03183406963944435,
+          "held_out_output_relative_rmse": 0.1784210459543502
+        },
+        {
+          "bits": 4,
+          "tensor_bytes": 2668224,
+          "safetensors_file_bytes": 2668728,
+          "bits_per_weight": 4.07138671875,
+          "compression_ratio": 3.9298649588640235,
+          "weight_relative_mse": 0.007785161025822163,
+          "calibration_output_relative_mse": 0.007763126047643904,
+          "held_out_output_relative_mse": 0.007903439924120903,
+          "held_out_output_relative_rmse": 0.0889012931521297
+        },
+        {
+          "bits": 5,
+          "tensor_bytes": 3323648,
+          "safetensors_file_bytes": 3324160,
+          "bits_per_weight": 5.071484375,
+          "compression_ratio": 3.154894862512516,
+          "weight_relative_mse": 0.0018943699542433023,
+          "calibration_output_relative_mse": 0.0019034644030244744,
+          "held_out_output_relative_mse": 0.0018881501164287329,
+          "held_out_output_relative_rmse": 0.043452849347640404
+        },
+        {
+          "bits": 6,
+          "tensor_bytes": 3979136,
+          "safetensors_file_bytes": 3979648,
+          "bits_per_weight": 6.0716796875,
+          "compression_ratio": 2.635185125615209,
+          "weight_relative_mse": 0.00047475629253312945,
+          "calibration_output_relative_mse": 0.0004743773705527976,
+          "held_out_output_relative_mse": 0.0004770349187310785,
+          "held_out_output_relative_rmse": 0.02184112906264414
+        }
+      ],
+      "shard_byte_range_inclusive": [
+        2834479256,
+        2844965015
+      ]
+    },
+    {
+      "projection": "model.language_model.layers.3.self_attn.v_proj",
+      "rotation_seed": 733905590334682349,
+      "shape": [
+        1024,
+        5120
+      ],
+      "source_bf16_bytes": 10485760,
+      "variants": [
+        {
+          "bits": 3,
+          "tensor_bytes": 2012832,
+          "safetensors_file_bytes": 2013336,
+          "bits_per_weight": 3.071337890625,
+          "compression_ratio": 5.209456129473299,
+          "weight_relative_mse": 0.031530994921922684,
+          "calibration_output_relative_mse": 0.03159201727628618,
+          "held_out_output_relative_mse": 0.03150166943669319,
+          "held_out_output_relative_rmse": 0.1774870965357572
+        },
+        {
+          "bits": 4,
+          "tensor_bytes": 2668224,
+          "safetensors_file_bytes": 2668728,
+          "bits_per_weight": 4.07138671875,
+          "compression_ratio": 3.9298649588640235,
+          "weight_relative_mse": 0.007770816329866648,
+          "calibration_output_relative_mse": 0.007785341983468978,
+          "held_out_output_relative_mse": 0.0077406796626746655,
+          "held_out_output_relative_rmse": 0.08798113242437076
+        },
+        {
+          "bits": 5,
+          "tensor_bytes": 3323648,
+          "safetensors_file_bytes": 3324160,
+          "bits_per_weight": 5.071484375,
+          "compression_ratio": 3.154894862512516,
+          "weight_relative_mse": 0.0018934363033622503,
+          "calibration_output_relative_mse": 0.0018883442874579558,
+          "held_out_output_relative_mse": 0.0018927314085885882,
+          "held_out_output_relative_rmse": 0.043505533080156464
+        },
+        {
+          "bits": 6,
+          "tensor_bytes": 3979136,
+          "safetensors_file_bytes": 3979648,
+          "bits_per_weight": 6.0716796875,
+          "compression_ratio": 2.635185125615209,
+          "weight_relative_mse": 0.0004747833008877933,
+          "calibration_output_relative_mse": 0.00047483589114407526,
+          "held_out_output_relative_mse": 0.00047680275747552514,
+          "held_out_output_relative_rmse": 0.02183581364354269
+        }
+      ],
+      "shard_byte_range_inclusive": [
+        3033709208,
+        3044194967
+      ]
+    }
+  ]
+}

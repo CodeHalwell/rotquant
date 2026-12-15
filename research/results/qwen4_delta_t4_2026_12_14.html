@@ -1,0 +1,107 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RotQuant · Qwen4 on T4</title>
+<style>
+:root{--ink:#142a38;--bg:#faf9f5;--teal:#09735f;--line:#d8dfde;--red:#ab481b}
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--bg);margin:0 auto;max-width:980px;padding:4vw 5vw 8vw;font-variant-numeric:tabular-nums}
+header{border-bottom:2px solid var(--ink);padding-bottom:14px}h1{font:550 clamp(34px,5vw,62px)/1.08 Georgia,serif;margin:20px 0 12px;letter-spacing:-1px}h2{margin:44px 0 4px;letter-spacing:-.7px}h3{margin:0 0 14px}small,a{color:#455960}header small{text-transform:uppercase;font-weight:700;letter-spacing:.08em}p{max-width:76ch;margin:9px 0 16px}header p{font-size:19px}
+.item,summary{display:grid;grid-template-columns:9rem 1fr 11rem;align-items:center;gap:1rem;border-bottom:1px solid var(--line);min-height:62px}.track,.meter{height:18px;background:#e9edeb;position:relative}.interval,.dot,.track:before,.track:after,.meter:after{position:absolute;display:block}.track:before,.track:after,.meter:after{content:'';height:30px;top:-6px;border-left:1px dashed var(--red);left:40%;z-index:1}.track:before{left:20%;border-color:#73888b}.interval{background:var(--teal);height:3px;top:8px}.dot{background:var(--teal);width:13px;height:13px;border-radius:50%;top:3px;transform:translateX(-50%)}.rate,summary strong{text-align:right;font-weight:700}.rate small{display:block;font-weight:400}em{color:var(--red);font-style:normal}.note{font-size:.9rem;color:#455960}section{margin-top:20px;padding:22px 24px 12px;background:white;border:1px solid var(--line);border-radius:10px}summary{grid-template-columns:10rem 1fr 3.8rem;min-height:46px;cursor:pointer}summary::-webkit-details-marker{display:none}summary code:before{content:'+ ';color:var(--teal)}details[open] summary code:before{content:'− '}.meter:after{left:76.923%}.meter b{display:block;height:100%;background:var(--teal)}details p{font-size:.92rem}footer{margin-top:44px}
+@media(max-width:650px){.item{grid-template-columns:1fr auto;gap:4px;padding:12px 0}.track{grid-area:2/1/3/3;margin-top:8px}section{padding:16px 12px}summary{grid-template-columns:7rem 1fr 3rem;gap:7px}code{font-size:.78rem}}
+</style><header><small>RotQuant &nbsp; / &nbsp; 14 December 2026 &nbsp; / &nbsp; Colab T4</small>
+<h1>Qwen4-35B-A3B</h1><p>The 18 GB checkpoint reached <strong>20.30 tokens/s</strong> in its fastest six-request comparison. At 15 GB, perplexity rose <strong>+5.32%</strong> on 128 unseen documents.</p></header>
+<h2>How much quality did we lose?</h2>
+<p>Perplexity change relative to the original. Lower is better. The dot marks the estimate and the line spans the 95% paired document bootstrap interval. The grey marker is zero and the <em>orange marker is +2%</em>.</p>
+<div class="item"><strong>18 GB · A</strong><div class="track"><div class="interval" style="left:17.210819596908657%;width:24.758080453595547%"></div><b class="dot" style="left:29.782198548472138%"></b></div>
+    <div class="rate">+0.98% <small>−0.28% to +2.20%</small></div></div><div class="item"><strong>18 GB · B</strong><div class="track"><div class="interval" style="left:29.972305393420317%;width:30.647635963557757%"></div><b class="dot" style="left:44.42325495851607%"></b></div>
+    <div class="rate">+2.44% <small>+1.00% to +4.06%</small></div></div><div class="item"><strong>15 GB · B</strong><div class="track"><div class="interval" style="left:54.20748966497206%;width:39.46444974316664%"></div><b class="dot" style="left:73.18025363575462%"></b></div>
+    <div class="rate">+5.32% <small>+3.42% to +7.37%</small></div></div><div class="item"><strong>18 GB · A + B</strong><div class="track"><div class="interval" style="left:26.883278187522613%;width:20.528913182500922%"></div><b class="dot" style="left:37.076381908552804%"></b></div>
+    <div class="rate">+1.71% <small>+0.69% to +2.74%</small></div></div>
+<p class="note">A and B each contain 128 distinct C4 documents and 16,256 prediction targets. The primary tests are 18 GB on A and 15 GB on B. The 18 GB control on B and the pooled estimate are secondary. Both checkpoints were frozen before the control. Scores use teacher-forced FP16, independently of the CUDA decode timing.</p>
+<h2>How fast did it run?</h2>
+<p>Median decode tokens/s. The <em>orange marker is 20 tokens/s</em>. Open any row for all timed requests, prefill speed and memory use. Each warm run used one 128-token prompt and 32 greedy updates with fresh state. The per-token parity checks passed for every listed mode. An extra 15 GB indexed-graph trial had no recoverable receipt and is excluded.</p>
+<section><h3>18 GB · indexed attention graphs · 78 MiB per host bank</h3><details class="mode"><summary><code>direct8</code><span class="meter"><b style="width:78.06659613270364%"></b></span><strong>20.30</strong></summary>
+        <p>Decode samples in execution order<br>21.09 · 21.02 · 20.51 · 20.09 · 20.09 · 19.43 tok/s</p>
+        <p>81.85 prefill tok/s · 14.010 GB peak PyTorch allocation · 85.5% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>hyper16</code><span class="meter"><b style="width:78.00124751460767%"></b></span><strong>20.28</strong></summary>
+        <p>Decode samples in execution order<br>20.38 · 20.31 · 20.07 · 20.30 · 20.26 · 19.49 tok/s</p>
+        <p>81.05 prefill tok/s · 14.095 GB peak PyTorch allocation · 84.4% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>hyper8</code><span class="meter"><b style="width:77.71748786874006%"></b></span><strong>20.21</strong></summary>
+        <p>Decode samples in execution order<br>20.92 · 20.36 · 20.68 · 19.93 · 20.05 · 20.03 tok/s</p>
+        <p>81.76 prefill tok/s · 14.095 GB peak PyTorch allocation · 85.5% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>baseline</code><span class="meter"><b style="width:58.634500701701725%"></b></span><strong>15.24</strong></summary>
+        <p>Decode samples in execution order<br>15.28 · 15.24 · 15.16 tok/s</p>
+        <p>86.82 prefill tok/s · 13.964 GB peak PyTorch allocation</p>
+        </details></section>
+<section><h3>18 GB · recurrent state · 82 MiB per host bank</h3><details class="mode"><summary><code>direct8</code><span class="meter"><b style="width:77.89398497596575%"></b></span><strong>20.25</strong></summary>
+        <p>Decode samples in execution order<br>20.92 · 20.18 · 20.87 · 18.90 · 20.26 · 20.24 tok/s</p>
+        <p>80.47 prefill tok/s · 14.065 GB peak PyTorch allocation · 87.0% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>direct16</code><span class="meter"><b style="width:77.43041342535327%"></b></span><strong>20.13</strong></summary>
+        <p>Decode samples in execution order<br>19.45 · 20.26 · 20.23 · 18.80 · 20.30 · 20.04 tok/s</p>
+        <p>79.20 prefill tok/s · 14.065 GB peak PyTorch allocation · 85.6% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>recent_joint</code><span class="meter"><b style="width:77.2846236252884%"></b></span><strong>20.09</strong></summary>
+        <p>Decode samples in execution order<br>20.61 · 20.22 · 20.28 · 19.97 · 19.74 · 19.42 tok/s</p>
+        <p>81.11 prefill tok/s · 14.065 GB peak PyTorch allocation · 85.6% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>baseline</code><span class="meter"><b style="width:58.6587798214584%"></b></span><strong>15.25</strong></summary>
+        <p>Decode samples in execution order<br>15.24 · 15.25 · 15.27 tok/s</p>
+        <p>85.34 prefill tok/s · 13.964 GB peak PyTorch allocation</p>
+        </details></section>
+
+<section><h3>15 GB · recurrent state · all experts on GPU</h3><details class="mode"><summary><code>both</code><span class="meter"><b style="width:77.47089707121232%"></b></span><strong>20.14</strong></summary>
+        <p>Decode samples in execution order<br>20.37 · 19.86 · 20.14 tok/s</p>
+        <p>94.98 prefill tok/s · 13.494 GB peak PyTorch allocation</p>
+        </details><details class="mode"><summary><code>direct</code><span class="meter"><b style="width:77.2808865411578%"></b></span><strong>20.09</strong></summary>
+        <p>Decode samples in execution order<br>20.12 · 20.06 · 19.08 · 20.33 · 19.00 · 20.27 tok/s</p>
+        <p>91.35 prefill tok/s · 13.494 GB peak PyTorch allocation</p>
+        </details><details class="mode"><summary><code>joint</code><span class="meter"><b style="width:75.48011524529065%"></b></span><strong>19.62</strong></summary>
+        <p>Decode samples in execution order<br>19.54 · 20.04 · 20.03 · 18.56 · 19.71 · 19.51 tok/s</p>
+        <p>92.48 prefill tok/s · 13.494 GB peak PyTorch allocation</p>
+        </details><details class="mode"><summary><code>baseline</code><span class="meter"><b style="width:70.95582702250867%"></b></span><strong>18.45</strong></summary>
+        <p>Decode samples in execution order<br>18.82 · 18.71 · 18.64 · 18.26 · 18.22 · 17.47 tok/s</p>
+        <p>93.92 prefill tok/s · 13.494 GB peak PyTorch allocation</p>
+        </details></section>
+<section><h3>18 GB · initial sweep · 72 MiB per host bank</h3><details class="mode"><summary><code>recent16</code><span class="meter"><b style="width:75.81370175376895%"></b></span><strong>19.71</strong></summary>
+        <p>Decode samples in execution order<br>18.75 · 19.71 · 19.75 tok/s</p>
+        <p>79.83 prefill tok/s · 13.928 GB peak PyTorch allocation · 82.5% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>recent_joint</code><span class="meter"><b style="width:75.74159970961333%"></b></span><strong>19.69</strong></summary>
+        <p>Decode samples in execution order<br>19.88 · 18.42 · 19.69 tok/s</p>
+        <p>79.76 prefill tok/s · 13.928 GB peak PyTorch allocation · 82.5% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>recent8</code><span class="meter"><b style="width:75.34928467015718%"></b></span><strong>19.59</strong></summary>
+        <p>Decode samples in execution order<br>18.33 · 19.59 · 19.71 tok/s</p>
+        <p>79.05 prefill tok/s · 13.928 GB peak PyTorch allocation · 83.9% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>recent32</code><span class="meter"><b style="width:74.8552237305087%"></b></span><strong>19.46</strong></summary>
+        <p>Decode samples in execution order<br>18.32 · 19.46 · 19.65 tok/s</p>
+        <p>79.44 prefill tok/s · 13.928 GB peak PyTorch allocation · 78.6% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>hot_joint</code><span class="meter"><b style="width:72.50920710084087%"></b></span><strong>18.85</strong></summary>
+        <p>Decode samples in execution order<br>18.85 · 18.85 · 17.95 tok/s</p>
+        <p>79.89 prefill tok/s · 13.928 GB peak PyTorch allocation · 73.0% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>hot_joint8</code><span class="meter"><b style="width:72.49718465237945%"></b></span><strong>18.85</strong></summary>
+        <p>Decode samples in execution order<br>18.85 · 18.85 · 17.99 tok/s</p>
+        <p>79.98 prefill tok/s · 13.928 GB peak PyTorch allocation · 73.0% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>hot_tile4</code><span class="meter"><b style="width:72.42779921122722%"></b></span><strong>18.83</strong></summary>
+        <p>Decode samples in execution order<br>18.87 · 18.72 · 18.83 tok/s</p>
+        <p>79.66 prefill tok/s · 13.928 GB peak PyTorch allocation · 73.0% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>hot_full</code><span class="meter"><b style="width:71.93386422966472%"></b></span><strong>18.70</strong></summary>
+        <p>Decode samples in execution order<br>18.84 · 18.70 · 18.64 tok/s</p>
+        <p>77.58 prefill tok/s · 13.928 GB peak PyTorch allocation · 73.0% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>hot_state</code><span class="meter"><b style="width:71.64439938530076%"></b></span><strong>18.63</strong></summary>
+        <p>Decode samples in execution order<br>17.65 · 18.71 · 18.63 tok/s</p>
+        <p>78.90 prefill tok/s · 13.928 GB peak PyTorch allocation · 73.0% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>hot</code><span class="meter"><b style="width:67.04064279451012%"></b></span><strong>17.43</strong></summary>
+        <p>Decode samples in execution order<br>17.15 · 17.50 · 17.43 tok/s</p>
+        <p>79.23 prefill tok/s · 13.920 GB peak PyTorch allocation · 73.0% expert hits in the final request</p>
+        </details><details class="mode"><summary><code>joint</code><span class="meter"><b style="width:61.12957479869361%"></b></span><strong>15.89</strong></summary>
+        <p>Decode samples in execution order<br>15.90 · 15.37 · 15.89 tok/s</p>
+        <p>79.68 prefill tok/s · 13.964 GB peak PyTorch allocation</p>
+        </details><details class="mode"><summary><code>both</code><span class="meter"><b style="width:60.79402880708615%"></b></span><strong>15.81</strong></summary>
+        <p>Decode samples in execution order<br>15.93 · 15.81 · 15.33 tok/s</p>
+        <p>80.62 prefill tok/s · 13.964 GB peak PyTorch allocation</p>
+        </details><details class="mode"><summary><code>delta</code><span class="meter"><b style="width:59.429117341548704%"></b></span><strong>15.45</strong></summary>
+        <p>Decode samples in execution order<br>15.93 · 15.45 · 15.43 tok/s</p>
+        <p>81.49 prefill tok/s · 13.964 GB peak PyTorch allocation</p>
+        </details><details class="mode"><summary><code>baseline</code><span class="meter"><b style="width:58.77562396562336%"></b></span><strong>15.28</strong></summary>
+        <p>Decode samples in execution order<br>15.33 · 15.28 · 15.25 tok/s</p>
+        <p>85.91 prefill tok/s · 13.964 GB peak PyTorch allocation</p>
+        </details><details class="mode"><summary><code>conv</code><span class="meter"><b style="width:58.07670896244357%"></b></span><strong>15.10</strong></summary>
+        <p>Decode samples in execution order<br>15.16 · 15.10 · 14.58 tok/s</p>
+        <p>82.98 prefill tok/s · 13.964 GB peak PyTorch allocation</p>
+        </details></section>
+<footer><a href="qwen4_delta_t4_2026_12_14.json">Source JSON</a> &nbsp; / &nbsp; <a href="../../docs/qwen4_delta_t4.md">Methods and commands</a></footer></html>

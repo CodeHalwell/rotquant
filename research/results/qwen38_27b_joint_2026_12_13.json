@@ -1,0 +1,455 @@
+{
+  "model": "Qwen/Qwen3.8-27B",
+  "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+  "study_sha256": "5dbb2f4d81c56acac6bab5f1d74589eae39fc4b8bc3388fa153814c99ad7165e",
+  "layer": 0,
+  "scope": "Replayed 16 previously used prompts from cached IDs. Four merged PTQ1_0 projections use EntropyLinear with CPU decoding. Each shares one int8 sign vector. Scalar tiles and retained BF16 costs follow the frozen study. Coded tensors include all LUTs, scales, page padding, offsets and signs. Excludes file framing and workspace. FP32 execution, block output error only.",
+  "torch": "2.15.0",
+  "transformers": "5.27.1",
+  "prompts": [
+    "I have been to the city twice this year.",
+    "What is the cost of two books at five each?",
+    "Can I get there in time if we start now?",
+    "The house is on the other side of the road.",
+    "Write a list of things to take to school.",
+    "Why do some people use a car to get to work?",
+    "Is it safe to go out in the rain?",
+    "Can you explain what will happen next in this story?",
+    "Find a way to make this number less than ten.",
+    "It took a long time to walk back home.",
+    "Write the name of a country in the north.",
+    "At what time did she get home last night?",
+    "If I give him two more will we have the same number?",
+    "Please put the book back on the table when you are done.",
+    "How many days are there in a week?",
+    "Can you help me with a change in my plan?"
+  ],
+  "token_ids": [
+    [
+      40,
+      599,
+      978,
+      310,
+      279,
+      3177,
+      10598,
+      411,
+      1007,
+      13
+    ],
+    [
+      3710,
+      369,
+      279,
+      2695,
+      314,
+      1330,
+      6265,
+      506,
+      4097,
+      1754,
+      30
+    ],
+    [
+      6503,
+      353,
+      615,
+      1017,
+      303,
+      854,
+      413,
+      567,
+      1151,
+      1381,
+      30
+    ],
+    [
+      760,
+      3626,
+      369,
+      383,
+      279,
+      975,
+      3008,
+      314,
+      279,
+      5459,
+      13
+    ],
+    [
+      7734,
+      264,
+      1103,
+      314,
+      2433,
+      310,
+      1831,
+      310,
+      2812,
+      13
+    ],
+    [
+      9930,
+      635,
+      1010,
+      1208,
+      958,
+      264,
+      1740,
+      310,
+      615,
+      310,
+      944,
+      30
+    ],
+    [
+      3742,
+      424,
+      5902,
+      310,
+      708,
+      680,
+      303,
+      279,
+      10849,
+      30
+    ],
+    [
+      6503,
+      488,
+      10033,
+      1092,
+      668,
+      3420,
+      1727,
+      303,
+      411,
+      3255,
+      30
+    ],
+    [
+      9592,
+      264,
+      1560,
+      310,
+      1236,
+      411,
+      1324,
+      2599,
+      1056,
+      5600,
+      13
+    ],
+    [
+      2064,
+      3738,
+      264,
+      1248,
+      854,
+      310,
+      4088,
+      1142,
+      2046,
+      13
+    ],
+    [
+      7734,
+      279,
+      803,
+      314,
+      264,
+      3046,
+      303,
+      279,
+      9897,
+      13
+    ],
+    [
+      1597,
+      1092,
+      854,
+      1467,
+      1292,
+      615,
+      2046,
+      1483,
+      3603,
+      30
+    ],
+    [
+      2592,
+      353,
+      2873,
+      1384,
+      1330,
+      777,
+      668,
+      567,
+      599,
+      279,
+      1788,
+      1324,
+      30
+    ],
+    [
+      5328,
+      2113,
+      279,
+      2236,
+      1142,
+      383,
+      279,
+      1898,
+      948,
+      488,
+      513,
+      2725,
+      13
+    ],
+    [
+      4199,
+      1599,
+      2756,
+      513,
+      1017,
+      303,
+      264,
+      1936,
+      30
+    ],
+    [
+      6503,
+      488,
+      1438,
+      728,
+      440,
+      264,
+      2222,
+      303,
+      821,
+      3019,
+      30
+    ]
+  ],
+  "tokens": 173,
+  "projections": {
+    "linear_attn.in_proj_qkv": {
+      "tiles_sha256": "1ef5b020819ffa7ec4daa199370bb44f5162b1b9c421015e0290624e1ab5f0f4",
+      "tiles": 10,
+      "weights": 52428800,
+      "original_tiled_bytes": 11520000,
+      "raw_bytes_shared_signs": 11473920,
+      "sign_duplication_removed": 46080,
+      "coded_bytes": 10758767,
+      "pages": 51200,
+      "page_padding_bits": 179442,
+      "tensor_bytes": {
+        "payload": 10235113,
+        "offsets": 105606,
+        "table": 3328,
+        "scales": 409600,
+        "act_rotation.signs": 5120
+      },
+      "ptq1_0_sha256": "06b3bac9c8a8a690d46cfc28b2955b33424fb88f4f64ff7d1910391d92bd732b",
+      "exact": true
+    },
+    "mlp.down_proj": {
+      "tiles_sha256": "86d1c13f0dae75dc9eb65ed1b8b792eda24505674c1347eb2774073ee258e0c8",
+      "tiles": 10,
+      "weights": 89128960,
+      "original_tiled_bytes": 19671040,
+      "raw_bytes_shared_signs": 19514368,
+      "sign_duplication_removed": 156672,
+      "coded_bytes": 18252772,
+      "pages": 87040,
+      "page_padding_bits": 304689,
+      "tensor_bytes": {
+        "payload": 17356158,
+        "offsets": 179526,
+        "table": 3360,
+        "scales": 696320,
+        "act_rotation.signs": 17408
+      },
+      "ptq1_0_sha256": "533fa0ff5e735798609dcfd435afe7a5d66056afa17c01c59039ef10e4bdcf02",
+      "exact": true
+    },
+    "mlp.gate_proj": {
+      "tiles_sha256": "196118b1dbaf438207b2f51c5e2195cfd08db8a60780f211f50a96ee8733b766",
+      "tiles": 17,
+      "weights": 89128960,
+      "original_tiled_bytes": 19584000,
+      "raw_bytes_shared_signs": 19502080,
+      "sign_duplication_removed": 81920,
+      "coded_bytes": 18250713,
+      "pages": 87040,
+      "page_padding_bits": 304273,
+      "tensor_bytes": {
+        "payload": 17366387,
+        "offsets": 179526,
+        "table": 3360,
+        "scales": 696320,
+        "act_rotation.signs": 5120
+      },
+      "ptq1_0_sha256": "5d52ecccdd655a3da3ae095c92972d38372e8906ae15061833dda622b11a7b9b",
+      "exact": true
+    },
+    "mlp.up_proj": {
+      "tiles_sha256": "c0b6beb495d4d3128f4a340488687f8e48c5f10d357ed1d5b21917090dc289c3",
+      "tiles": 17,
+      "weights": 89128960,
+      "original_tiled_bytes": 19584000,
+      "raw_bytes_shared_signs": 19502080,
+      "sign_duplication_removed": 81920,
+      "coded_bytes": 18246680,
+      "pages": 87040,
+      "page_padding_bits": 305951,
+      "tensor_bytes": {
+        "payload": 17362386,
+        "offsets": 179526,
+        "table": 3328,
+        "scales": 696320,
+        "act_rotation.signs": 5120
+      },
+      "ptq1_0_sha256": "2a5a89a8340abf64f223f190e27ad7b21bd981c9fa9190110afa2d13b093afb8",
+      "exact": true
+    }
+  },
+  "gate_upgrade_bytes": 3932352,
+  "savings_from_codec": 4483516,
+  "savings_from_shared_signs": 366592,
+  "tile": {
+    "file": "tile.safetensors",
+    "sha256": "4f954ae756ba636e4a40a10421f9d511e0a2d13d8345d4837563a05fb357d81a",
+    "rotation_block": 1024,
+    "bytes": 2004472,
+    "shapes": {
+      "blocks": [
+        1024,
+        40,
+        28
+      ],
+      "signs": [
+        5120
+      ],
+      "inputs": [
+        32,
+        5120
+      ],
+      "reference": [
+        32,
+        1024
+      ],
+      "reference_fp16": [
+        32,
+        1024
+      ]
+    }
+  },
+  "results": {
+    "hybrid": {
+      "recipe": {
+        "linear_attn.in_proj_qkv": "t1024",
+        "linear_attn.in_proj_z": "w3",
+        "linear_attn.out_proj": "w4",
+        "mlp.down_proj": "t128",
+        "mlp.gate_proj": "t1024",
+        "mlp.up_proj": "t1024"
+      },
+      "original_tiled_bytes": 99531200,
+      "raw_bytes_shared_signs": 99164608,
+      "coded_tensor_bytes": 94681092,
+      "margin_vs_original_tiled": 4850108,
+      "margin_vs_original_shared_signs": 4483516,
+      "prompt_relative_mse": [
+        0.015340263955295086,
+        0.03705751523375511,
+        0.025391999632120132,
+        0.011658785864710808,
+        0.011344187892973423,
+        0.02756875567138195,
+        0.020120617002248764,
+        0.028128566220402718,
+        0.015851208940148354,
+        0.012128115631639957,
+        0.01111721619963646,
+        0.014613626524806023,
+        0.014752035960555077,
+        0.01177019253373146,
+        0.031726956367492676,
+        0.026432085782289505
+      ],
+      "relative_mse": 0.021207477897405624,
+      "relative_rmse": 0.14562787472666633,
+      "mean_token_cosine": 0.9976623058319092
+    },
+    "gate_w4": {
+      "recipe": {
+        "linear_attn.in_proj_qkv": "t1024",
+        "linear_attn.in_proj_z": "w4",
+        "linear_attn.out_proj": "w4",
+        "mlp.down_proj": "t128",
+        "mlp.gate_proj": "t1024",
+        "mlp.up_proj": "t1024"
+      },
+      "original_tiled_bytes": 103463552,
+      "raw_bytes_shared_signs": 103096960,
+      "coded_tensor_bytes": 98613444,
+      "margin_vs_original_tiled": 917756,
+      "margin_vs_original_shared_signs": 551164,
+      "prompt_relative_mse": [
+        0.014089498668909073,
+        0.03378592059016228,
+        0.02345472387969494,
+        0.010108809918165207,
+        0.010227737948298454,
+        0.025063037872314453,
+        0.019136978313326836,
+        0.026086514815688133,
+        0.01488533616065979,
+        0.010789824649691582,
+        0.009948831051588058,
+        0.013306559063494205,
+        0.013433032669126987,
+        0.010181905701756477,
+        0.02842826023697853,
+        0.02431696653366089
+      ],
+      "relative_mse": 0.019329611212015152,
+      "relative_rmse": 0.13903097213216611,
+      "mean_token_cosine": 0.9977178573608398,
+      "wins": 16,
+      "relative_error_reduction": 0.08854738382729599
+    }
+  },
+  "seconds": 18.564478957967367,
+  "cuda_tile": {
+    "scope": "Qwen3.8-27B block 0 QKV tile, real calibration inputs, no task scores",
+    "device": "Tesla T4",
+    "torch": "2.14.1+cu130",
+    "source_sha256": "4f954ae756ba636e4a40a10421f9d511e0a2d13d8345d4837563a05fb357d81a",
+    "shape": [
+      1024,
+      5120
+    ],
+    "tensor_bytes": 1152000,
+    "coded_bytes": 1084861,
+    "restored_exact": true,
+    "1": {
+      "dispatch": "cuda_fused",
+      "replay_exact": true,
+      "max_abs": 0.0009765625,
+      "mae": 9.5367431640625e-07,
+      "vs_cpu_reference_mae": 9.5367431640625e-07
+    },
+    "32": {
+      "dispatch": "cuda_replay",
+      "replay_exact": true,
+      "max_abs": 0.0,
+      "mae": 0.0,
+      "vs_cpu_reference_mae": 1.3457447494147345e-05
+    }
+  },
+  "cpu_receipt_sha256": "290c0bc3fe2ba88d3e8ce55ea80bff7890a9e70f88f3925fb8eb0ef07c439cd0",
+  "gpu_receipt_sha256": "2e9b46eb9ae230d1fcf7a164424755ef98bfb7159598befa5dbd1e29e8ff7fc8",
+  "codec": "paged-huffman-v2"
+}

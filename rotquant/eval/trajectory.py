@@ -96,7 +96,7 @@ def capture_trajectories(model, tokenizer, batches: Sequence[Mapping[str, Any]],
         device_prompt = _device_inputs(prompt, device)
         output = model.generate(**device_prompt, **kwargs)
         prompt_tokens = device_prompt["input_ids"].shape[-1]
-        continuation = output[..., prompt_tokens:].detach().cpu()
+        continuation = getattr(output, "sequences", output)[..., prompt_tokens:].detach().cpu()
         references.append(TrajectoryReference(
             inputs={key: value.detach().cpu() for key, value in prompt.items()},
             continuation=continuation,
@@ -132,7 +132,7 @@ def evaluate_trajectories(model, tokenizer,
         inputs = _device_inputs(reference.inputs, device)
         output = model.generate(**inputs, **kwargs)
         prompt_tokens = inputs["input_ids"].shape[-1]
-        candidate = output[..., prompt_tokens:].detach().cpu()
+        candidate = getattr(output, "sequences", output)[..., prompt_tokens:].detach().cpu()
         target = reference.continuation
         width = min(candidate.shape[-1], target.shape[-1])
         if width == 0:

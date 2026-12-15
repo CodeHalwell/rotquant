@@ -37,11 +37,24 @@ def _tiny_causal_lm():
     return LlamaForCausalLM(config).eval()
 
 
-def test_measure_throughput_accounts_exact_new_tokens():
+def test_competitive_generation_reads_structured_continuation():
+    from scripts.collect_competitive_transformers import _generate
+
+    model = _tiny_causal_lm()
+    prompt = {"input_ids": torch.tensor([[1, 2, 3]])}
+    plain = _generate(model, _StubTokenizer(), prompt, 4)
+    model.generation_config.return_dict_in_generate = True
+    assert _generate(model, _StubTokenizer(), prompt, 4) == plain
+
+
+@pytest.mark.parametrize("structured", [False, True])
+def test_measure_throughput_accounts_exact_new_tokens(structured):
     from rotquant.eval.throughput import ThroughputConfig, measure_throughput
 
+    model = _tiny_causal_lm()
+    model.generation_config.return_dict_in_generate = structured
     result = measure_throughput(
-        _tiny_causal_lm(), _StubTokenizer(), "cpu",
+        model, _StubTokenizer(), "cpu",
         ThroughputConfig(prompt_len=8, new_tokens=4, batch_size=2, warmup=1),
     )
     # min_new_tokens == max_new_tokens, so the count is exact, not a bound.

@@ -217,6 +217,101 @@ index 000000000..0667730eb
 +    CUBLAS_CHECK(cublasSetMathMode(handle, previous_math));
 +    return input_bytes + size_t(chunk) * per_row;
 +}
+diff --git a/ggml/src/ggml-cuda/rq3-tensorcore.cuh b/ggml/src/ggml-cuda/rq3-tensorcore.cuh
+new file mode 100644
+--- /dev/null
++++ b/ggml/src/ggml-cuda/rq3-tensorcore.cuh
+@@ -0,0 +1,90 @@
++#pragma once
++#include <mma.h>
++
++static __global__ void rq3_tensorcore_prefill(rq3_args a, const float * input,
++        const uchar * packed, const int * permutation, float * output) {
++    const int lane = threadIdx.x;
++    const int64_t first_row = int64_t(blockIdx.x) * 16;
++    const int64_t first_token = int64_t(blockIdx.y) * 16;
++#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 800
++    __shared__ __align__(32) half weights[256], activations[256];
++    __shared__ __align__(32) float sums[256];
++    __shared__ int invalid;
++    if (!lane) { invalid = 0; }
++    __syncwarp();
++    const rq3_view view = rq3_parse(packed);
++    if (view.cols != uint64_t(a.inputs) || view.rows != uint64_t(a.outputs)) {
++        for (int index = lane; index < 256; index += 32) {
++            const int64_t row = first_row + index / 16, token = first_token + index % 16;
++            if (row < a.outputs && token < a.tokens) { output[token * a.outputs + row] = NAN; }
++        }
++        return;
++    }
++    const bool ternary = view.bits == 2 && __uint_as_float(rq3_u32(view.book)) == -1.f &&
++        __uint_as_float(rq3_u32(view.book + 4)) == 0.f &&
++        __uint_as_float(rq3_u32(view.book + 8)) == 1.f &&
++        __uint_as_float(rq3_u32(view.book + 12)) == 0.f;
++    nvcuda::wmma::fragment<nvcuda::wmma::matrix_a, 16, 16, 16, half,
++                            nvcuda::wmma::row_major> left;
++    nvcuda::wmma::fragment<nvcuda::wmma::matrix_b, 16, 16, 16, half,
++                            nvcuda::wmma::col_major> right;
++    nvcuda::wmma::fragment<nvcuda::wmma::accumulator, 16, 16, 16, float> accum;
++    nvcuda::wmma::fill_fragment(accum, 0.f);
++    for (int64_t start = 0; start < a.inputs; start += 16) {
++        for (int index = lane; index < 256; index += 32) {
++            const int64_t row = first_row + index / 16;
++            const int64_t token = first_token + index / 16;
++            const int64_t col = start + index % 16;
++            const int64_t source = row < a.outputs && permutation ? permutation[row] : row;
++            float weight = 0.f, activation = 0.f;
++            if (row < a.outputs && col < a.inputs) {
++                if (source < 0 || source >= a.outputs) { atomicExch(&invalid, 1); }
++                else {
++                    weight = rq3_round(rq3_weight(view, source, col));
++                    if (ternary) {
++                        const uint code = (view.codes[(source * view.cols + col) / 4] >> ((col % 4) * 2)) & 3;
++                        if (code == 3) { atomicExch(&invalid, 1); }
++                    }
++                    if (!isfinite(weight)) { atomicExch(&invalid, 1); }
++                }
++            }
++            if (token < a.tokens && col < a.inputs) {
++                activation = rq3_round(input[token * a.inputs + col]);
++                if (!isfinite(activation)) { atomicExch(&invalid, 1); }
++            }
++            weights[index] = __float2half_rn(weight);
++            activations[index] = __float2half_rn(activation);
++        }
++        __syncwarp();
++        nvcuda::wmma::load_matrix_sync(left, weights, 16);
++        nvcuda::wmma::load_matrix_sync(right, activations, 16);
++        nvcuda::wmma::mma_sync(accum, left, right, accum);
++        __syncwarp();
++    }
++    nvcuda::wmma::store_matrix_sync(sums, accum, 16, nvcuda::wmma::mem_row_major);
++    __syncwarp();
++    for (int index = lane; index < 256; index += 32) {
++        const int64_t row = first_row + index / 16;
++        const int64_t token = first_token + index % 16;
++        if (row < a.outputs && token < a.tokens) {
++            output[token * a.outputs + row] = invalid ? NAN : rq3_round(sums[index]);
++        }
++    }
++#else
++    for (int index = lane; index < 256; index += 32) {
++        const int64_t row = first_row + index / 16, token = first_token + index % 16;
++        if (row < a.outputs && token < a.tokens) { output[token * a.outputs + row] = NAN; }
++    }
++#endif
++}
++
++static size_t rq3_launch_tensorcore(ggml_backend_cuda_context & ctx, rq3_args a, ggml_tensor * op) {
++    GGML_ASSERT(a.inputs > 0 && a.inputs % 128 == 0 && a.inputs <= INT32_MAX);
++    GGML_ASSERT(a.outputs > 0 && a.outputs <= INT32_MAX && a.tokens >= 4 && a.tokens <= 65535);
++    GGML_ASSERT(ggml_cuda_info().devices[ctx.device].cc >= 800);
++    rq3_tensorcore_prefill<<<dim3((a.outputs + 15) / 16, (a.tokens + 15) / 16), 32, 0, ctx.stream()>>>(a,
++        (const float *) op->src[0]->data, (const uchar *) op->src[1]->data,
++        a.permutation ? (const int *) op->src[2]->data : nullptr, (float *) op->data);
++    CUDA_CHECK(cudaGetLastError());
++    return 0;
++}
 diff --git a/ggml/src/ggml-cuda/rq3-v2.cuh b/ggml/src/ggml-cuda/rq3-v2.cuh
 new file mode 100644
 index 000000000..8fa4f4826
@@ -643,12 +738,129 @@ index 000000000..8fa4f4826
 +static bool rq3_v2_layout_ok(const ggml_tensor * op) {
 +    return (uintptr_t(op->src[1]->data) & 3) == 0 && op->src[0]->ne[0] % 128 == 0;
 +}
+diff --git a/ggml/src/ggml-cuda/rq3-w2a8.cuh b/ggml/src/ggml-cuda/rq3-w2a8.cuh
+new file mode 100644
+--- /dev/null
++++ b/ggml/src/ggml-cuda/rq3-w2a8.cuh
+@@ -0,0 +1,112 @@
++#pragma once
++
++static constexpr size_t rq3_w2a8_scratch_limit = 256ULL * 1024 * 1024;
++
++static __global__ void rq3_w2a8_rotate_quantize(rq3_args a, const float * input,
++        const int8_t * signs, const int * permutation, int8_t * codes, float * scales) {
++    const int lane = threadIdx.x;
++    const int64_t col = int64_t(blockIdx.x) * 128 + lane;
++    const int64_t token = blockIdx.y;
++    __shared__ float tile[128], next[128];
++    __shared__ int valid;
++    if (!lane) { valid = 1; }
++    __syncthreads();
++    const int64_t source = permutation ? permutation[col] : col;
++    const bool legal = source >= 0 && source < a.inputs && (signs[col] == -1 || signs[col] == 1);
++    const float value = legal ? rq3_round(input[token * a.inputs + source]) * signs[col] : 0.f;
++    if (!legal || !isfinite(value)) { atomicExch(&valid, 0); }
++    tile[lane] = isfinite(value) ? value : 0.f;
++    rq3_fwht(tile, next, lane);
++    const float rotated = rq3_round(tile[lane] * 0.08838834764831845f);
++    if (!isfinite(rotated)) { atomicExch(&valid, 0); }
++    next[lane] = isfinite(rotated) ? fabsf(rotated) : 0.f;
++    __syncthreads();
++    for (int stride = 64; stride; stride /= 2) {
++        if (lane < stride) { next[lane] = fmaxf(next[lane], next[lane + stride]); }
++        __syncthreads();
++    }
++    const float scale = next[0] > 0.f ? __fdiv_rn(next[0], 127.f) : 1.f;
++    const int rounded = __float2int_rn(__fdiv_rn(rotated, scale));
++    codes[token * a.inputs + col] = valid ? int8_t(max(-127, min(127, rounded))) : int8_t(0);
++    if (!lane) { scales[token * (a.inputs / 128) + blockIdx.x] = valid ? scale : NAN; }
++}
++
++__device__ __forceinline__ bool rq3_w2a8_legal(rq3_view v, rq3_args a) {
++    return v.bits == 2 && v.sbits == 16 && v.group == 128 &&
++        v.cols == uint64_t(a.inputs) && v.rows == uint64_t(a.outputs) &&
++        __uint_as_float(rq3_u32(v.book)) == -1.f &&
++        __uint_as_float(rq3_u32(v.book + 4)) == 0.f &&
++        __uint_as_float(rq3_u32(v.book + 8)) == 1.f &&
++        __uint_as_float(rq3_u32(v.book + 12)) == 0.f;
++}
++
++static __global__ void rq3_w2a8_dot(rq3_args a, const uchar * packed,
++        const int * permutation, const int8_t * activation, const float * activation_scales,
++        float * output) {
++    const int lane = threadIdx.x;
++    const int64_t target = blockIdx.x, token = blockIdx.y;
++    const int64_t row = permutation ? permutation[target] : target;
++    const rq3_view view = rq3_parse(packed);
++    if (row < 0 || row >= a.outputs || !rq3_w2a8_legal(view, a)) {
++        if (!lane) { output[token * a.outputs + target] = NAN; }
++        return;
++    }
++    float sum = 0.f;
++    for (int64_t group = 0; group < a.inputs / 128; ++group) {
++        const uint symbols = view.codes[(row * a.inputs + group * 128) / 4 + lane];
++        const int64_t input_offset = token * a.inputs + group * 128 + lane * 4;
++        uint weights = 0, values = 0;
++        bool valid = true;
++        #pragma unroll
++        for (int part = 0; part < 4; ++part) {
++            const int code = (symbols >> (2 * part)) & 3;
++            valid = valid && code != 3;
++            weights |= uint(uint8_t(int8_t(code - 1))) << (8 * part);
++            values |= uint(uint8_t(activation[input_offset + part])) << (8 * part);
++        }
++        const float weight_scale = rq3_half(view.scales + (row * view.groups + group) * 2);
++        const float activation_scale = activation_scales[token * view.groups + group];
++        valid = valid && isfinite(weight_scale) && weight_scale > 0.f && isfinite(activation_scale);
++        if (__ballot_sync(0xffffffffu, !valid)) {
++            if (!lane) { output[token * a.outputs + target] = NAN; }
++            return;
++        }
++        int dot = __dp4a(int(weights), int(values), 0);
++        #pragma unroll
++        for (int stride = 16; stride; stride /= 2) {
++            const int other = __shfl_down_sync(0xffffffffu, dot, stride);
++            if (lane < stride) { dot += other; }
++        }
++        if (!lane) {
++            const float scale = __fmul_rn(weight_scale, activation_scale);
++            sum = __fadd_rn(sum, __fmul_rn(float(dot), scale));
++        }
++    }
++    if (!lane) { output[token * a.outputs + target] = rq3_round(sum); }
++}
++
++static size_t rq3_launch_w2a8(ggml_backend_cuda_context & ctx, rq3_args a, ggml_tensor * op) {
++    GGML_ASSERT(a.inputs > 0 && a.inputs % 128 == 0 && a.inputs <= INT32_MAX);
++    GGML_ASSERT(a.outputs > 0 && a.outputs <= INT32_MAX && a.tokens > 0 && a.tokens <= 65535);
++    const size_t inputs = size_t(a.inputs) * size_t(a.tokens);
++    const size_t groups = inputs / 128;
++    const size_t scratch = inputs * sizeof(int8_t) + groups * sizeof(float);
++    GGML_ASSERT(scratch <= rq3_w2a8_scratch_limit);
++    GGML_ASSERT(op->src[2]->type == GGML_TYPE_I8);
++    GGML_ASSERT(ggml_nelements(op->src[2]) >= a.inputs);
++    const bool rows_permuted = op->src[3]->type == GGML_TYPE_I32;
++    const bool columns_permuted = op->src[4]->type == GGML_TYPE_I32;
++    GGML_ASSERT(!rows_permuted || ggml_nelements(op->src[3]) >= a.outputs);
++    GGML_ASSERT(!columns_permuted || ggml_nelements(op->src[4]) >= a.inputs);
++    ggml_cuda_pool_alloc<int8_t> quantized(ctx.pool(), inputs);
++    ggml_cuda_pool_alloc<float> scales(ctx.pool(), groups);
++    rq3_w2a8_rotate_quantize<<<dim3(a.inputs / 128, a.tokens), 128, 0, ctx.stream()>>>(a,
++        (const float *) op->src[0]->data, (const int8_t *) op->src[2]->data,
++        columns_permuted ? (const int *) op->src[4]->data : nullptr, quantized.get(), scales.get());
++    rq3_w2a8_dot<<<dim3(a.outputs, a.tokens), 32, 0, ctx.stream()>>>(a,
++        (const uchar *) op->src[1]->data,
++        rows_permuted ? (const int *) op->src[3]->data : nullptr,
++        quantized.get(), scales.get(), (float *) op->data);
++    CUDA_CHECK(cudaGetLastError());
++    return scratch;
++}
 diff --git a/ggml/src/ggml-cuda/rq3.cu b/ggml/src/ggml-cuda/rq3.cu
 new file mode 100644
-index 000000000..4c94e81d6
+index 000000000..3ee98c3a1
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/rq3.cu
-@@ -0,0 +1,445 @@
+@@ -0,0 +1,552 @@
 +#include "common.cuh"
 +#include "rotquant-v3.h"
 +#include "ggml-cuda.h"
@@ -927,7 +1139,85 @@ index 000000000..4c94e81d6
 +    }
 +}
 +
++
++static __global__ void kernel_rq3_greedy(const float * logits, int64_t count, int32_t * out) {
++    __shared__ float maxima[256];
++    __shared__ int indices[256], invalid[256];
++    const int lane = threadIdx.x;
++    float best = -INFINITY;
++    int index = INT32_MAX, bad = 0;
++    for (int64_t i = lane; i < count; i += 256) {
++        const float value = logits[i];
++        bad |= !isfinite(value);
++        if (value > best || (value == best && i < index)) { best = value; index = int(i); }
++    }
++    maxima[lane] = best; indices[lane] = index; invalid[lane] = bad;
++    __syncthreads();
++    for (int stride = 128; stride; stride /= 2) {
++        if (lane < stride) {
++            const int other = lane + stride;
++            invalid[lane] |= invalid[other];
++            if (maxima[other] > maxima[lane] || (maxima[other] == maxima[lane] && indices[other] < indices[lane])) {
++                maxima[lane] = maxima[other]; indices[lane] = indices[other];
++            }
++        }
++        __syncthreads();
++    }
++    if (!lane) { *out = invalid[0] ? -1 : indices[0]; }
++}
++
++static __global__ void kernel_rq3_ternary128(rq3_args a, const uchar * src0,
++        const uchar * src1, const uchar * src2, float * out) {
++    const int lane = threadIdx.x % 32;
++    const int64_t dest = int64_t(blockIdx.x) * 4 + threadIdx.x / 32;
++    if (dest >= a.outputs) { return; }
++    const rq3_view v = rq3_parse(src1);
++    const int64_t row = a.permutation ? ((const int *) src2)[dest] : dest;
++    const bool ternary = v.bits == 2 && v.sbits == 16 && v.group == 128;
++    const float * x = (const float *) src0;
++    float sums[4] = {};
++    for (int64_t group = 0; group < a.inputs / 128; ++group) {
++        float scale = 0;
++        if (!lane && ternary) { scale = rq3_half(v.scales + (row * v.groups + group) * 2); }
++        scale = __shfl_sync(0xffffffffu, scale, 0);
++        #pragma unroll
++        for (int p = 0; p < 4; ++p) {
++            const int64_t col = group * 128 + p * 32 + lane;
++            float w;
++            if (ternary) {
++                const uint code = (v.codes[(row * v.cols + col) / 4] >> ((col % 4) * 2)) & 3u;
++                w = code == 3 ? NAN : rq3_round(__uint_as_float(rq3_u32(v.book + code * 4)) * scale);
++            } else { w = rq3_round(rq3_weight(v, row, col)); }
++            sums[p] += w * rq3_round(x[int64_t(blockIdx.y) * v.cols + col]);
++        }
++    }
++    float total = (sums[0] + sums[2]) + (sums[1] + sums[3]);
++    for (int stride = 16; stride; stride /= 2) {
++        const float other = __shfl_down_sync(0xffffffffu, total, stride);
++        if (lane < stride) { total += other; }
++    }
++    if (!lane) { out[int64_t(blockIdx.y) * v.rows + dest] = rq3_round(total); }
++}
++
++static __device__ unsigned long long rq3_dispatch_counts[36];
++static __global__ void rq3_record_dispatch(const uchar * packed, int path) {
++    const rq3_view v = rq3_parse(packed);
++    const int format = v.bits == 2 && v.sbits == 16 && v.group == 128 ? 0 :
++        v.bits == 4 && v.sbits == 8 ? 1 : v.bits == 6 ? 2 : 3;
++    // The group128 kernel also has a generic weight path for other formats.
++    atomicAdd(&rq3_dispatch_counts[format * 9 + path], 1ULL);
++}
++extern "C" GGML_BACKEND_API int ggml_cuda_rq3_dispatch_v2(uint64_t * counts, int reset) {
++    if (!counts) { return 0; }
++    CUDA_CHECK(cudaDeviceSynchronize());
++    CUDA_CHECK(cudaMemcpyFromSymbol(counts, rq3_dispatch_counts, sizeof(rq3_dispatch_counts)));
++    if (reset) { uint64_t zero[36] = {}; CUDA_CHECK(cudaMemcpyToSymbol(rq3_dispatch_counts, zero, sizeof(zero))); }
++    return 1;
++}
++
 +#include "rq3-experiment.cuh"
++#include "rq3-w2a8.cuh"
++#include "rq3-tensorcore.cuh"
 +#include "rq3-v2.cuh"
 +
 +// Process-local diagnostics. Counts describe host dispatches, not CUDA graph
@@ -967,6 +1257,20 @@ index 000000000..4c94e81d6
 +    if (rq3_kind(op) == RQ3_FUSED) { rq3_fused(ctx, op); return; }
 +    GGML_ASSERT(rq3_supported(op));
 +    const auto tag = rq3_kind(op);
++    if (tag == RQ3_GREEDY) {
++        kernel_rq3_greedy<<<1, 256, 0, ctx.stream()>>>((const float *) op->src[0]->data,
++            ggml_nelements(op->src[0]), (int32_t *) op->data);
++        CUDA_CHECK(cudaGetLastError());
++        return;
++    }
++    if (tag == RQ3_W2A8) {
++        rq3_args args = {op->src[0]->ne[0], op->ne[0], ggml_nrows(op->src[0]), 0, int64_t(tag)};
++        rq3_record_dispatch<<<1, 1, 0, ctx.stream()>>>((const uchar *) op->src[1]->data, 7);
++        const size_t scratch = rq3_launch_w2a8(ctx, args, op);
++        std::lock_guard<std::mutex> guard(rq3_profile_mutex);
++        rq3_scratch_peak = std::max(rq3_scratch_peak, uint64_t(scratch));
++        return;
++    }
 +    const int64_t inputs = tag == RQ3_ROWS ? op->ne[0] : op->src[0]->ne[0];
 +    const int64_t tokens = tag == RQ3_ROWS ? ggml_nelements(op->src[0]) : ggml_nrows(op->src[0]);
 +    rq3_args a = {inputs, op->ne[0], tokens, op->src[2]->type == GGML_TYPE_I32, int64_t(tag)};
@@ -974,13 +1278,17 @@ index 000000000..4c94e81d6
 +    GGML_ASSERT(groups > 0 && groups <= INT32_MAX && tokens > 0 && tokens <= 65535);
 +    const char * variant = getenv("ROTQUANT_RQ3_KERNEL");
 +    const auto experiment = rq3_experiment_for(variant);
-+    const int w5_tile = experiment.id ? 8 : !variant ? 0 : strcmp(variant, "w5s8") == 0 ? 4 :
++    const bool ternary128 = variant && strcmp(variant, "ternary-g128") == 0;
++    const bool w2a8 = variant && strcmp(variant, "ternary-w2a8") == 0;
++    const bool tensorcore = variant && strcmp(variant, "tensorcore-fused") == 0;
++    const int w5_tile = experiment.id || w2a8 || tensorcore || (variant && strcmp(variant, "tile8") == 0) ? 8 : !variant ? 0 : strcmp(variant, "w5s8") == 0 ? 4 :
 +        strcmp(variant, "w5s8-tile8") == 0 ? 8 : strcmp(variant, "w5s8-tile16") == 0 ? 16 : 0;
-+    GGML_ASSERT(!variant || w5_tile || strcmp(variant, "reference") == 0 || strcmp(variant, "tiled4") == 0 || strcmp(variant, "decode4") == 0);
++    GGML_ASSERT(!variant || tensorcore || w2a8 || ternary128 || w5_tile || strcmp(variant, "reference") == 0 || strcmp(variant, "tiled4") == 0 || strcmp(variant, "decode4") == 0);
 +    const bool decode = variant && (w5_tile || strcmp(variant, "decode4") == 0) && tag == RQ3_MATMUL && tokens == 1;
 +    const bool tiled = variant && (w5_tile || strcmp(variant, "tiled4") == 0 || strcmp(variant, "decode4") == 0) && tag == RQ3_MATMUL && tokens >= 4;
 +    const bool gemm = experiment.rows && tag == RQ3_MATMUL && tokens >= 4;
-+    const bool head = experiment.head && tag == RQ3_HEAD;
++    const bool head = (experiment.head || tensorcore) && tag == RQ3_HEAD;
++    const bool fused = tensorcore && tag == RQ3_MATMUL && tokens >= 4;
 +    const bool v2_layout = (tag == RQ3_MATMUL || tag == RQ3_HEAD) && rq3_v2_layout_ok(op);
 +    const bool v2_gemm = v2_layout && experiment.gemm_v2 && tag == RQ3_MATMUL && tokens >= 2;
 +    const bool v2_matmul = v2_layout && experiment.matmul_v2 && tag == RQ3_MATMUL && !v2_gemm;
@@ -1000,7 +1308,18 @@ index 000000000..4c94e81d6
 +        CUDA_CHECK(cudaEventCreate(&end));
 +        CUDA_CHECK(cudaEventRecord(begin, ctx.stream()));
 +    }
-+    if (v2_gemm) {
++    const bool specialized = ternary128 && tag == RQ3_MATMUL;
++    if (!v2 && (tag == RQ3_MATMUL || tag == RQ3_HEAD)) {
++        const int path = fused ? 8 : specialized ? 6 : gemm ? 5 : head ? 4 : decode ? 1 : tiled ? (w5_tile == 8 ? 3 : 2) : 0;
++        rq3_record_dispatch<<<1, 1, 0, ctx.stream()>>>((const uchar *) op->src[1]->data, path);
++    }
++    if (fused) {
++        scratch = rq3_launch_tensorcore(ctx, a, op);
++    } else if (specialized) {
++        kernel_rq3_ternary128<<<dim3((groups + 3) / 4, tokens), 128, 0, ctx.stream()>>>(a,
++            (const uchar *) op->src[0]->data, (const uchar *) op->src[1]->data,
++            (const uchar *) op->src[2]->data, (float *) op->data);
++    } else if (v2_gemm) {
 +        scratch = experiment.gemm_v2 == 2 ? rq3_v2_gemm<half>(ctx, a, op) : rq3_v2_gemm<float>(ctx, a, op);
 +    } else if (v2_matmul) {
 +        rq3_v2_matmul(ctx, a, op);
@@ -1213,7 +1532,6 @@ index 003b688db..cb13fcf09 100644
  struct ggml_metal_pipeline_with_params ggml_metal_library_get_pipeline_top_k_merge       (ggml_metal_library_t lib, const struct ggml_tensor * op);
  struct ggml_metal_pipeline_with_params ggml_metal_library_get_pipeline_bin               (ggml_metal_library_t lib, const struct ggml_tensor * op, int32_t n_fuse );
 diff --git a/ggml/src/ggml-metal/ggml-metal-device.m b/ggml/src/ggml-metal/ggml-metal-device.m
-index 41ce90dc8..82bc7d8ba 100644
 --- a/ggml/src/ggml-metal/ggml-metal-device.m
 +++ b/ggml/src/ggml-metal/ggml-metal-device.m
 @@ -3,6 +3,7 @@
@@ -1224,10 +1542,11 @@ index 41ce90dc8..82bc7d8ba 100644
  
  #include <Foundation/Foundation.h>
  
-@@ -22,6 +23,14 @@
+@@ -21,6 +22,14 @@
+     TARGET_OS_VISION && __VISION_OS_VERSION_MAX_ALLOWED >= 200000
  #define GGML_METAL_HAS_RESIDENCY_SETS 1
  #endif
- 
++
 +#define GGML_METAL_RQ_ROTATE_MAGIC ((uintptr_t) 0x5251524f54415445ULL)
 +#define GGML_METAL_RQ_MUL_MAT_MAGIC ((uintptr_t) 0x52514d554c4d4154ULL)
 +#define GGML_METAL_RQ_GET_ROWS_MAGIC ((uintptr_t) 0x5251474554524f57ULL)
@@ -1235,11 +1554,10 @@ index 41ce90dc8..82bc7d8ba 100644
 +#define GGML_METAL_RQ_KV_STORE_V_MAGIC ((uintptr_t) 0x52514b5653544f56ULL)
 +#define GGML_METAL_RQ_KV_LOAD_K_MAGIC  ((uintptr_t) 0x52514b564c4f414bULL)
 +#define GGML_METAL_RQ_KV_LOAD_V_MAGIC  ((uintptr_t) 0x52514b564c4f4156ULL)
-+
+ 
  // overload of MTLGPUFamilyMetalX (not available in some environments)
  static const NSInteger MTLGPUFamilyMetal3_GGML = 5001;
- static const NSInteger MTLGPUFamilyMetal4_GGML = 5002;
-@@ -108,6 +117,8 @@ int ggml_metal_pipeline_max_theads_per_threadgroup(struct ggml_metal_pipeline_wi
+@@ -108,6 +117,8 @@
      X(FA,              fa)             \
      X(MUL_MV,          mul_mv)         \
      X(MUL_MM,          mul_mm)         \
@@ -1248,13 +1566,13 @@ index 41ce90dc8..82bc7d8ba 100644
      X(QUANTIZE,        quantize)       \
      X(SOFTMAX,         softmax)        \
      X(NORM,            norm)           \
-@@ -1808,6 +1819,92 @@ bool ggml_metal_device_supports_op(ggml_metal_device_t dev, const struct ggml_te
+@@ -1808,6 +1819,92 @@
          case GGML_OP_OPT_STEP_ADAMW:
          case GGML_OP_OPT_STEP_SGD:
              return has_simdgroup_reduction;
 +        case GGML_OP_CUSTOM:
 +            {
-+                if (rq3_kind(op)) { return has_simdgroup_reduction && rq3_supported(op); }
++                if (rq3_kind(op)) { return rq3_kind(op) < RQ3_GREEDY && has_simdgroup_reduction && rq3_supported(op); }
 +                const struct ggml_custom_op_params * params =
 +                    (const struct ggml_custom_op_params *) op->op_params;
 +                const uintptr_t magic = (uintptr_t) params->userdata;
@@ -2139,10 +2457,10 @@ index 000000000..2b4d0c37f
 +}
 diff --git a/ggml/src/rotquant-v3.h b/ggml/src/rotquant-v3.h
 new file mode 100644
-index 000000000..1e7dd4b8b
+index 000000000..8d4e1fb9d
 --- /dev/null
 +++ b/ggml/src/rotquant-v3.h
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,68 @@
 +#pragma once
 +#include "ggml.h"
 +#include "ggml-impl.h"
@@ -2151,11 +2469,13 @@ index 000000000..1e7dd4b8b
 +#define RQ3_MATMUL 0x52513302u
 +#define RQ3_HEAD   0x52513303u
 +#define RQ3_ROWS   0x52513304u
++#define RQ3_GREEDY 0x52513305u
++#define RQ3_W2A8   0x52513306u
 +// Opt-in (ROTQUANT_RQ3_FUSE=1 at graph build): RQ3_ROTATE followed by
 +// RQ3_MATMUL as one op. Bitwise equal to the two ops. Only CUDA and the CPU
 +// reference implement it; rq3_supported() deliberately rejects it so other
 +// backends never receive a tag they cannot execute.
-+#define RQ3_FUSED  0x52513305u
++#define RQ3_FUSED  0x52513307u
 +
 +static inline uintptr_t rq3_kind(const struct ggml_tensor * op) {
 +    if (op->op != GGML_OP_CUSTOM) { return 0; }
@@ -2166,6 +2486,17 @@ index 000000000..1e7dd4b8b
 +
 +static inline bool rq3_supported(const struct ggml_tensor * op) {
 +    const uintptr_t tag = rq3_kind(op);
++    if (tag == RQ3_GREEDY) {
++        return op->type == GGML_TYPE_I32 && ggml_nelements(op) == 1 && op->src[0] &&
++            op->src[0]->type == GGML_TYPE_F32 && ggml_is_contiguous(op->src[0]);
++    }
++    if (tag == RQ3_W2A8) {
++        return op->type == GGML_TYPE_F32 && ggml_is_contiguous(op) && op->src[0] &&
++            op->src[0]->type == GGML_TYPE_F32 && ggml_is_contiguous(op->src[0]) &&
++            op->src[1] && op->src[1]->type == GGML_TYPE_I8 && op->src[2] && op->src[2]->type == GGML_TYPE_I8 &&
++            op->src[3] && op->src[4] && (op->src[3]->type == GGML_TYPE_I8 || op->src[3]->type == GGML_TYPE_I32) &&
++            (op->src[4]->type == GGML_TYPE_I8 || op->src[4]->type == GGML_TYPE_I32);
++    }
 +    if (!tag || tag == RQ3_FUSED || op->type != GGML_TYPE_F32 || !ggml_is_contiguous(op)) { return false; }
 +    for (int i = 0; i < 3; ++i) {
 +        if (!op->src[i] || !ggml_is_contiguous(op->src[i])) { return false; }
@@ -3290,16 +3621,17 @@ index 000000000..e17da26ac
 +                 bool value);
 diff --git a/src/llama-rq3.cpp b/src/llama-rq3.cpp
 new file mode 100644
-index 000000000..62163c1e3
+index 000000000..495d1a257
 --- /dev/null
 +++ b/src/llama-rq3.cpp
-@@ -0,0 +1,193 @@
+@@ -0,0 +1,261 @@
 +#include "llama-rq3.h"
 +#include "rotquant-v3.h"
 +#include <cmath>
 +#include <cstdlib>
 +#include <cstring>
 +#include <vector>
++#include <algorithm>
 +
 +static uint32_t u32(const uint8_t * p) {
 +    return uint32_t(p[0]) | (uint32_t(p[1]) << 8) | (uint32_t(p[2]) << 16) | (uint32_t(p[3]) << 24);
@@ -3362,6 +3694,47 @@ index 000000000..62163c1e3
 +    for (int j = 0; j < 128; ++j) { x[j] *= 0.08838834764831845f; }
 +}
 +
++static void w2a8_compute(ggml_tensor * dst, int ith, int nth) {
++    const matrix_view m(dst->src[1]->data);
++    const auto * input = (const float *) dst->src[0]->data;
++    const auto * signs = (const int8_t *) dst->src[2]->data;
++    const auto * rows = dst->src[3]->type == GGML_TYPE_I32 ? (const int32_t *) dst->src[3]->data : nullptr;
++    const auto * cols = dst->src[4]->type == GGML_TYPE_I32 ? (const int32_t *) dst->src[4]->data : nullptr;
++    auto * output = (float *) dst->data;
++    for (int64_t i = ith; i < ggml_nelements(dst); i += nth) {
++        const int64_t token = i / m.rows, row = rows ? rows[i % m.rows] : i % m.rows;
++        float sum = 0;
++        bool valid = m.bits == 2 && m.sbits == 16 && m.group == 128 &&
++            u32(m.book) == 0xbf800000 && u32(m.book + 4) == 0 && u32(m.book + 8) == 0x3f800000 && u32(m.book + 12) == 0;
++        for (uint64_t start = 0; start < m.cols; start += 128) {
++            float values[128], maximum = 0;
++            for (int j = 0; j < 128; ++j) {
++                const int64_t col = start + j;
++                values[j] = half_round(input[token * m.cols + (cols ? cols[col] : col)]) * signs[col];
++            }
++            fwht(values);
++            for (int j = 0; j < 128; ++j) {
++                values[j] = half_round(values[j]);
++                if (!std::isfinite(values[j])) { valid = false; values[j] = 0; }
++                maximum = std::max(maximum, std::abs(values[j]));
++            }
++            const float scale = maximum == 0 ? 1.f : maximum / 127.f;
++            int dot = 0;
++            for (int j = 0; j < 128; ++j) {
++                const uint64_t col = start + j, index = row * m.cols + col;
++                const int code = (m.codes[index / 4] >> ((index % 4) * 2)) & 3;
++                const int q = int(std::nearbyint(values[j] / scale));
++                if (code == 3) { sum = NAN; }
++                dot += (code - 1) * std::max(-127, std::min(127, q));
++            }
++            const float weight_scale = half_at(m.scales + (row * m.groups + start / 128) * 2);
++            valid = valid && std::isfinite(weight_scale) && weight_scale > 0;
++            sum += float(dot) * (weight_scale * scale);
++        }
++        output[i] = valid ? half_round(sum) : NAN;
++    }
++}
++
 +// One 128-column block of RQ3_ROTATE for one token row.
 +static void rotate_block(const float * row, const int8_t * signs, const int32_t * perm, int64_t col, float * out) {
 +    float x[128];
@@ -3385,7 +3758,18 @@ index 000000000..62163c1e3
 +
 +static void compute(ggml_tensor * dst, int ith, int nth, void * userdata) {
 +    const uintptr_t tag = (uintptr_t) userdata;
++    if (tag == RQ3_W2A8) { w2a8_compute(dst, ith, nth); return; }
 +    const auto * input = (const float *) dst->src[0]->data;
++    if (tag == RQ3_GREEDY) {
++        if (ith) { return; }
++        int32_t best = 0;
++        for (int64_t i = 0; i < ggml_nelements(dst->src[0]); ++i) {
++            if (!std::isfinite(input[i])) { *((int32_t *) dst->data) = -1; return; }
++            if (input[i] > input[best]) { best = int32_t(i); }
++        }
++        *((int32_t *) dst->data) = best;
++        return;
++    }
 +    auto * output = (float *) dst->data;
 +    if (tag == RQ3_ROTATE) {
 +        const int64_t width = dst->ne[0], blocks = ggml_nelements(dst) / 128;
@@ -3460,6 +3844,14 @@ index 000000000..62163c1e3
 +    // graph nodes and kernel launches per projection with identical bytes.
 +    if (input->type != GGML_TYPE_F32) { input = ggml_cast(ctx, input, GGML_TYPE_F32); }
 +    if (!ggml_is_contiguous(input)) { input = ggml_cont(ctx, input); }
++    const char * kernel = std::getenv("ROTQUANT_RQ3_KERNEL");
++    if (!s.vocabulary && s.bits == 2 && kernel && !strcmp(kernel, "ternary-w2a8")) {
++        ggml_tensor * src[] = {input, weight, s.signs, s.rows ? s.rows : s.signs, s.columns ? s.columns : s.signs};
++        auto * result = ggml_custom_4d(ctx, GGML_TYPE_F32, s.outputs, input->ne[1], input->ne[2], input->ne[3],
++            src, 5, compute, GGML_N_TASKS_MAX, (void *) RQ3_W2A8);
++        ggml_set_name(result, "rq3.ternary-w2a8.fused");
++        return result;
++    }
 +    if (!s.vocabulary && fused_graph()) {
 +        ggml_tensor * src[] = {input, weight, s.signs, s.columns ? s.columns : s.signs, s.rows ? s.rows : s.signs};
 +        ggml_tensor * result = ggml_custom_4d(ctx, GGML_TYPE_F32, s.outputs, input->ne[1], input->ne[2], input->ne[3],
@@ -3487,12 +3879,18 @@ index 000000000..62163c1e3
 +    ggml_set_name(result, "rq3.rows");
 +    return result;
 +}
++
++ggml_tensor * llama_rq3_greedy(ggml_context * ctx, ggml_tensor * logits) {
++    ggml_tensor * src[] = {logits};
++    auto * result = ggml_custom_4d(ctx, GGML_TYPE_I32, 1, 1, 1, 1, src, 1, compute, 1, (void *) RQ3_GREEDY);
++    ggml_set_name(result, "rq3.greedy.finite");
++    return result;
++}
 diff --git a/src/llama-rq3.h b/src/llama-rq3.h
 new file mode 100644
-index 000000000..c3d8f8119
 --- /dev/null
 +++ b/src/llama-rq3.h
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,17 @@
 +#pragma once
 +#include "ggml.h"
 +
@@ -3503,10 +3901,13 @@ index 000000000..c3d8f8119
 +    int64_t inputs;
 +    int64_t outputs;
 +    bool vocabulary;
++    uint32_t bits = 0;
 +};
 +
 +ggml_tensor * llama_rq3_mul_mat(ggml_context * ctx, ggml_tensor * weight, ggml_tensor * input, const llama_rq3_state & state);
 +ggml_tensor * llama_rq3_get_rows(ggml_context * ctx, ggml_tensor * weight, ggml_tensor * indices, ggml_tensor * signs);
++
++ggml_tensor * llama_rq3_greedy(ggml_context * ctx, ggml_tensor * logits);
 diff --git a/src/models/models.h b/src/models/models.h
 index 9b87a40d5..fe703a26b 100644
 --- a/src/models/models.h
@@ -3549,7 +3950,6 @@ index 9b87a40d5..fe703a26b 100644
  
      struct graph_mtp : public llm_graph_context {
 diff --git a/src/models/qwen35.cpp b/src/models/qwen35.cpp
-index 309dd4324..bde2c3cc7 100644
 --- a/src/models/qwen35.cpp
 +++ b/src/models/qwen35.cpp
 @@ -1,5 +1,10 @@
@@ -3563,7 +3963,7 @@ index 309dd4324..bde2c3cc7 100644
  
  void llama_model_qwen35::load_arch_hparams(llama_model_loader & ml) {
      ml.get_key(LLM_KV_ATTENTION_LAYERNORM_RMS_EPS,       hparams.f_norm_rms_eps);
-@@ -26,6 +31,44 @@ void llama_model_qwen35::load_arch_hparams(llama_model_loader & ml) {
+@@ -26,6 +31,44 @@
          }
      }
  
@@ -3608,7 +4008,7 @@ index 309dd4324..bde2c3cc7 100644
      switch (hparams.n_layer()) {
          case 24: type = hparams.n_embd == 1024 ? LLM_TYPE_0_8B : LLM_TYPE_2B; break;
          case 32: type = hparams.n_embd == 2560 ? LLM_TYPE_4B : LLM_TYPE_9B; break;
-@@ -41,7 +84,100 @@ void llama_model_qwen35::load_arch_tensors(llama_model_loader & ml) {
+@@ -41,7 +84,100 @@
      const int trunk_flags = mtp_only ? TENSOR_NOT_REQUIRED : 0;
      int mtp_flags = !ml.load_mtp ? TENSOR_SKIP : 0;
  
@@ -3640,7 +4040,7 @@ index 309dd4324..bde2c3cc7 100644
 +        }
 +        auto u32 = [](const uint8_t * p) { return uint32_t(p[0]) | (uint32_t(p[1]) << 8) | (uint32_t(p[2]) << 16) | (uint32_t(p[3]) << 24); };
 +        const uint32_t bits = u32(data + 16), group = u32(data + 20), scale_bits = u32(data + 40);
-+        const bool backbone = (scale_bits == 8 && (((bits == 5 || bits == 6) && group == 128) ||
++        const bool backbone = (scale_bits == 8 && (((bits == 3 || bits == 5 || bits == 6) && group == 128) ||
 +            (bits == 4 && (group == 32 || group == 64 || group == 128)))) ||
 +            (bits == 2 && scale_bits == 16 && group == 128);
 +        if (bits == 2) {
@@ -3653,7 +4053,7 @@ index 309dd4324..bde2c3cc7 100644
 +            }
 +        }
 +        if (vocabulary ? ((bits != 6 && bits != 8) || scale_bits != 16 || group != 128) : !backbone) {
-+            throw std::runtime_error("RotQuant v2 requires ternary/g128 scale16, W4/g32-64-128 or W5-W6/g128 scale8 and W6/W8 vocabulary");
++            throw std::runtime_error("RotQuant v2 requires ternary/g128 scale16, W4/g32-64-128 or W3/W5/W6/g128 scale8 and W6/W8 vocabulary");
 +        }
 +        auto small = [&](const char * suffix, int64_t count, bool optional) -> ggml_tensor * {
 +            const auto key = tn(tensor, suffix, il);
@@ -3681,7 +4081,7 @@ index 309dd4324..bde2c3cc7 100644
 +            return create_tensor(key, {count}, flags);
 +        };
 +        llama_rq3_state state = {small("rqsign", inputs, false), small("rqrow", outputs, true),
-+                                small("rqcol", inputs, true), inputs, outputs, vocabulary};
++                                small("rqcol", inputs, true), inputs, outputs, vocabulary, bits};
 +        if (vocabulary && (state.rows || state.columns)) { throw std::runtime_error("vocabulary cannot carry GDN maps"); }
 +        ggml_tensor * weight = create_tensor(name, {int64_t(size)}, flags);
 +        rotquant_v3.emplace(weight, state);
@@ -3710,18 +4110,19 @@ index 309dd4324..bde2c3cc7 100644
  
      // output
      output_norm = create_tensor(tn(LLM_TENSOR_OUTPUT_NORM, "weight"), { n_embd }, 0);
-@@ -49,9 +185,29 @@ void llama_model_qwen35::load_arch_tensors(llama_model_loader & ml) {
+@@ -49,8 +185,28 @@
  
      // if output is NULL, init from the input tok embed
      if (output == NULL) {
 -        output = create_tensor(tn(LLM_TENSOR_TOKEN_EMBD, "weight"), { n_embd, n_vocab }, TENSOR_DUPLICATED);
+-    }
 +        if (rotquant_rotations.count(tok_embd) || rotquant_v3.count(tok_embd)) {
 +            output = tok_embd;
 +        } else {
 +            output = create_tensor(tn(LLM_TENSOR_TOKEN_EMBD, "weight"), { n_embd, n_vocab }, TENSOR_DUPLICATED);
 +        }
-     }
- 
++    }
++
 +    auto load_linear = [&](llm_tensor tensor, int il, int64_t in_features, int64_t out_features, int flags) {
 +        ggml_tensor * v3 = load_v3(tensor, il, in_features, out_features, flags, false);
 +        if (v3) { return v3; }
@@ -3737,11 +4138,10 @@ index 309dd4324..bde2c3cc7 100644
 +        }
 +        return create_tensor(tn(tensor, "weight", il), { in_features, out_features }, flags);
 +    };
-+
+ 
      auto load_block_trunk = [&](int il, int flags) {
          auto & layer = layers[il];
- 
-@@ -69,8 +225,10 @@ void llama_model_qwen35::load_arch_tensors(llama_model_loader & ml) {
+@@ -69,8 +225,10 @@
  
          if (!hparams.is_recr(il)) {
              // Attention layers
@@ -3754,7 +4154,7 @@ index 309dd4324..bde2c3cc7 100644
  
              // Q/K normalization for attention layers
              layer.attn_q_norm = create_tensor(tn(LLM_TENSOR_ATTN_Q_NORM, "weight", il), { n_embd_head_k }, flags);
-@@ -78,20 +236,20 @@ void llama_model_qwen35::load_arch_tensors(llama_model_loader & ml) {
+@@ -78,20 +236,20 @@
          } else {
              // Linear attention (gated delta net) specific tensors
              // Create tensors with calculated dimensions
@@ -3769,19 +4169,21 @@ index 309dd4324..bde2c3cc7 100644
              layer.ssm_alpha      = create_tensor(tn(LLM_TENSOR_SSM_ALPHA,      "weight", il), { n_embd, n_v_heads }, flags);
              layer.ssm_norm       = create_tensor(tn(LLM_TENSOR_SSM_NORM,       "weight", il), { head_v_dim }, flags);
 -            layer.ssm_out        = create_tensor(tn(LLM_TENSOR_SSM_OUT,        "weight", il), { value_dim, n_embd }, flags);
-+            layer.ssm_out        = load_linear(LLM_TENSOR_SSM_OUT, il, value_dim, n_embd, flags);
-         }
- 
+-        }
+-
 -        layer.ffn_gate = create_tensor(tn(LLM_TENSOR_FFN_GATE, "weight", il), {n_embd,   n_ff}, flags);
 -        layer.ffn_down = create_tensor(tn(LLM_TENSOR_FFN_DOWN, "weight", il), {  n_ff, n_embd}, flags);
 -        layer.ffn_up   = create_tensor(tn(LLM_TENSOR_FFN_UP,   "weight", il), {n_embd,   n_ff}, flags);
++            layer.ssm_out        = load_linear(LLM_TENSOR_SSM_OUT, il, value_dim, n_embd, flags);
++        }
++
 +        layer.ffn_gate = load_linear(LLM_TENSOR_FFN_GATE, il, n_embd, n_ff, flags);
 +        layer.ffn_down = load_linear(LLM_TENSOR_FFN_DOWN, il, n_ff, n_embd, flags);
 +        layer.ffn_up   = load_linear(LLM_TENSOR_FFN_UP,   il, n_embd, n_ff, flags);
      };
  
      auto load_block_mtp = [&](int il) {
-@@ -134,7 +292,7 @@ std::unique_ptr<llm_graph_context> llama_model_qwen35::build_arch_graph(const ll
+@@ -134,7 +292,7 @@
      return std::make_unique<graph>(*this, params);
  }
  
@@ -3790,7 +4192,7 @@ index 309dd4324..bde2c3cc7 100644
      llm_build_delta_net_base(params), model(model) {
      const int64_t n_embd_head = hparams.n_embd_head_v();
  
-@@ -146,7 +304,12 @@ llama_model_qwen35::graph::graph(const llama_model & model, const llm_graph_para
+@@ -146,14 +304,19 @@
      ggml_tensor * cur;
      ggml_tensor * inpL;
  
@@ -3804,7 +4206,26 @@ index 309dd4324..bde2c3cc7 100644
  
      cb(inpL, "model.input_embed", -1);
  
-@@ -220,7 +383,7 @@ llama_model_qwen35::graph::graph(const llama_model & model, const llm_graph_para
+     auto * inp = build_inp_mem_hybrid();
+ 
+     ggml_tensor * inp_pos     = build_inp_pos();
+-    ggml_tensor * inp_out_ids = build_inp_out_ids();
++    ggml_tensor * inp_out_ids = n_outputs ? build_inp_out_ids() : nullptr;
+ 
+     // MTP/NextN layers are loaded as extra decoder blocks but not executed in the main pass.
+     for (int il = 0; il < n_layer; ++il) {
+@@ -206,6 +369,10 @@
+         inpL = cur;
+     }
+     cur = inpL;
++    if (n_outputs == 0) {
++        ggml_build_forward_expand(gf, cur);
++        return;
++    }
+ 
+     cur = build_norm(cur, model.output_norm, nullptr, LLM_NORM_RMS, -1);
+ 
+@@ -220,12 +387,29 @@
      res->t_embd = cur;
  
      // LM head
@@ -3813,10 +4234,10 @@ index 309dd4324..bde2c3cc7 100644
  
      cb(cur, "result_output", -1);
      res->t_logits = cur;
-@@ -228,17 +391,34 @@ llama_model_qwen35::graph::graph(const llama_model & model, const llm_graph_para
-     ggml_build_forward_expand(gf, cur);
- }
  
+     ggml_build_forward_expand(gf, cur);
++}
++
 +ggml_tensor * llama_model_qwen35::graph::build_mm(
 +        ggml_tensor * weight,
 +        ggml_tensor * input,
@@ -3832,11 +4253,10 @@ index 309dd4324..bde2c3cc7 100644
 +        return llama_rotquant_mul_mat(ctx0, weight, input, it->second);
 +    }
 +    return build_lora_mm(weight, input, scale);
-+}
-+
+ }
+ 
  std::pair<ggml_tensor *, ggml_tensor *> llama_model_qwen35::graph::build_qkvz(
-                 ggml_tensor * input,
-                         int   il) {
+@@ -234,11 +418,11 @@
      const int64_t n_seqs       = ubatch.n_seqs;
      const int64_t n_seq_tokens = ubatch.n_seq_tokens;
  
@@ -3850,7 +4270,7 @@ index 309dd4324..bde2c3cc7 100644
      cb(z, "z", il);
  
      return { qkv_mixed, z };
-@@ -267,7 +447,7 @@ ggml_tensor * llama_model_qwen35::graph::build_layer_attn(
+@@ -267,7 +451,7 @@
      // Order: joint QG projection, QG split, Q norm, KV projection, K norm, RoPE, attention
  
      // Qwen3Next uses a single Q projection that outputs query + gate
@@ -3859,7 +4279,7 @@ index 309dd4324..bde2c3cc7 100644
      cb(Qcur_full, "Qcur_full", il);
  
      ggml_tensor * Qcur = ggml_view_3d(ctx0, Qcur_full, n_embd_head, n_head, n_tokens,
-@@ -279,10 +459,10 @@ ggml_tensor * llama_model_qwen35::graph::build_layer_attn(
+@@ -279,10 +463,10 @@
      Qcur = build_norm(Qcur, model.layers[il].attn_q_norm, nullptr, LLM_NORM_RMS, il);
      cb(Qcur, "Qcur_normed", il);
  
@@ -3872,7 +4292,7 @@ index 309dd4324..bde2c3cc7 100644
      cb(Vcur, "Vcur", il);
  
      // Apply K normalization
-@@ -330,7 +510,7 @@ ggml_tensor * llama_model_qwen35::graph::build_layer_attn(
+@@ -330,7 +514,7 @@
      cur = ggml_mul(ctx0, cur, gate_sigmoid);
      cb(cur, "attn_gated", il);
  
@@ -3881,7 +4301,7 @@ index 309dd4324..bde2c3cc7 100644
      cb(cur, "attn_output", il);
  
      return cur;
-@@ -461,7 +641,7 @@ ggml_tensor * llama_model_qwen35::graph::build_layer_attn_linear(
+@@ -461,7 +645,7 @@
      cb(final_output, "final_output", il);
  
      // Output projection
@@ -3890,7 +4310,7 @@ index 309dd4324..bde2c3cc7 100644
      cb(cur, "linear_attn_out", il);
  
      // Reshape back to original dimensions
-@@ -474,12 +654,13 @@ ggml_tensor * llama_model_qwen35::graph::build_layer_ffn(ggml_tensor * cur, cons
+@@ -474,12 +658,13 @@
      // Qwen3.5 does not use MoE FFN
      GGML_ASSERT(model.layers[il].ffn_gate_inp == nullptr);
  

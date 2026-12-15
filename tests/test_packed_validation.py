@@ -63,6 +63,22 @@ def test_dense_equivalent_projection_matches_stored_reconstruction(bits, dtype):
     assert not any(tuple(t.shape) == (33, 64) for t in owner.buffers())
 
 
+def test_probes_read_sequences_from_structured_generation_after_reload(tmp_path):
+    model = tiny_llama()
+    patch_model(model, PatchConfig(quant=QuantConfig(bits=5, group_size=32), block=32))
+    model.generation_config.return_dict_in_generate = True
+    checkpoint = tmp_path / "packed"
+    save_packed_checkpoint(model, checkpoint, model_loader="causal_lm")
+    restored = load_packed_model(checkpoint)
+    assert restored.generation_config.return_dict_in_generate is True
+
+    prompts = [{"input_ids": torch.tensor([[1, 2, 3, 4]])}]
+    structured = capture_probes(restored, prompts, "cpu", new_tokens=2)
+    restored.generation_config.return_dict_in_generate = False
+    plain = capture_probes(restored, prompts, "cpu", new_tokens=2)
+    assert torch.equal(structured["p0.generated"], plain["p0.generated"])
+
+
 def test_probe_checks_reject_bad_inputs_nonfinite_and_changed_generation(tmp_path):
     model = tiny_llama()
     prompts = [{"input_ids": torch.tensor([[1, 2, 3, 4]])}]

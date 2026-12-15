@@ -1,0 +1,128 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -74,7 +74,7 @@
+     target_sources(llama PRIVATE models/qwen4_metal.mm)
+     set_source_files_properties(models/qwen4_metal.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc;-std=c++17")
+     set_source_files_properties(models/qwen4exp.cpp PROPERTIES COMPILE_DEFINITIONS RQ4_METAL_EXPERTS=1)
+-    target_link_libraries(llama PRIVATE "-framework Foundation" "-framework Metal")
++    target_link_libraries(llama PRIVATE ggml-metal "-framework Foundation" "-framework Metal")
+ endif()
+ 
+ if(NOT ROTQUANT_ROOT)
+--- a/ggml/include/ggml-metal.h
++++ b/ggml/include/ggml-metal.h
+@@ -42,6 +42,16 @@
+ // TODO: remove in the future
+ GGML_BACKEND_API ggml_backend_t ggml_backend_metal_init(void);
+ 
++// A registered local graph implementation. Function pointers are never
++// taken from serialized graph data. The registration has static lifetime.
++#define GGML_METAL_RQ4_API 1
++struct ggml_metal_rq4_dispatch {
++    ggml_custom_op_t identify;
++    void (*encode)(void * userdata, const struct ggml_tensor * op, void * encoder,
++                   void * const * buffers, const size_t * offsets);
++};
++GGML_BACKEND_API bool ggml_metal_rq4_register(const struct ggml_metal_rq4_dispatch * impl);
++
+ GGML_BACKEND_API bool ggml_backend_is_metal(ggml_backend_t backend);
+ 
+ GGML_BACKEND_API void ggml_backend_metal_set_abort_callback(ggml_backend_t backend, ggml_abort_callback abort_callback, void * user_data);
+--- a/ggml/src/ggml-metal/ggml-metal-device.h
++++ b/ggml/src/ggml-metal/ggml-metal-device.h
+@@ -71,6 +71,10 @@
+ //
+ 
+ typedef struct ggml_metal_encoder * ggml_metal_encoder_t;
++
++bool ggml_metal_rq4_supported(const struct ggml_tensor * op);
++void ggml_metal_rq4_encode(ggml_metal_encoder_t encoder, const struct ggml_tensor * op,
++                           const struct ggml_metal_buffer_id * buffers);
+ 
+ ggml_metal_encoder_t ggml_metal_encoder_init(ggml_metal_cmd_buf_t cmd_buf_raw, bool concurrent);
+ void ggml_metal_encoder_free(ggml_metal_encoder_t encoder);
+--- a/ggml/src/ggml-metal/ggml-metal-device.m
++++ b/ggml/src/ggml-metal/ggml-metal-device.m
+@@ -1,4 +1,5 @@
+ #import "ggml-metal-device.h"
++#import "ggml-metal.h"
+ 
+ #import "ggml-impl.h"
+ #import "ggml-backend-impl.h"
+@@ -766,7 +767,50 @@
+ struct ggml_metal_encoder {
+     id<MTLComputeCommandEncoder> obj;
+ };
++
++static _Atomic(const struct ggml_metal_rq4_dispatch *) rq4_dispatch = NULL;
++
++bool ggml_metal_rq4_register(const struct ggml_metal_rq4_dispatch * impl) {
++    if (!impl || !impl->identify || !impl->encode) { return false; }
++    const struct ggml_metal_rq4_dispatch * expected = NULL;
++    return atomic_compare_exchange_strong(&rq4_dispatch, &expected, impl) || expected == impl;
++}
++
++bool ggml_metal_rq4_supported(const struct ggml_tensor * op) {
++    const struct ggml_metal_rq4_dispatch * impl = atomic_load(&rq4_dispatch);
++    if (!impl || op->op != GGML_OP_CUSTOM) { return false; }
++    struct ggml_custom_op_params params;
++    memcpy(&params, op->op_params, sizeof(params));
++    if (params.fun != impl->identify || !params.userdata) { return false; }
+ 
++    const struct ggml_tensor * x = op->src[0];
++    const struct ggml_tensor * ids = op->src[1];
++    const struct ggml_tensor * scores = op->src[2];
++    return x && ids && scores && !op->src[3] &&
++        x->type == GGML_TYPE_F32 && x->ne[0] == 2048 && x->ne[1] > 0 && x->ne[1] <= 65536 &&
++        ids->type == GGML_TYPE_I32 && ids->ne[0] == 8 && ids->ne[1] == x->ne[1] &&
++        scores->type == GGML_TYPE_F32 && scores->ne[0] == 8 && scores->ne[1] == x->ne[1] &&
++        ggml_is_matrix(x) && ggml_is_matrix(ids) && ggml_is_matrix(scores) &&
++        x->nb[0] == 4 && ids->nb[0] == 4 && scores->nb[0] == 4 &&
++        op->type == GGML_TYPE_F32 && op->ne[0] == 2048 && ggml_is_matrix(op) &&
++        op->ne[1] == x->ne[1] + 22 * MIN(x->ne[1], 128) && ggml_is_contiguous(op);
++}
++
++void ggml_metal_rq4_encode(ggml_metal_encoder_t encoder, const struct ggml_tensor * op,
++                           const struct ggml_metal_buffer_id * buffers) {
++    GGML_ASSERT(ggml_metal_rq4_supported(op));
++    const struct ggml_metal_rq4_dispatch * impl = atomic_load(&rq4_dispatch);
++    struct ggml_custom_op_params params;
++    memcpy(&params, op->op_params, sizeof(params));
++    void * resources[4];
++    size_t offsets[4];
++    for (int i = 0; i < 4; ++i) {
++        resources[i] = buffers[i].metal;
++        offsets[i] = buffers[i].offs;
++    }
++    impl->encode(params.userdata, op, encoder->obj, resources, offsets);
++}
++
+ ggml_metal_encoder_t ggml_metal_encoder_init(ggml_metal_cmd_buf_t cmd_buf_raw, bool concurrent) {
+     ggml_metal_encoder_t res = calloc(1, sizeof(struct ggml_metal_encoder));
+ 
+@@ -1821,6 +1865,7 @@
+             return has_simdgroup_reduction;
+         case GGML_OP_CUSTOM:
+             {
++                if (ggml_metal_rq4_supported(op)) { return has_simdgroup_reduction; }
+                 if (rq3_kind(op)) { return rq3_kind(op) < RQ3_GREEDY && has_simdgroup_reduction && rq3_supported(op); }
+                 const struct ggml_custom_op_params * params =
+                     (const struct ggml_custom_op_params *) op->op_params;
+--- a/ggml/src/ggml-metal/ggml-metal-ops.cpp
++++ b/ggml/src/ggml-metal/ggml-metal-ops.cpp
+@@ -2289,6 +2289,15 @@
+         reinterpret_cast<const ggml_custom_op_params *>(op->op_params);
+     const uintptr_t magic = reinterpret_cast<uintptr_t>(params->userdata);
+ 
++    if (ggml_metal_rq4_supported(op)) {
++        const ggml_metal_buffer_id buffers[] = {
++            ggml_metal_get_buffer_id(op->src[0]), ggml_metal_get_buffer_id(op->src[1]),
++            ggml_metal_get_buffer_id(op->src[2]), ggml_metal_get_buffer_id(op),
++        };
++        ggml_metal_rq4_encode(enc, op, buffers);
++        return 1;
++    }
++
+     if (rq3_kind(op)) {
+         GGML_ASSERT(rq3_supported(op));
+         const int64_t inputs = magic == RQ3_ROWS ? op->ne[0] : op->src[0]->ne[0];

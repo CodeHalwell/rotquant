@@ -1,0 +1,44 @@
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -151,7 +151,15 @@
+     hc_head_up   = create_tensor(tn(LLM_TENSOR_HC_HEAD_UP,   "weight"), { hc_lr, hc_dim }, 0);
+ 
+     output = create_tensor(tn(LLM_TENSOR_OUTPUT, "weight"), { n_embd, n_vocab }, TENSOR_NOT_REQUIRED);
+-    output_b = create_tensor(tn(LLM_TENSOR_OUTPUT, "bias"), { n_vocab }, TENSOR_NOT_REQUIRED);
++    std::string head;
++    if (ml.get_key("rotquant.qwen4.output", head, false)) {
++        rq4::require(head == "confidence-v1" && rq_format == "ngram-v1",
++                     "Unsupported RotQuant calibration");
++        output_b = create_tensor(tn(LLM_TENSOR_OUTPUT, "bias"), { n_vocab, 8 }, 0);
++        rq4::require(output_b->type == GGML_TYPE_F32, "Expected F32 output calibration");
++    } else {
++        output_b = create_tensor(tn(LLM_TENSOR_OUTPUT, "bias"), { n_vocab }, TENSOR_NOT_REQUIRED);
++    }
+     if (output == NULL) {
+         output = create_tensor(tn(LLM_TENSOR_TOKEN_EMBD, "weight"), { n_embd, n_vocab }, TENSOR_DUPLICATED);
+     }
+@@ -562,7 +570,23 @@
+     res->t_embd = cur;
+ 
+     cur = build_lora_mm(model.output, cur, model.output_s);
+-    if (model.output_b) {
++    if (model.output_b && model.output_b->ne[1] == 8) {
++        // Each column uses only the frozen parent distribution for the same position.
++        auto row = [&](int i) {
++            ggml_tensor * b = model.output_b;
++            return ggml_view_1d(ctx0, b, b->ne[0], i*b->nb[1]);
++        };
++        auto * p = ggml_soft_max(ctx0, ggml_add(ctx0, cur, row(0)));
++        auto * logp = ggml_log(ctx0, ggml_clamp(ctx0, p, std::exp(-10.0f), 1.0f));
++        auto * concentration = ggml_sum_rows(ctx0, ggml_sqr(ctx0, p));
++        auto * newline = ggml_sum_rows(ctx0, ggml_mul(ctx0, p, row(6)));
++        cur = ggml_add(ctx0, ggml_mul(ctx0, cur, row(1)), row(2));
++        cur = ggml_add(ctx0, cur, ggml_mul(ctx0, logp, row(3)));
++        cur = ggml_add(ctx0, cur, ggml_mul(ctx0, p, row(4)));
++        cur = ggml_add(ctx0, cur, ggml_mul(ctx0, ggml_repeat(ctx0, row(5), cur), concentration));
++        cur = ggml_add(ctx0, cur, ggml_mul(ctx0, ggml_repeat(ctx0, row(7), cur), newline));
++        cb(cur, "rq4_output_confidence_v1", -1);
++    } else if (model.output_b) {
+         cur = ggml_add(ctx0, cur, model.output_b);
+         cb(cur, "rq4_output_bias", -1);
+     }

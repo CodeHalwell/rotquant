@@ -1,0 +1,57 @@
+{
+  "input_sha256": {
+    "qwen4_35b_a3b_layer0_2026_12_13.json": "8b46551ce63ef65fc050fa524e6e858386c8197cc8540a7f4930f26a49b1386c",
+    "qwen4_metal_recovery_2026_12_14.json": "9d6104d4c610e28dde6afc92fd8e6e0c0cce4b494acceac9960e0c8486466490",
+    "qwen4_metal_40_2026_12_14.json": "a7f355b7a3ddce51d6a49fc90647ac1386e0c8f5e257b0d156df7edd9f550ddd"
+  },
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "manifest_sha256": "19818dc99372200949b0aa936dbaa129e73aa0d4c5c71a8d4083fbf2d14f8ccb",
+  "full_source_safetensors_bytes_including_vision_and_mtp": 113646722552,
+  "backbone": {
+    "weights": 35037607040,
+    "source_payload_bytes": 70075214360,
+    "deployed_bytes": 9265292384,
+    "bytes_saved": 60809921976,
+    "compression_ratio": 7.563195,
+    "reduction_percent": 86.778075,
+    "effective_bits_per_weight": 2.115508
+  },
+  "ngram": {
+    "weights": 20480458752,
+    "source_payload_bytes": 40960917504,
+    "deployed_bytes": 5732717614,
+    "bytes_saved": 35228199890,
+    "compression_ratio": 7.145113,
+    "reduction_percent": 86.004421,
+    "effective_bits_per_weight": 2.239293
+  },
+  "package_manifest_bytes": 290,
+  "complete_text": {
+    "weights": 55518065792,
+    "source_payload_bytes": 111036131864,
+    "deployed_bytes": 14998010288,
+    "bytes_saved": 96038121576,
+    "compression_ratio": 7.403391,
+    "reduction_percent": 86.492676,
+    "effective_bits_per_weight": 2.161172
+  },
+  "budget_remaining_bytes": 1989712,
+  "stock_gguf_bytes": 21272334624,
+  "reduction_vs_stock_percent": 29.495231,
+  "reduction_vs_stock_excluding_mtp_payload_percent": 27.844027,
+  "confirmation": {
+    "documents": 256,
+    "targets": 32512,
+    "original_ppl": 16.31670955,
+    "hybrid_ppl": 16.25701348,
+    "difference": -0.05969607,
+    "change_percent": -0.36585852,
+    "paired_95_percent_interval_pct": [
+      -1.4958184,
+      0.7978934
+    ],
+    "documents_lower_ppl": 134,
+    "documents_at_least_2_percent_higher": 95,
+    "documents_at_least_10_percent_higher": 24
+  }
+}

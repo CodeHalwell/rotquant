@@ -98,6 +98,7 @@ def _record_token_ids(record: dict[str, Any], tokenizer: Any | None) -> tuple[in
         kwargs: dict[str, Any] = {
             "tokenize": True,
             "add_generation_prompt": True,
+            "return_dict": False,
         }
         if "tools" in record:
             kwargs["tools"] = record["tools"]

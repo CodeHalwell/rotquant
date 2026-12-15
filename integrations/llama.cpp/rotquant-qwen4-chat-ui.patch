@@ -1,0 +1,82 @@
+diff --git a/tools/ui/src/lib/stores/tools.svelte.ts b/tools/ui/src/lib/stores/tools.svelte.ts
+--- a/tools/ui/src/lib/stores/tools.svelte.ts
++++ b/tools/ui/src/lib/stores/tools.svelte.ts
+@@ -366,7 +366,12 @@
+ 		try {
+ 			const stored = localStorage.getItem(DISABLED_TOOL_KEYS_LOCALSTORAGE_KEY);
+ 
+-			if (stored) {
++			// RotQuant chat defaults apply only to new conversations. Even [] is an
++			// explicit choice. Keep the defaults in memory until the user edits them.
++			if (stored === null) {
++				this._disabledTools.add(this.toolKey(ToolSource.BROWSER, BuiltInTool.BROWSER_GET_DATETIME));
++				this._disabledTools.add(this.toolKey(ToolSource.BROWSER, BuiltInTool.SERVER_GET_INFO));
++			} else if (stored) {
+ 				const parsed = JSON.parse(stored);
+ 
+ 				if (Array.isArray(parsed)) {
+diff --git a/tools/ui/tests/unit/rotquant-chat-defaults.test.ts b/tools/ui/tests/unit/rotquant-chat-defaults.test.ts
+new file mode 100644
+--- /dev/null
++++ b/tools/ui/tests/unit/rotquant-chat-defaults.test.ts
+@@ -0,0 +1,60 @@
++import { afterEach, beforeEach, expect, it, vi } from 'vitest';
++
++vi.mock('$app/environment', () => ({ browser: true, dev: false }));
++vi.mock('$lib/services/tools.service', () => ({ ToolsService: { list: async () => [] } }));
++vi.mock('$lib/stores/mcp/index.svelte', () => ({
++	mcpStore: { getConnections: () => new Map(), getServers: () => [] }
++}));
++vi.mock('$lib/stores/models/index.svelte', () => ({ modelsStore: {} }));
++vi.mock('$lib/stores/settings/index.svelte', () => ({ settingsStore: { config: {} } }));
++vi.mock('$lib/utils', () => ({ buildSandboxToolDefinition: vi.fn() }));
++
++import { DISABLED_TOOL_KEYS_LOCALSTORAGE_KEY } from '$lib/constants';
++import { toolsStore } from '$lib/stores/tools.svelte';
++
++const storage = new Map<string, string>();
++
++beforeEach(() => {
++	storage.clear();
++	toolsStore.disabledTools.clear();
++	vi.stubGlobal('localStorage', {
++		getItem: (key: string) => storage.get(key) ?? null,
++		setItem: (key: string, value: string) => storage.set(key, value)
++	});
++});
++
++afterEach(() => {
++	vi.unstubAllGlobals();
++});
++
++function names(disabled?: Set<string>) {
++	return toolsStore.getEnabledToolsForLLM(disabled).map((tool) => tool.function.name);
++}
++
++it('omits the two browser schemas by default and leaves existing chats alone', () => {
++	toolsStore.initialize();
++	expect(names()).toEqual([]);
++	expect(names(new Set())).toEqual(['get_datetime', 'get_info']);
++	expect(storage.size).toBe(0);
++});
++
++it('applies defaults on a returning profile with no tool choices', () => {
++	storage.set('LlamaUi.config', '{"showMessageStats":true}');
++	toolsStore.initialize();
++	expect(names()).toEqual([]);
++});
++
++it('preserves a saved request to enable both browser tools', () => {
++	storage.set(DISABLED_TOOL_KEYS_LOCALSTORAGE_KEY, '[]');
++	toolsStore.initialize();
++	expect(names()).toEqual(['get_datetime', 'get_info']);
++});
++
++it('allows re-enabling individual tools and reloading the preference', () => {
++	toolsStore.initialize();
++	toolsStore.setToolEnabled('browser:get_info', true);
++	expect(names()).toEqual(['get_info']);
++	toolsStore.disabledTools.clear();
++	toolsStore.initialize();
++	expect(names()).toEqual(['get_info']);
++});

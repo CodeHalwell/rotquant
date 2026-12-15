@@ -1,5 +1,86 @@
 # Native RotQuant GGUF for llama.cpp
 
+## Qwen4-35B-A3B hybrid chat on Apple Silicon
+
+For browser chat, run `./run.sh --model 12gb` or `./run.sh --model 15gb`
+from the repository root. The [Mac quick start](../../docs/qwen4_quickstart.md)
+covers dependencies, the shared cache, API clients and troubleshooting.
+
+The [12 GB](https://huggingface.co/HallD/Qwen4-35B-A3B-RotQuant-12GB) and
+[15 GB](https://huggingface.co/HallD/Qwen4-35B-A3B-RotQuant-15GB) text packages
+each require a GGUF backbone and 128 compressed n-gram shards. Keep the complete
+`model/` directory together. Stock llama.cpp cannot run the backbone by itself.
+The [builder](../../scripts/build_qwen4_server.py) extracts a fresh
+archive of the pinned llama.cpp revision, verifies the v2 base, then applies
+the Qwen4 graph, hybrid Metal, output calibration, chat and reasoning patches.
+It copies the matching [native sources](../../native) into the build tree.
+Local edits to a llama.cpp checkout do not enter that archive.
+
+### Manual build and model pins
+
+For a separate build outside the launcher's cache, run the following blocks
+in order in the same terminal from the RotQuant root. Use an Apple Silicon
+Mac with Xcode command-line tools, Git, CMake and uv. Set `SIZE=15gb` on
+the first line to select the larger checkpoint. Each Hub revision pins the
+weight upload and each SHA-256 pins its `model/manifest.json`. Both downloads
+work without signing in.
+
+```bash
+SIZE=12gb
+set -eu
+case "$SIZE" in
+  12gb)
+    MODEL_REPO=HallD/Qwen4-35B-A3B-RotQuant-12GB
+    MODEL_REVISION=f40d96e9c2a8daca9429a608e3a87654c276296f
+    MANIFEST_SHA256=3118aaf96126ef05f11529389816c7961ca64ab23d9f2355928d82b0e4871c22
+    ;;
+  15gb)
+    MODEL_REPO=HallD/Qwen4-35B-A3B-RotQuant-15GB
+    MODEL_REVISION=265ae7b74e5f3314575d4e16c55b2c84f35355f6
+    MANIFEST_SHA256=19818dc99372200949b0aa936dbaa129e73aa0d4c5c71a8d4083fbf2d14f8ccb
+    ;;
+  *) echo "Choose 12gb or 15gb" >&2; exit 2 ;;
+esac
+uv sync --locked --python 3.12 --extra eval
+RUN=$(mktemp -d "$HOME/rotquant-qwen4.XXXXXXXX")
+.venv/bin/hf download "$MODEL_REPO" --revision "$MODEL_REVISION" \
+  --include 'model/*' --local-dir "$RUN/checkpoint"
+MODEL_DIR="$RUN/checkpoint/model"
+.venv/bin/python -m scripts.qwen4_hybrid verify \
+  --model "$MODEL_DIR" --digest "$MANIFEST_SHA256"
+```
+
+Build the matching server. To reuse a llama.cpp checkout containing the pinned
+revision, set `CHECKOUT` to its path and omit the two Git commands.
+
+```bash
+CHECKOUT="$RUN/upstream"
+REV=17252c769a63c1cb650ce98ae309cf4de0da7778
+git init -q "$CHECKOUT"
+git -C "$CHECKOUT" fetch --depth 1 https://github.com/ggml-org/llama.cpp.git "$REV"
+.venv/bin/python -m scripts.build_qwen4_server \
+  --checkout "$CHECKOUT" --metal-chat-low --output "$RUN/runtime"
+SERVER="$RUN/runtime/build/bin/llama-server"
+```
+
+Start the API. The wrapper checks the complete file inventory, GGUF, table
+binding and runtime support before listening on loopback.
+
+```bash
+.venv/bin/python -m scripts.qwen4_hybrid serve \
+  --model "$MODEL_DIR" --digest "$MANIFEST_SHA256" --server "$SERVER" \
+  --alias "rotquant-qwen4-$SIZE" --port 8125 --decode-threads 2 \
+  --reasoning-budget 512 --ctx-size 8192
+```
+
+Use the [OpenAI-compatible API](../../docs/qwen4_quickstart.md#use-the-local-api)
+at `http://127.0.0.1:8125/v1`. For browser chat, first run the initial code block
+of the [Low reasoning UI build](../../docs/qwen4_chat_low.md#rebuild-from-pinned-source)
+with Node.js and npm. Substitute `"$CHECKOUT"` for `third_party/llama.cpp` in the archive command.
+Append `--chat-ui "$STAGE/tools/ui/dist"` to the server command and open
+`http://127.0.0.1:8125/`. Only serve the compiled UI directory. The command
+above matches the launcher's 8,192-token window and Low reasoning budget.
+
 ## Retained W5/scale8 models: use the new v2 integration
 
 The retained W5 backbone + shared W6/W8 vocabulary uses

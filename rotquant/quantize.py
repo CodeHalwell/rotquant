@@ -264,6 +264,22 @@ class QuantConfig:
                 defaults[1] if self.mse_search_hi is None else self.mse_search_hi)
 
 
+def _decode_scalar(codebook: ScalarCodebook, indices: torch.Tensor) -> torch.Tensor:
+    centroids = codebook.centroids.to(indices.device)
+    if indices.device.type == "cpu":
+        return centroids.index_select(0, indices.flatten()).view_as(indices)
+    return centroids[indices]
+
+
+def _apply_scales(values: torch.Tensor, scales: torch.Tensor, group_size: int) -> torch.Tensor:
+    # Broadcast one scale per full group without materialising another
+    # weight-sized matrix of repeated scales. Preserve partial final groups.
+    if scales.shape[1] * group_size == values.shape[1]:
+        grouped = values.view(*scales.shape, group_size)
+        return (grouped * scales.unsqueeze(-1)).view_as(values)
+    return values * _expand_scales(scales, group_size, values.shape[1])
+
+
 @dataclass
 class QuantizedWeight:
     packed: PackedTensor
@@ -319,21 +335,18 @@ class QuantizedWeight:
             )
         else:
             idx = idx.reshape(self.out_features, self.in_features)
-            centroids = self.codebook.centroids.to(idx.device)
-            q = centroids[idx]
+            q = _decode_scalar(self.codebook, idx)
         scales = self.main_scales()
         if scales is not None:
             sgs = self.scale_group_size if self.scale_group_size is not None else self.group_size
-            w = q * _expand_scales(scales, sgs, self.in_features)
+            w = _apply_scales(q, scales, sgs)
         else:
             w = q
         if self.residual_packed is not None:
             ridx = unpack_indices(self.residual_packed).reshape(
                 self.out_features, self.in_features)
-            rc = self.residual_codebook.centroids.to(ridx.device)[ridx]
-            rs = _expand_scales(
-                self.residual_scale_values(), self.group_size, self.in_features)
-            w = w + rc * rs
+            rc = _decode_scalar(self.residual_codebook, ridx)
+            w = w + _apply_scales(rc, self.residual_scale_values(), self.group_size)
         return w
 
     def bit_budget(self) -> BitBudget:
@@ -977,6 +990,11 @@ class Quantizer:
     # ------------------------------------------------------------------ #
     # GPTQ error feedback
     # ------------------------------------------------------------------ #
+    def _gptq_penalty(self, scales: torch.Tensor, inverse_factor: torch.Tensor
+                      ) -> torch.Tensor | None:
+        """Optional per-centroid cost, in the same units as squared GPTQ error."""
+        return None
+
     def _gptq(self, w: torch.Tensor, scales: torch.Tensor,
               H: torch.Tensor | None,
               ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
@@ -1065,13 +1083,16 @@ class Quantizer:
             grid_codes = codes.to(device=W.device, dtype=torch.float32)
             working_scales = grid_offsets + grid_codes * grid_steps
 
+        penalty = self._gptq_penalty(working_scales, Hinv)
+        # Copy once, avoiding a device synchronisation for every GPTQ column.
+        group_order = original_groups.tolist()
         for i1 in range(0, inf, bs):
             i2 = min(i1 + bs, inf)
             Err = torch.zeros(out, i2 - i1, device=W.device, dtype=W.dtype)
             for i in range(i1, i2):
                 d = Hinv[i, i]
                 col = W[:, i]
-                group = int(original_groups[i].item())
+                group = group_order[i]
                 if self.cfg.gptq_recompute_scales and not scale_ready[group]:
                     group_positions = torch.nonzero(
                         original_groups == group, as_tuple=False
@@ -1106,7 +1127,13 @@ class Quantizer:
                         )[:, 0]
                     scale_ready[group] = True
                 sc = working_scales[:, group].clamp_min(1e-12)
-                idx = torch.bucketize(col / sc, bounds)
+                if penalty is None:
+                    idx = torch.bucketize(col / sc, bounds)
+                else:
+                    # Minimise ((w - scale*c) / d)^2 + cost(c). Multiplying
+                    # through by d^2 keeps the search in weight units.
+                    loss = (col[:, None] - sc[:, None] * centroids).square()
+                    idx = (loss + d.square() * penalty).argmin(dim=1)
                 q = centroids[idx] * sc
                 Q[:, i] = q
                 Idx[:, i] = idx

@@ -1,0 +1,790 @@
+{
+  "model": "Qwen/Qwen3.8-27B",
+  "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+  "layer": 0,
+  "block_type": "linear_attention",
+  "scope": "One decoder block on plain text. No language-model evaluation.",
+  "torch": "2.15.0",
+  "transformers": "5.27.1",
+  "cpu_threads": 4,
+  "source": "BF16 block and embedding rows 11 through 14367, FP32 compute for all arms.",
+  "source_block_bytes": 766546368,
+  "retained_bf16_bytes": 1085888,
+  "ranges": "File, inclusive start, exclusive end and SHA-256 for each input.",
+  "files": {
+    "tokenizer.json": [
+      "tokenizer.json",
+      0,
+      12809320,
+      "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    ],
+    "embedding-header.bin": [
+      "model-00003-of-00018.safetensors",
+      0,
+      65536,
+      "e9b7d6c7a5b37e6a00f99aa5e7b18b402cd1e2c708425d0307c692f9c5f77797"
+    ],
+    "block0-embeddings.bin": [
+      "model-00003-of-00018.safetensors",
+      112792,
+      147128472,
+      "4e9fbb9cdc7dd11766ffb06bd2eb5784bbc4fed2f827b267ec74fe72aab71761"
+    ],
+    "block0-gdn.bin": [
+      "model-00001-of-00018.safetensors",
+      45400,
+      231807768,
+      "5736823ac6a77037faea7e4846c4c370853f6373f144a35202e5db79a63ca569"
+    ],
+    "block0-down.bin": [
+      "model-00001-of-00018.safetensors",
+      231807768,
+      410065688,
+      "dec9dc95995a34a6478bfcb8e080059bf311dcde959030eb8a55fa77603e4783"
+    ],
+    "block0-gate.bin": [
+      "model-00001-of-00018.safetensors",
+      410065688,
+      588323608,
+      "33f8e7677f361290d5f6a415c00cb56149a8fdbea20122bc13f0e1004b469565"
+    ],
+    "block0-up.bin": [
+      "model-00001-of-00018.safetensors",
+      588323608,
+      766591768,
+      "94aade81780e790a6ae4f927365351af0582f3a1ab0766e7b0816a7a7b36a25b"
+    ]
+  },
+  "metadata_sha256": {
+    "config.json": "191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab",
+    "model.safetensors.index.json": "77042094076611b69791a610065f28b7013b8c621795fa86ddccc8bac7d1b9df",
+    "header.bin": "1580e5166cfc6fe79df47db60e4ed6278d86e76aebc1e3bd389db47719742311"
+  },
+  "method": "VariantBank RTN, FWHT-128, Gaussian codes, group 128, MSE search, 8-bit scales.",
+  "tiles": "512 output rows for down_proj, 1024 elsewhere. Shared site seed from base 0.",
+  "sizes": "Tensor payload including per-tile signs and scales, plus unmodified BF16 tensors.",
+  "selection": "Minimum summed per-projection calibration relative MSE under midpoint byte cap.",
+  "block_search": {
+    "objective": "Minimise full block relative MSE on calibration",
+    "sites": [
+      "linear_attn.in_proj_qkv",
+      "linear_attn.in_proj_z",
+      "linear_attn.out_proj",
+      "mlp.down_proj",
+      "mlp.gate_proj",
+      "mlp.up_proj"
+    ],
+    "rows_loss_bytes_widths": [
+      [
+        0.001667807693593204,
+        166029632,
+        [
+          3,
+          4,
+          4,
+          4,
+          3,
+          3
+        ]
+      ],
+      [
+        0.0019136903574690223,
+        166029856,
+        [
+          3,
+          4,
+          4,
+          3,
+          3,
+          4
+        ]
+      ],
+      [
+        0.0019278612453490496,
+        166029856,
+        [
+          3,
+          4,
+          4,
+          3,
+          4,
+          3
+        ]
+      ],
+      [
+        0.002141189994290471,
+        154888192,
+        [
+          3,
+          4,
+          4,
+          3,
+          3,
+          3
+        ]
+      ],
+      [
+        0.002176234032958746,
+        161442112,
+        [
+          4,
+          4,
+          4,
+          3,
+          3,
+          3
+        ]
+      ],
+      [
+        0.002214244334027171,
+        162097280,
+        [
+          3,
+          3,
+          4,
+          4,
+          3,
+          3
+        ]
+      ],
+      [
+        0.0023113307543098927,
+        168651200,
+        [
+          4,
+          3,
+          4,
+          4,
+          3,
+          3
+        ]
+      ],
+      [
+        0.0024557532742619514,
+        162097504,
+        [
+          3,
+          3,
+          4,
+          3,
+          3,
+          4
+        ]
+      ],
+      [
+        0.0024641873314976692,
+        162097504,
+        [
+          3,
+          3,
+          4,
+          3,
+          4,
+          3
+        ]
+      ],
+      [
+        0.0025458643212914467,
+        168651424,
+        [
+          4,
+          3,
+          4,
+          3,
+          3,
+          4
+        ]
+      ],
+      [
+        0.0025466030929237604,
+        168651424,
+        [
+          4,
+          3,
+          4,
+          3,
+          4,
+          3
+        ]
+      ],
+      [
+        0.0027563658077269793,
+        150955840,
+        [
+          3,
+          3,
+          4,
+          3,
+          3,
+          3
+        ]
+      ],
+      [
+        0.0028554084710776806,
+        157509760,
+        [
+          4,
+          3,
+          4,
+          3,
+          3,
+          3
+        ]
+      ],
+      [
+        0.004068542737513781,
+        168651232,
+        [
+          4,
+          4,
+          3,
+          4,
+          3,
+          3
+        ]
+      ],
+      [
+        0.004117858130484819,
+        162097312,
+        [
+          3,
+          4,
+          3,
+          4,
+          3,
+          3
+        ]
+      ],
+      [
+        0.004291282035410404,
+        168651456,
+        [
+          4,
+          4,
+          3,
+          3,
+          3,
+          4
+        ]
+      ],
+      [
+        0.004304346162825823,
+        168651456,
+        [
+          4,
+          4,
+          3,
+          3,
+          4,
+          3
+        ]
+      ],
+      [
+        0.0043100337497889996,
+        169306624,
+        [
+          3,
+          3,
+          3,
+          4,
+          3,
+          4
+        ]
+      ],
+      [
+        0.004325979854911566,
+        169306624,
+        [
+          3,
+          3,
+          3,
+          4,
+          4,
+          3
+        ]
+      ],
+      [
+        0.004342677537351847,
+        162097536,
+        [
+          3,
+          4,
+          3,
+          3,
+          3,
+          4
+        ]
+      ],
+      [
+        0.004361295141279697,
+        162097536,
+        [
+          3,
+          4,
+          3,
+          3,
+          4,
+          3
+        ]
+      ],
+      [
+        0.004523168783634901,
+        157509792,
+        [
+          4,
+          4,
+          3,
+          3,
+          3,
+          3
+        ]
+      ],
+      [
+        0.004553151782602072,
+        169306848,
+        [
+          3,
+          3,
+          3,
+          3,
+          4,
+          4
+        ]
+      ],
+      [
+        0.004565917421132326,
+        150955872,
+        [
+          3,
+          4,
+          3,
+          3,
+          3,
+          3
+        ]
+      ],
+      [
+        0.004572983831167221,
+        158164960,
+        [
+          3,
+          3,
+          3,
+          4,
+          3,
+          3
+        ]
+      ],
+      [
+        0.004588027950376272,
+        164718880,
+        [
+          4,
+          3,
+          3,
+          4,
+          3,
+          3
+        ]
+      ],
+      [
+        0.00479414826259017,
+        158165184,
+        [
+          3,
+          3,
+          3,
+          3,
+          3,
+          4
+        ]
+      ],
+      [
+        0.004806190729141235,
+        164719104,
+        [
+          4,
+          3,
+          3,
+          3,
+          3,
+          4
+        ]
+      ],
+      [
+        0.004811537452042103,
+        158165184,
+        [
+          3,
+          3,
+          3,
+          3,
+          4,
+          3
+        ]
+      ],
+      [
+        0.004818694666028023,
+        164719104,
+        [
+          4,
+          3,
+          3,
+          3,
+          4,
+          3
+        ]
+      ],
+      [
+        0.005093460436910391,
+        147023520,
+        [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ]
+      ],
+      [
+        0.005113254301249981,
+        153577440,
+        [
+          4,
+          3,
+          3,
+          3,
+          3,
+          3
+        ]
+      ]
+    ]
+  },
+  "projection_byte_cap": 170945200,
+  "feasible_assignments": 32,
+  "projection_scores": {
+    "linear_attn.in_proj_qkv": {
+      "3": {
+        "bytes": 20128320,
+        "calibration_relative_mse": 0.0039243506143427104
+      },
+      "4": {
+        "bytes": 26682240,
+        "calibration_relative_mse": 0.0008078680462156063
+      }
+    },
+    "linear_attn.in_proj_z": {
+      "3": {
+        "bytes": 12076992,
+        "calibration_relative_mse": 0.007040463237392201
+      },
+      "4": {
+        "bytes": 16009344,
+        "calibration_relative_mse": 0.0015751370141693208
+      }
+    },
+    "linear_attn.out_proj": {
+      "3": {
+        "bytes": 12076960,
+        "calibration_relative_mse": 0.005195670276206352
+      },
+      "4": {
+        "bytes": 16009280,
+        "calibration_relative_mse": 0.0016892674166691822
+      }
+    },
+    "mlp.down_proj": {
+      "3": {
+        "bytes": 34304960,
+        "calibration_relative_mse": 0.007933422615951447
+      },
+      "4": {
+        "bytes": 45446400,
+        "calibration_relative_mse": 0.0018345675716805812
+      }
+    },
+    "mlp.gate_proj": {
+      "3": {
+        "bytes": 34218144,
+        "calibration_relative_mse": 0.018859153588748442
+      },
+      "4": {
+        "bytes": 45359808,
+        "calibration_relative_mse": 0.004613472757122355
+      }
+    },
+    "mlp.up_proj": {
+      "3": {
+        "bytes": 34218144,
+        "calibration_relative_mse": 0.020368695536471495
+      },
+      "4": {
+        "bytes": 45359808,
+        "calibration_relative_mse": 0.004964621091517934
+      }
+    }
+  },
+  "scoring": "Squared Frobenius error over squared reference norm, valid output tokens only.",
+  "calibration": {
+    "prompts": [
+      "The sun is up and the sky is blue. I can see the sea from here.",
+      "A man had three books. He gave one to his son and two to his friend.",
+      "When the rain came, we ran back to the house and closed the door.",
+      "How many days are there in a week? There are seven days in a week."
+    ],
+    "token_ids": [
+      [
+        760,
+        6797,
+        369,
+        685,
+        321,
+        279,
+        12515,
+        369,
+        6105,
+        13,
+        353,
+        628,
+        1436,
+        279,
+        9117,
+        494,
+        1532,
+        13
+      ],
+      [
+        32,
+        855,
+        995,
+        2250,
+        6265,
+        13,
+        1216,
+        6348,
+        799,
+        310,
+        780,
+        4292,
+        321,
+        1330,
+        310,
+        780,
+        4099,
+        13
+      ],
+      [
+        4350,
+        279,
+        10849,
+        3571,
+        11,
+        567,
+        10298,
+        1142,
+        310,
+        279,
+        3626,
+        321,
+        7629,
+        279,
+        5817,
+        13
+      ],
+      [
+        4199,
+        1599,
+        2756,
+        513,
+        1017,
+        303,
+        264,
+        1936,
+        30,
+        2532,
+        513,
+        7840,
+        2756,
+        303,
+        264,
+        1936,
+        13
+      ]
+    ],
+    "tokens": 69
+  },
+  "held_out": {
+    "prompts": [
+      "I read the news every day to find out what is going on in the world.",
+      "The first train left at ten and the last train got in at four.",
+      "She put down the book and went out to play with her dog.",
+      "What is the best way to get from the city to the other side of the river?"
+    ],
+    "token_ids": [
+      [
+        40,
+        1301,
+        279,
+        3543,
+        1396,
+        1834,
+        310,
+        1423,
+        680,
+        1092,
+        369,
+        2019,
+        383,
+        303,
+        279,
+        1814,
+        13
+      ],
+      [
+        760,
+        1118,
+        5257,
+        2047,
+        506,
+        5600,
+        321,
+        279,
+        1483,
+        5257,
+        2597,
+        303,
+        506,
+        2943,
+        13
+      ],
+      [
+        7691,
+        2113,
+        1441,
+        279,
+        2236,
+        321,
+        3804,
+        680,
+        310,
+        1432,
+        440,
+        1024,
+        5388,
+        13
+      ],
+      [
+        3710,
+        369,
+        279,
+        1786,
+        1560,
+        310,
+        615,
+        494,
+        279,
+        3177,
+        310,
+        279,
+        975,
+        3008,
+        314,
+        279,
+        14367,
+        30
+      ]
+    ],
+    "tokens": 64
+  },
+  "results": {
+    "w3": {
+      "bits": {
+        "linear_attn.in_proj_qkv": 3,
+        "linear_attn.in_proj_z": 3,
+        "linear_attn.out_proj": 3,
+        "mlp.down_proj": 3,
+        "mlp.gate_proj": 3,
+        "mlp.up_proj": 3
+      },
+      "stored_block_tensor_bytes": 148109408,
+      "compression_ratio": 5.1755413673654,
+      "calibration": {
+        "relative_mse": 0.005093460436910391,
+        "relative_rmse": 0.07136848349874328,
+        "mean_token_cosine": 0.9978037476539612
+      },
+      "held_out": {
+        "relative_mse": 0.005517315585166216,
+        "relative_rmse": 0.07427863478259557,
+        "mean_token_cosine": 0.9978187680244446
+      }
+    },
+    "w4": {
+      "bits": {
+        "linear_attn.in_proj_qkv": 4,
+        "linear_attn.in_proj_z": 4,
+        "linear_attn.out_proj": 4,
+        "mlp.down_proj": 4,
+        "mlp.gate_proj": 4,
+        "mlp.up_proj": 4
+      },
+      "stored_block_tensor_bytes": 195952768,
+      "compression_ratio": 3.9118935436523152,
+      "calibration": {
+        "relative_mse": 0.001342930132523179,
+        "relative_rmse": 0.03664601114068459,
+        "mean_token_cosine": 0.9994303584098816
+      },
+      "held_out": {
+        "relative_mse": 0.0014048950979486108,
+        "relative_rmse": 0.03748193028578719,
+        "mean_token_cosine": 0.999431312084198
+      }
+    },
+    "mixed": {
+      "bits": {
+        "linear_attn.in_proj_qkv": 3,
+        "linear_attn.in_proj_z": 3,
+        "linear_attn.out_proj": 3,
+        "mlp.down_proj": 3,
+        "mlp.gate_proj": 4,
+        "mlp.up_proj": 4
+      },
+      "stored_block_tensor_bytes": 170392736,
+      "compression_ratio": 4.498703325005592,
+      "calibration": {
+        "relative_mse": 0.004553151782602072,
+        "relative_rmse": 0.0674770463387519,
+        "mean_token_cosine": 0.997848391532898
+      },
+      "held_out": {
+        "relative_mse": 0.004832813981920481,
+        "relative_rmse": 0.06951844346589242,
+        "mean_token_cosine": 0.9978644251823425
+      }
+    },
+    "block_selected": {
+      "bits": {
+        "linear_attn.in_proj_qkv": 3,
+        "linear_attn.in_proj_z": 4,
+        "linear_attn.out_proj": 4,
+        "mlp.down_proj": 4,
+        "mlp.gate_proj": 3,
+        "mlp.up_proj": 3
+      },
+      "stored_block_tensor_bytes": 167115520,
+      "compression_ratio": 4.586925068359899,
+      "calibration": {
+        "relative_mse": 0.001667807693593204,
+        "relative_rmse": 0.040838801324147654,
+        "mean_token_cosine": 0.9993993639945984
+      },
+      "held_out": {
+        "relative_mse": 0.0019380883313715458,
+        "relative_rmse": 0.04402372464219203,
+        "mean_token_cosine": 0.9994059801101685
+      }
+    }
+  }
+}

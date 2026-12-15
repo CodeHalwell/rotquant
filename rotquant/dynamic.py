@@ -1371,7 +1371,7 @@ def _pareto_selection(
 
 
 def _repair_exact_byte_selection(candidates, *, size_attr, fixed_bytes,
-                                 lower, upper):
+                                 lower, upper, time_limit=30.0):
     """Bounded MILP repair with exact integer verification of the returned recipe.
 
     A timeout is unresolved feasibility, never proof that no recipe exists.
@@ -1410,10 +1410,10 @@ def _repair_exact_byte_selection(candidates, *, size_attr, fixed_bytes,
             matrix, [*np.ones(len(names)), low_units],
             [*np.ones(len(names)), high_units],
         ),
-        options={"time_limit": 30.0, "mip_rel_gap": 0.0, "node_limit": 10000},
+        options={"time_limit": time_limit, "mip_rel_gap": 0.0, "node_limit": 10000},
     )
     stats = {"attempted": True, "status": int(result.status),
-             "message": str(result.message), "time_limit_seconds": 30,
+             "message": str(result.message), "time_limit_seconds": time_limit,
              "node_limit": 10000, "proven_infeasible": result.status == 2}
     if result.x is None or not np.isfinite(result.x).all():
         return None, stats

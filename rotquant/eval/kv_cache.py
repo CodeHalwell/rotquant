@@ -431,12 +431,23 @@ def _mean(items: list[float]) -> float:
     return sum(items) / max(len(items), 1)
 
 
-def _accepts_position_ids(model: torch.nn.Module) -> bool:
-    """Whether the public model forward accepts explicit absolute positions."""
+def _decode_parameters(model: torch.nn.Module) -> tuple[str, bool]:
+    """Return the cache keyword and support for explicit absolute positions."""
     try:
-        return "position_ids" in inspect.signature(model.forward).parameters
+        parameters = inspect.signature(model.forward).parameters
     except (TypeError, ValueError):
-        return False
+        return "past_key_values", False
+    cache_argument = "cache" if "cache" in parameters else "past_key_values"
+    return cache_argument, "position_ids" in parameters
+
+
+def _output_cache(output):
+    cache = getattr(output, "cache", None)
+    if cache is None:
+        cache = getattr(output, "past_key_values", None)
+    if cache is None:
+        raise RuntimeError("model did not return a cache with use_cache=True")
+    return cache
 
 
 @torch.inference_mode()
@@ -458,7 +469,7 @@ def _evaluate_kv_cache(
     size_metrics: list[dict[str, float | int]] = []
     coverage_records = []
     evaluated_tokens = 0
-    explicit_decode_positions = _accepts_position_ids(model)
+    cache_argument, explicit_decode_positions = _decode_parameters(model)
 
     for batch_idx, batch in enumerate(batches[:config.batches]):
         ids = batch["input_ids"].to(device)
@@ -473,9 +484,7 @@ def _evaluate_kv_cache(
             attention_mask=prefill_mask,
             use_cache=True,
         )
-        source_cache = source_prefill.past_key_values
-        if source_cache is None:
-            raise RuntimeError("model did not return a cache with use_cache=True")
+        source_cache = _output_cache(source_prefill)
         packed_cache, cache_metrics = simulate_packed_kv_cache(
             source_cache, config.quant_config(
                 seed=config.seed + batch_idx * 1009),
@@ -488,7 +497,11 @@ def _evaluate_kv_cache(
             target = ids[:, position + 1]
             attention_mask = torch.ones(
                 ids.shape[0], position + 1, dtype=torch.long, device=device)
-            decode_kwargs: dict[str, torch.Tensor] = {}
+            decode_kwargs: dict[str, Any] = {
+                "input_ids": current,
+                "attention_mask": attention_mask,
+                "use_cache": True,
+            }
             if explicit_decode_positions:
                 # Unified multimodal wrappers such as Qwen3.5 retain M-RoPE
                 # state after ``generate``.  If they infer positions from the
@@ -499,22 +512,10 @@ def _evaluate_kv_cache(
                 decode_kwargs["position_ids"] = torch.full(
                     (ids.shape[0], 1), position,
                     dtype=torch.long, device=device)
-            source = model(
-                input_ids=current,
-                attention_mask=attention_mask,
-                past_key_values=source_cache,
-                use_cache=True,
-                **decode_kwargs,
-            )
-            candidate = model(
-                input_ids=current,
-                attention_mask=attention_mask,
-                past_key_values=packed_cache,
-                use_cache=True,
-                **decode_kwargs,
-            )
-            source_cache = source.past_key_values
-            packed_cache = candidate.past_key_values
+            source = model(**decode_kwargs, **{cache_argument: source_cache})
+            candidate = model(**decode_kwargs, **{cache_argument: packed_cache})
+            source_cache = _output_cache(source)
+            packed_cache = _output_cache(candidate)
             coverage = getattr(packed_cache, "rotquant_write_coverage", {})
             if (len(coverage) != cache_metrics["kv_layers"] or any(
                     row["tokens"] != step + 1 or row["calls"] != step + 1
@@ -592,8 +593,8 @@ def _discover_kv_layers(model, batch, config: KVCacheEvalConfig, device) -> list
         attention_mask=torch.ones_like(ids),
         use_cache=True,
     )
-    cache = output.past_key_values
-    if cache is None or not hasattr(cache, "layers"):
+    cache = _output_cache(output)
+    if not hasattr(cache, "layers"):
         raise RuntimeError("model did not return a Transformers-style cache")
     layers = []
     for index, layer in enumerate(cache.layers):

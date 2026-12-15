@@ -113,7 +113,7 @@ def build_notebook():
             subprocess.run([
                 sys.executable, "-m", "pip", "install", "-q", "-U",
                 "diskcache==5.6.3", "jinja2==3.1.6",
-                "typing-extensions==4.15.0",
+                "typing-extensions==4.16.0",
             ], check=True)
             llama_env = os.environ.copy()
             llama_env.update({

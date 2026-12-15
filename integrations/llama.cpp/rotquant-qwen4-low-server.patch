@@ -1,0 +1,273 @@
+--- a/tools/server/server-common.cpp
++++ b/tools/server/server-common.cpp
+@@ -1362,11 +1362,9 @@
+ 
+     // Reasoning budget: pass parameters through to sampling layer
+     {
+-        int reasoning_budget = json_value(body, "reasoning_budget_tokens",
+-                               json_value(body, "thinking_budget_tokens", -1));
+-        if (reasoning_budget == -1) {
+-            reasoning_budget = opt.reasoning_budget;
+-        }
++        // An explicit -1 selects Max even when the server defaults to Low.
++        const int reasoning_budget = json_value(body, "reasoning_budget_tokens",
++                                     json_value(body, "thinking_budget_tokens", opt.reasoning_budget));
+ 
+         if (!chat_params.thinking_end_tags.empty()) {
+             llama_params["reasoning_budget_tokens"] = reasoning_budget;
+--- a/tools/server/server-task.cpp
++++ b/tools/server/server-task.cpp
+@@ -76,6 +76,7 @@
+             {"chat_format",               common_chat_format_name(chat_parser_params.format)},
+             {"reasoning_format",          common_reasoning_format_name(chat_parser_params.reasoning_format)},
+             {"reasoning_in_content",      chat_parser_params.reasoning_in_content},
++            {"reasoning_budget_tokens",   sampling.reasoning_budget_tokens},
+             {"generation_prompt",         chat_parser_params.generation_prompt},
+             {"samplers",                  samplers},
+             {"speculative.types",         common_speculative_type_name_str(speculative.types)},
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -469,6 +469,11 @@
+     ggml_build_forward_expand(gf, inpL);
+ 
+     auto * inp = build_inp_mem_hybrid();
++    // set_input() always populates the recurrent remap. Keep its input
++    // allocated even when every one-token gather is elided below.
++    if (ubatch.n_seq_tokens == 1 && inp->get_recr()->s_copy) {
++        ggml_build_forward_expand(gf, inp->get_recr()->s_copy);
++    }
+ 
+     // qwen4exp always builds llama_memory_hybrid_idx, so this downcast is safe
+     // the indexer cache inside it is absent when the GGUF has no indexer tensors
+@@ -1078,6 +1083,22 @@
+     cb(v_conv, "v_conv_predelta", il);
+ 
+     ggml_tensor * output = build_recurrent_attn(inp, ssm_states_all, q_conv, k_conv, v_conv, gate, beta, state, il);
++
++    // Mark this graph's only two result views before Metal reorders the
++    // no-op views. Retain the original copy node for all fallback paths.
++    if (one && n_seq_tokens == 1 && head_v_dim == 128 && cparams.fused_gdn_ar &&
++        output->op == GGML_OP_VIEW && output->view_offs == 0 && output->view_src &&
++        output->view_src->op == GGML_OP_GATED_DELTA_NET && output->src[0] == output->view_src &&
++        output->view_src->src[5] == state && ggml_is_contiguous(output) &&
++        ggml_nelements(output) == head_v_dim * num_v_heads && ggml_graph_n_nodes(gf) > 0) {
++        auto * result = output->view_src;
++        const auto * cp = ggml_graph_node(gf, ggml_graph_n_nodes(gf) - 1);
++        if (cp->op == GGML_OP_CPY && cp->view_src == ssm_states_all &&
++            cp->src[0]->view_src == result && cp->src[0]->view_offs == ggml_nbytes(output)) {
++            // Param 0 remains the standard snapshot count.
++            result->op_params[1] = 0x52514731; // RQG1
++        }
++    }
+ 
+     ggml_tensor * z_2d = ggml_reshape_4d(ctx0, z, head_v_dim, num_v_heads, n_seq_tokens, n_seqs);
+ 
+@@ -1285,7 +1306,16 @@
+ 
+     auto it = rs_rows.find(conv_states_all);
+     if (it == rs_rows.end()) {
+-        it = rs_rows.emplace(conv_states_all, build_rs(inp, conv_states_all, row_total, n_seqs)).first;
++        // A live single slot always reads row zero. Retain the indexed
++        // gather for resets, snapshots, multi-slot graphs and prompt batches.
++        const auto & table = static_cast<const llama_model_qwen4exp &>(model).rq4_data;
++        const bool direct = table && table->layers.empty() && !cparams.n_rs_seq &&
++            n_seqs == 1 && ubatch.n_seq_tokens == 1 && kv_head == 0 &&
++            mctx_cur->get_size() == 1 && mctx_cur->get_n_rs() == 1 && mctx_cur->get_rs_z() < 0 &&
++            conv_states_all->type == GGML_TYPE_F32 && ggml_is_contiguous(conv_states_all) &&
++            ggml_nelements(conv_states_all) == row_total;
++        it = rs_rows.emplace(conv_states_all, direct ? conv_states_all :
++                build_rs(inp, conv_states_all, row_total, n_seqs)).first;
+     }
+     ggml_tensor * rows = it->second;
+ 
+@@ -1307,7 +1337,14 @@
+             conv_states_all->nb[1],
+             kv_head * row_size);
+ 
+-    ggml_build_forward_expand(gf, ggml_cpy(ctx0, ggml_cont(ctx0, tail), dst));
++    if (rows == conv_states_all) {
++        // The concat already materialised a disjoint buffer. Copy its
++        // strided tail into a shape-matched destination in one dispatch.
++        auto * dst3 = ggml_reshape_3d(ctx0, dst, state_cols, channels, n_seqs);
++        ggml_build_forward_expand(gf, ggml_cpy(ctx0, tail, dst3));
++    } else {
++        ggml_build_forward_expand(gf, ggml_cpy(ctx0, ggml_cont(ctx0, tail), dst));
++    }
+ 
+     return conv_input;
+ }
+--- a/ggml/src/ggml-metal/ggml-metal-impl.h
++++ b/ggml/src/ggml-metal/ggml-metal-impl.h
+@@ -965,6 +965,7 @@
+     uint64_t nb1;
+     uint64_t nb2;
+     uint64_t nb3;
++    int32_t  rq4_direct;
+ } ggml_metal_kargs_gated_delta_net;
+ 
+ typedef struct {
+--- a/ggml/src/ggml-metal/kernels/gated_delta_net.metal
++++ b/ggml/src/ggml-metal/kernels/gated_delta_net.metal
+@@ -13,7 +13,7 @@
+         device const char * v,
+         device const char * g,
+         device const char * b,
+-        device const char * s,
++        device       char * s,
+         device       char * dst,
+         uint3 tgpig[[threadgroup_position_in_grid]],
+         uint3 tpitg[[thread_position_in_threadgroup]],
+@@ -126,7 +126,11 @@
+     }
+ 
+     if (K == 1) {
+-        device float * dst_state = (device float *) (dst) + attn_size + state_out_base;
++        // Every lane overwrites only its own input elements, after the
++        // recurrence and the two reductions have used the original values.
++        device float * dst_state = args.rq4_direct
++            ? (device float *) s + state_in_base
++            : (device float *) dst + attn_size + state_out_base;
+         FOR_UNROLL (short j = 0; j < NSG; j++) {
+             const short is = tx*NSG + j;
+             dst_state[is] = ls[j];
+@@ -156,7 +160,7 @@
+         device const char * v,
+         device const char * g,
+         device const char * b,
+-        device const char * s,
++        device       char * s,
+         device       char * dst,
+         uint3 tgpig[[threadgroup_position_in_grid]],
+         uint3 tpitg[[thread_position_in_threadgroup]],
+--- a/ggml/src/ggml-metal/ggml-metal-ops.cpp
++++ b/ggml/src/ggml-metal/ggml-metal-ops.cpp
+@@ -96,6 +96,96 @@
+         }
+ 
+         return ggml_can_fuse_ext(gf, idxs.data() + i0, ops, n_ops);
++    }
++
++    // The graph producer verified both the attention view and the private
++    // state view. Their positions can move before the producer in Metal's
++    // reorder pass, so use the graph's use counts and the actual CPY inputs.
++    bool rq4_gdn_pair(int idx) {
++        if (!use_fusion || idx + 1 >= n_nodes()) {
++            return false;
++        }
++        const auto * op = node(idx);
++        if (op->op_params[1] != 0x52514731 || !ggml_node_has_n_uses(gf, idxs[idx], 2)) {
++            return false;
++        }
++        // The optimizer can move the independent gate sigmoid and other
++        // elementwise work ahead of the copy. Look only in this encoder.
++        int j = idx + 1;
++        while (j < n_nodes() && j <= idx + 8) {
++            const enum ggml_op candidate = node(j)->op;
++            if (candidate == GGML_OP_CPY) {
++                break;
++            }
++            if (candidate != GGML_OP_UNARY && candidate != GGML_OP_RMS_NORM &&
++                candidate != GGML_OP_SCALE && candidate != GGML_OP_MUL &&
++                candidate != GGML_OP_ADD) {
++                return false;
++            }
++            ++j;
++        }
++        if (j >= n_nodes() || j > idx + 8) {
++            return false;
++        }
++        const auto * cp = node(j);
++        if (cp->op != GGML_OP_CPY || !(cp->flags & GGML_TENSOR_FLAG_COMPUTE)) {
++            return false;
++        }
++        const auto * v = op->src[2];
++        const auto * s = op->src[5];
++        const auto * tail = cp->src[0];
++        const auto * dest = cp->src[1];
++        const size_t head_bytes = sizeof(float) * v->ne[0] * v->ne[1];
++        const size_t state_bytes = v->ne[0] * head_bytes;
++        auto state_layout = [state_bytes](const ggml_tensor * t) {
++            return t && t->type == GGML_TYPE_F32 && ggml_is_contiguous(t) &&
++                ggml_nbytes(t) == state_bytes;
++        };
++        if (!state_layout(s) || !state_layout(cp) || !state_layout(dest) || !state_layout(tail) ||
++            !state_layout(s->view_src) || s->view_src != cp->view_src || s->view_src != dest->view_src ||
++            s->view_offs || cp->view_offs || dest->view_offs ||
++            !s->data || s->data != cp->data || s->data != dest->data ||
++            tail->op != GGML_OP_VIEW || tail->view_src != op || tail->src[0] != op ||
++            tail->view_offs != head_bytes || (tail->flags & GGML_TENSOR_FLAG_OUTPUT) ||
++            op->type != GGML_TYPE_F32 || !ggml_is_contiguous(op) || ggml_nbytes(op) != head_bytes + state_bytes) {
++            return false;
++        }
++        const size_t slot = ggml_hash_find(&gf->visited_hash_set, tail);
++        if (!ggml_bitset_get(gf->visited_hash_set.used, slot) || gf->use_counts[slot] != 1) {
++            return false;
++        }
++
++        // Test the physical byte ranges after allocation. This catches both
++        // view aliases and scratch reuse. Never move across a producer or
++        // consumer of either the old copy source or its destination.
++        auto overlap = [](const ggml_tensor * a, const ggml_tensor * b) {
++            if (!a->data || !b->data) {
++                return true;
++            }
++            const uintptr_t x = reinterpret_cast<uintptr_t>(a->data);
++            const uintptr_t y = reinterpret_cast<uintptr_t>(b->data);
++            return x <= y ? y-x < ggml_nbytes(a) : x-y < ggml_nbytes(b);
++        };
++        if (overlap(cp, op)) {
++            return false;
++        }
++        for (int k = idx + 1; k < j; ++k) {
++            const auto * t = node(k);
++            if (overlap(cp, t) || overlap(tail, t)) {
++                return false;
++            }
++            for (const auto * arg : t->src) {
++                if (arg && (overlap(cp, arg) || overlap(tail, arg))) {
++                    return false;
++                }
++            }
++        }
++
++        // idxs is local to this encoder. Never reorder gf->nodes, which
++        // other workers can read concurrently. The normal fused-op code
++        // accounts for the two writes and encodes all intervening work.
++        std::rotate(idxs.begin() + idx + 1, idxs.begin() + j, idxs.begin() + j + 1);
++        return true;
+     }
+ 
+     ggml_metal_device_t  dev;
+@@ -1876,6 +1966,15 @@
+     GGML_TENSOR_LOCALS(uint64_t, nb,  op,         nb);
+ 
+     auto pipeline = ggml_metal_library_get_pipeline_gated_delta_net(lib, op);
++    const bool direct = ne20 == 128 && ne22 == 1 && ne23 == 1 &&
++        ggml_get_op_params_i32(op, 0) == 1 && ctx->rq4_gdn_pair(idx);
++    if (direct) {
++        // Account for the destination of the elided copy when ordering
++        // this dispatch. The regular n_fuse handling tracks both outputs.
++        if (!ggml_metal_op_concurrency_check(ctx, ctx->node(idx + 1))) {
++            ggml_metal_op_concurrency_reset(ctx);
++        }
++    }
+ 
+     int ida = 0;
+ 
+@@ -1915,6 +2014,7 @@
+         /*.nb1  =*/ nb1,
+         /*.nb2  =*/ nb2,
+         /*.nb3  =*/ nb3,
++        /*.rq4_direct =*/ direct ? 1 : 0,
+     };
+ 
+     ggml_metal_encoder_set_pipeline(enc, pipeline);
+@@ -1931,7 +2031,7 @@
+ 
+     ggml_metal_encoder_dispatch_threadgroups(enc, op->src[2]->ne[0]/nsg, op->src[2]->ne[1], op->src[2]->ne[3], 32, nsg, 1);
+ 
+-    return 1;
++    return direct ? 2 : 1;
+ }
+ 
+ int ggml_metal_op_solve_tri(ggml_metal_op_t ctx, int idx) {

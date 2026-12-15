@@ -1,0 +1,144 @@
+{
+  "scope": "T4 seed 0 FP16 replay and synthetic PTQ1_0 projection",
+  "seed": 0,
+  "source": "c15ae9c27f09a133dd6674795cc4617e294d0f5e520f18fbf3948f8694366460",
+  "source_zip_sha256": "3330175b3855d46c9aa889fc5733e98a5348a5313df765fe53e677f344167187",
+  "patched_file": "scripts/cached_decode_models.py",
+  "patched_sha256": "ce42a6eb212d0b1db088608db06a28c542872e1cbffd36d4e815ff6eabb46a38",
+  "fp16": {
+    "binding": {
+      "policy": "qwen35-gdn-scan-norm1024-gpu-fp32-sdpa-tile64-v7",
+      "device": "cuda",
+      "fp16_sha256": "93346cc555c1aa4bed5e69c48a0a02f99656371da108c98f191ba2788a558784",
+      "t4_case_file_sha256": "f184ecc7bc60fe0feb7409f9b70bdfb20fee8835a3e25ff0bcd7c3a05a9eb9b7"
+    },
+    "passed": true,
+    "decisions": 98,
+    "failures": 0,
+    "worst_mae": 0.0,
+    "post_continuation_outside_threshold": 0,
+    "default_hf_drift": {
+      "steps": 16,
+      "outside_tolerance": 2,
+      "top1_differences": 0,
+      "stop_differences": 0,
+      "worst_mean_abs_error": 0.005565850735286769,
+      "worst_mean_kl": 3.760801674329311e-05
+    }
+  },
+  "coverage": {
+    "decisions": 98,
+    "transitions": 16,
+    "diagnostic_transition_mismatches": 0
+  },
+  "cuda_tests_passed": 8,
+  "benchmark": {
+    "protocol": "rotquant-trit-cuda-layer-v1",
+    "scope": "One synthetic projection. Times exclude fitting, compilation and warm-up.",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "device": "Tesla T4",
+    "capability": [
+      7,
+      5
+    ],
+    "kernel_sha256": "3e55dabf2682b1ff1e2536d58798d95cbc3ae80472c95073179b49f89c090560",
+    "dtype": "float16",
+    "width": 2560,
+    "rows": 4096,
+    "rotation": 512,
+    "seed": 0,
+    "warmup": 3,
+    "repeats": 10,
+    "stored_bytes": 2296320,
+    "results": [
+      {
+        "tokens": 1,
+        "max_abs_error": 0.000244140625,
+        "mean_abs_error": 9.335053618997335e-08,
+        "tolerance": {
+          "atol": 0.002,
+          "rtol": 0.002
+        },
+        "portable": {
+          "median_ms": 8.76364803314209,
+          "samples_ms": [
+            9.584799766540527,
+            8.704480171203613,
+            11.091936111450195,
+            8.581119537353516,
+            8.822815895080566,
+            9.860639572143555,
+            8.246784210205078,
+            8.700960159301758,
+            9.830623626708984,
+            8.288288116455078
+          ],
+          "peak_extra_torch_bytes": 33492992
+        },
+        "fused": {
+          "median_ms": 0.25065600872039795,
+          "samples_ms": [
+            0.3420479893684387,
+            0.26688000559806824,
+            0.27215999364852905,
+            0.2314240038394928,
+            0.23417599499225616,
+            0.24780799448490143,
+            0.27184000611305237,
+            0.25113600492477417,
+            0.25017601251602173,
+            0.24579200148582458
+          ],
+          "peak_extra_torch_bytes": 8192
+        },
+        "speedup": 34.962848398810074
+      },
+      {
+        "tokens": 32,
+        "max_abs_error": 0.0009765625,
+        "mean_abs_error": 8.772462933848146e-07,
+        "tolerance": {
+          "atol": 0.002,
+          "rtol": 0.002
+        },
+        "portable": {
+          "median_ms": 7.144223928451538,
+          "samples_ms": [
+            6.960671901702881,
+            6.788224220275879,
+            6.886303901672363,
+            7.327775955200195,
+            8.10086441040039,
+            7.523935794830322,
+            7.329792022705078,
+            7.685760021209717,
+            6.90550422668457,
+            6.601952075958252
+          ],
+          "peak_extra_torch_bytes": 33651712
+        },
+        "fused": {
+          "median_ms": 3.0639519691467285,
+          "samples_ms": [
+            3.223328113555908,
+            3.065311908721924,
+            3.065824031829834,
+            3.0597119331359863,
+            3.0622398853302,
+            3.0601279735565186,
+            3.063807964324951,
+            3.0639359951019287,
+            3.0639679431915283,
+            3.0645759105682373
+          ],
+          "peak_extra_torch_bytes": 262144
+        },
+        "speedup": 2.3317023244463955
+      }
+    ]
+  },
+  "download_sha256": "77d90a0fc759f4f114edf368caaceaa0294e17cb74bfd05b3df7763356291e3c",
+  "references_sha256": "5c9099de25b33cb3f48d43eaadebd6148ec37330efadee1b7a0380994c0cf8ba",
+  "tests_sha256": "41e95da3a225d16202767ccce01aa1c596e87220e329925c056478368d09ec5d"
+}

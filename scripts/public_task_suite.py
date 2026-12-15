@@ -40,7 +40,7 @@ SCORER_FILES = {
 }
 NLTK_REVISION = "550b6625bcef1f2abff2ff770a5a0d272c9c6b2a"
 NLTK_ZIP_SHA256 = "e57f64187974277726a3417ca6f181ec5403676c717672eef6a748a7b20e0106"
-SCORER_PACKAGES = {"nltk": "3.9.2", "langdetect": "1.0.9", "immutabledict": "4.2.1", "absl-py": "2.3.1"}
+SCORER_PACKAGES = {"nltk": "3.10.4", "langdetect": "1.0.9", "immutabledict": "4.3.1", "absl-py": "2.5.1"}
 CAPS = {"gsm8k": 1024, "cruxeval_o": 512, "ifeval": 2048}
 MAX_PROMPT_TOKENS = 2048
 SELECTION_SEED = 20260909

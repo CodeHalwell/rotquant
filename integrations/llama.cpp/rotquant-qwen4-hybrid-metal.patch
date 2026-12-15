@@ -1,0 +1,641 @@
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -2474,7 +2474,13 @@
+                             return il < hparams.n_layer() && hparams.is_recr(il);
+                         };
+ 
+-                        if (arch == LLM_ARCH_QWEN4EXP && hparams.indexer_head_size > 0) {
++                        // Only bypass the index when a single sequence fits in top-k for
++                        // the entire lifetime of the context. Longer runs need the history.
++                        const auto format = gguf_kv.find("rotquant.qwen4.format");
++                        const bool covers_all = format != gguf_kv.end() && format->second == "ngram-v1" &&
++                            cparams.causal_attn && cparams.n_seq_max == 1 && cparams.n_ctx_seq > 0 &&
++                            cparams.n_ctx_seq <= hparams.indexer_top_k;
++                        if (arch == LLM_ARCH_QWEN4EXP && hparams.indexer_head_size > 0 && !covers_all) {
+                             // QSA runs on the dense-attention layers only
+                             filter_idx = [&](uint32_t il) {
+                                 return il < hparams.n_layer() && !hparams.is_recr(il);
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -1,10 +1,13 @@
+ #include "models.h"
++#include "ggml-backend.h"
+ #include "qwen4_llama.h"
+ #include "llama-impl.h"
+ #include "llama-memory-hybrid-idx.h"
+ #include "llama-memory-recurrent.h"
+ 
+ #include <algorithm>
++#include <cmath>
++#include <unistd.h>
+ #include <cinttypes>
+ 
+ void llama_model_qwen4exp::load_arch_hparams(llama_model_loader & ml) {
+@@ -242,6 +245,93 @@
+     return std::make_unique<graph>(*this, params);
+ }
+ 
++// The hybrid exporter separated four kinds of projections at row boundaries.
++// For batch-one decode, issue one product against the same read-only mapped
++// bytes and expose the two contiguous output slices. Use the original products for multiple input rows.
++static std::pair<ggml_tensor *, ggml_tensor *> rq4_decode_pair(
++        ggml_context * ctx, const llama_model & model, const llama_adapter_loras * loras,
++        ggml_tensor * x, ggml_tensor * a, ggml_tensor * b) {
++    const auto & rq = static_cast<const llama_model_qwen4exp &>(model).rq4_data;
++    if (!rq || !rq->layers.empty() || (loras && !loras->empty()) ||
++        !a || !b || !ggml_get_no_alloc(ctx) || !ggml_is_vector(x) ||
++        !ggml_is_matrix(a) || !ggml_is_matrix(b) || a->ne[0] != b->ne[0] ||
++        a->type != b->type || !ggml_is_contiguous(a) || !ggml_is_contiguous(b) ||
++        !a->buffer || a->buffer != b->buffer || !a->data || !b->data ||
++        a->extra || b->extra || a->view_src || b->view_src ||
++        ggml_backend_buffer_get_usage(a->buffer) != GGML_BACKEND_BUFFER_USAGE_WEIGHTS ||
++        std::strcmp(ggml_backend_buffer_name(a->buffer), "MTL0_Mapped") != 0) {
++        return {};
++    }
++    const auto left = reinterpret_cast<uintptr_t>(a->data);
++    const auto right = reinterpret_cast<uintptr_t>(b->data);
++    const auto base = reinterpret_cast<uintptr_t>(ggml_backend_buffer_get_base(a->buffer));
++    const size_t size = ggml_backend_buffer_get_size(a->buffer);
++    // Use a single physical Metal mapping. Larger multi-view mappings may
++    // have a boundary between the two descriptors even if their addresses abut.
++    // Metal rounds both ends of a host mapping outwards to page boundaries.
++    static const long page = sysconf(_SC_PAGESIZE);
++    if (page <= 0) {
++        return {};
++    }
++    const size_t limit = ggml_backend_buffer_get_max_size(a->buffer);
++    const size_t capacity = limit - limit % page;
++    if (size > capacity || base % page > capacity - size ||
++        left < base || right < left || right - left != ggml_nbytes(a) ||
++        right - base > size || ggml_nbytes(b) > size - (right - base)) {
++        return {};
++    }
++    auto w = ggml_new_tensor_2d(ctx, a->type, a->ne[0], a->ne[1] + b->ne[1]);
++    if (ggml_backend_buffer_get_alloc_size(a->buffer, w) > size - (left - base) ||
++        ggml_backend_tensor_alloc(a->buffer, w, a->data) != GGML_STATUS_SUCCESS) {
++        return {};
++    }
++    ggml_format_name(w, "rq4_pair_%s", ggml_get_name(a));
++    auto y = ggml_mul_mat(ctx, w, x);
++    static const int reported = std::fprintf(stderr, "RotQuant Qwen4: paired mapped projections active\n");
++    (void) reported;
++    return { ggml_view_1d(ctx, y, a->ne[1], 0),
++             ggml_view_1d(ctx, y, b->ne[1], a->ne[1] * ggml_element_size(y)) };
++}
++
++// These custom-op tags must match the validators in ggml-metal-device.m.
++static constexpr uintptr_t RQ4_MIX = 0x52484331;
++static constexpr uintptr_t RQ4_COMBINE = 0x52484332;
++
++static bool rq4_use_hc(const ggml_tensor * weight) {
++    return weight && weight->buffer && !std::strcmp(ggml_backend_buffer_name(weight->buffer), "MTL0_Mapped");
++}
++
++static bool rq4_hc_shape(const ggml_tensor * t, int n, int rows = 1) {
++    return t && t->type == GGML_TYPE_F32 && ggml_is_matrix(t) && ggml_is_contiguous(t) &&
++           t->ne[0] == n && t->ne[1] == rows;
++}
++
++// The scheduler can still place a custom node on the CPU.
++static void rq4_hc_cpu(ggml_tensor * dst, int ith, int, void * userdata) {
++    if (ith) {
++        return;
++    }
++    const auto * x = static_cast<const float *>(dst->src[0]->data);
++    const auto * y = static_cast<const float *>(dst->src[1]->data);
++    auto * out = static_cast<float *>(dst->data);
++    auto sig = [](float v) { return 1.f / (1.f + std::exp(-v)); };
++    if (uintptr_t(userdata) == RQ4_MIX) {
++        for (int i = 0; i < 2048; ++i) {
++            float sum = x[i] * sig(y[i]);
++            for (int j = i + 2048; j < 8192; j += 2048) {
++                sum += x[j] * sig(y[j]);
++            }
++            out[i] = sum * 0.25f;
++        }
++    } else {
++        GGML_ASSERT(uintptr_t(userdata) == RQ4_COMBINE);
++        const auto * z = static_cast<const float *>(dst->src[2]->data);
++        for (int i = 0; i < 8192; ++i) {
++            out[i] = x[i] + y[i % 2048] * (2.f * sig(z[i / 2048] * 0.25f));
++        }
++    }
++}
++
+ // Hyper-connections keep hc parallel residual streams [n_embd, hc, T] in place of layer norms.
+ // Returns the mixed [n_embd, T] stream; `inject` gets the [hc, T] scatter weights.
+ ggml_tensor * llama_model_qwen4exp::graph::build_hc_mix(
+@@ -258,34 +348,74 @@
+ 
+     // grouped RMSNorm: reduce over one stream, then scale all streams with the [hc_dim] gamma
+     // the converter folded each gamma to (1 + w)
++    const auto & rq = static_cast<const llama_model_qwen4exp &>(model).rq4_data;
++    const bool fast = rq && rq->layers.empty() && hc == 4 && nt == 1 && n_tokens == 1 &&
++                      w_norm->type == GGML_TYPE_F32 && ggml_is_contiguous(w_norm);
+     ggml_tensor * xn = ggml_rms_norm(ctx0, x, hparams.f_norm_rms_eps);
+-    xn = ggml_reshape_2d(ctx0, xn, hc_dim, nt);
+-    xn = ggml_mul(ctx0, xn, w_norm);
++    if (fast) {
++        // Keep RMS_NORM and MUL adjacent for Metal. Gamma has a different
++        // row for every stream, with the same flat order as the original.
++        auto gamma = ggml_reshape_2d(ctx0, w_norm, n_embd, hc);
++        ggml_build_forward_expand(gf, gamma);
++        xn = ggml_reshape_2d(ctx0, ggml_mul(ctx0, xn, gamma), hc_dim, nt);
++        static const int reported = std::fprintf(stderr, "RotQuant Qwen4: grouped HC decode active\n");
++        (void) reported;
++    } else {
++        xn = ggml_reshape_2d(ctx0, xn, hc_dim, nt);
++        xn = ggml_mul(ctx0, xn, w_norm);
++    }
+     cb(xn, "hc_norm", il);
+ 
+-    ggml_tensor * lo = build_lora_mm(w_down, xn);
++    auto pair = rq4_decode_pair(ctx0, model, loras, xn, w_down, w_inject);
++    ggml_tensor * lo = pair.first ? pair.first : build_lora_mm(w_down, xn);
+     lo = ggml_silu(ctx0, ggml_scale(ctx0, lo, 1.0f / (float) hc));
+-    ggml_tensor * gate = ggml_sigmoid(ctx0, build_lora_mm(w_up, lo));
++    ggml_tensor * logits = build_lora_mm(w_up, lo);
++    if (fast && n_embd == 2048 && rq4_use_hc(w_down) && rq4_hc_shape(xn, 8192) && rq4_hc_shape(logits, 8192)) {
++        ggml_tensor * args[] = {xn, logits};
++        auto mixed = ggml_custom_4d(ctx0, GGML_TYPE_F32, 2048, 1, 1, 1, args, 2, rq4_hc_cpu, 1, reinterpret_cast<void *>(RQ4_MIX));
++        cb(mixed, "hc_mixed", il);
++        if (inject) {
++            *inject = pair.second ? pair.second : build_lora_mm(w_inject, xn);
++            cb(*inject, "hc_inject", il);
++        }
++        return mixed;
++    }
++    ggml_tensor * gate = ggml_sigmoid(ctx0, logits);
+     cb(gate, "hc_gate", il);
+ 
+     ggml_tensor * gated = ggml_mul(ctx0, xn, gate);
+     gated = ggml_reshape_3d(ctx0, gated, n_embd, hc, nt);
+ 
+     // collapse the streams by their mean
+-    ggml_tensor * mixed = ggml_view_2d(ctx0, gated, n_embd, nt,
+-            ggml_row_size(gated->type, n_embd) * hc, 0);
+-    mixed = ggml_cont(ctx0, mixed);
+-    for (int64_t c = 1; c < hc; ++c) {
+-        ggml_tensor * s = ggml_view_2d(ctx0, gated, n_embd, nt,
+-                ggml_row_size(gated->type, n_embd) * hc,
+-                ggml_row_size(gated->type, n_embd) * c);
+-        mixed = ggml_add(ctx0, mixed, s);
++    ggml_tensor * mixed;
++    if (fast) {
++        // Each row is contiguous at T=1. Queue the views before the three
++        // ADDs so Metal can fuse the chain without changing summation order.
++        ggml_tensor * rows[4];
++        for (int c = 0; c < 4; ++c) {
++            rows[c] = ggml_view_1d(ctx0, gated, n_embd, c * gated->nb[1]);
++            ggml_build_forward_expand(gf, rows[c]);
++        }
++        mixed = rows[0];
++        for (int c = 1; c < 4; ++c) {
++            mixed = ggml_add(ctx0, mixed, rows[c]);
++        }
++    } else {
++        mixed = ggml_view_2d(ctx0, gated, n_embd, nt,
++                ggml_row_size(gated->type, n_embd) * hc, 0);
++        mixed = ggml_cont(ctx0, mixed);
++        for (int64_t c = 1; c < hc; ++c) {
++            ggml_tensor * s = ggml_view_2d(ctx0, gated, n_embd, nt,
++                    ggml_row_size(gated->type, n_embd) * hc,
++                    ggml_row_size(gated->type, n_embd) * c);
++            mixed = ggml_add(ctx0, mixed, s);
++        }
+     }
+     mixed = ggml_scale(ctx0, mixed, 1.0f / (float) hc);
+     cb(mixed, "hc_mixed", il);
+ 
+     if (inject) {
+-        *inject = build_lora_mm(w_inject, xn);
++        *inject = pair.second ? pair.second : build_lora_mm(w_inject, xn);
+         cb(*inject, "hc_inject", il);
+     }
+ 
+@@ -300,6 +430,16 @@
+     const int64_t hc = hparams.dsv4_hc_mult;
+     const int64_t nt = residual->ne[2];
+ 
++    const auto & rq = static_cast<const llama_model_qwen4exp &>(model).rq4_data;
++    if (rq && rq->layers.empty() && n_tokens == 1 && nt == 1 && hc == 4 && n_embd == 2048 &&
++        il >= 0 && rq4_use_hc(model.layers[il].hc_ffn_down) && rq4_hc_shape(residual, 2048, 4) &&
++        rq4_hc_shape(block_out, 2048) && rq4_hc_shape(inject, 4)) {
++        ggml_tensor * args[] = {residual, block_out, inject};
++        auto cur = ggml_custom_4d(ctx0, GGML_TYPE_F32, 2048, 4, 1, 1, args, 3, rq4_hc_cpu, 1, reinterpret_cast<void *>(RQ4_COMBINE));
++        cb(cur, "hc_combine", il);
++        return cur;
++    }
++
+     // 2*sigmoid centres the scatter weights on 1, so a zero injection is a plain residual add
+     ggml_tensor * w = ggml_sigmoid(ctx0, ggml_scale(ctx0, inject, 1.0f / (float) hc));
+     w = ggml_scale(ctx0, w, 2.0f);
+@@ -427,11 +567,16 @@
+     const int64_t n_seqs       = ubatch.n_seqs;
+     const int64_t n_seq_tokens = ubatch.n_seq_tokens;
+ 
+-    ggml_tensor * qkv_mixed = build_lora_mm(model.layers[il].wqkv, input, model.layers[il].wqkv_s);
++    const auto & layer = model.layers[il];
++    std::pair<ggml_tensor *, ggml_tensor *> pair;
++    if (!layer.wqkv_s && !layer.wqkv_gate_s) {
++        pair = rq4_decode_pair(ctx0, model, loras, input, layer.wqkv, layer.wqkv_gate);
++    }
++    ggml_tensor * qkv_mixed = pair.first ? pair.first : build_lora_mm(layer.wqkv, input, layer.wqkv_s);
+     qkv_mixed = ggml_reshape_3d(ctx0, qkv_mixed, qkv_mixed->ne[0], n_seq_tokens, n_seqs);
+     cb(qkv_mixed, "linear_attn_qkv_mixed", il);
+ 
+-    ggml_tensor * z = build_lora_mm(model.layers[il].wqkv_gate, input, model.layers[il].wqkv_gate_s);
++    ggml_tensor * z = pair.second ? pair.second : build_lora_mm(layer.wqkv_gate, input, layer.wqkv_gate_s);
+     cb(z, "z", il);
+ 
+     return { qkv_mixed, z };
+@@ -835,14 +980,19 @@
+     ggml_tensor * qkv_mixed = qkvz.first;
+     ggml_tensor * z         = qkvz.second;
+ 
+-    ggml_tensor * beta = build_lora_mm(model.layers[il].ssm_beta, cur, model.layers[il].ssm_beta_s);
++    const auto & layer = model.layers[il];
++    std::pair<ggml_tensor *, ggml_tensor *> pair;
++    if (!layer.ssm_beta_s && !layer.ssm_alpha_s) {
++        pair = rq4_decode_pair(ctx0, model, loras, cur, layer.ssm_beta, layer.ssm_alpha);
++    }
++    ggml_tensor * beta = pair.first ? pair.first : build_lora_mm(layer.ssm_beta, cur, layer.ssm_beta_s);
+     beta = ggml_reshape_4d(ctx0, beta, 1, num_v_heads, n_seq_tokens, n_seqs);
+     cb(beta, "beta", il);
+ 
+     beta = ggml_sigmoid(ctx0, beta);
+     cb(beta, "beta_sigmoid", il);
+ 
+-    ggml_tensor * alpha = build_lora_mm(model.layers[il].ssm_alpha, cur, model.layers[il].ssm_alpha_s);
++    ggml_tensor * alpha = pair.second ? pair.second : build_lora_mm(layer.ssm_alpha, cur, layer.ssm_alpha_s);
+     alpha = ggml_reshape_3d(ctx0, alpha, num_v_heads, n_seq_tokens, n_seqs);
+     cb(alpha, "alpha", il);
+ 
+@@ -867,7 +1017,13 @@
+     ggml_tensor * conv_input = build_conv_state_at(inp, conv_states_all, qkv_mixed,
+             conv_kernel_size - 1, conv_channels, il);
+ 
+-    ggml_tensor * state = build_rs(inp, ssm_states_all, hparams.n_embd_s(), n_seqs);
++    // The only source of a non-reset, single-slot state is row zero.
++    // Keep the standard gather for snapshot, reset and multi-slot graphs.
++    const auto & table = static_cast<const llama_model_qwen4exp &>(model).rq4_data;
++    const bool one = table && table->layers.empty() && !cparams.n_rs_seq && n_seqs == 1 && mctx_cur->get_head() == 0 &&
++        mctx_cur->get_size() == 1 && mctx_cur->get_n_rs() == 1 && mctx_cur->get_rs_z() < 0 &&
++        ssm_states_all->type == GGML_TYPE_F32 && ggml_nelements(ssm_states_all) == hparams.n_embd_s();
++    ggml_tensor * state = one ? ssm_states_all : build_rs(inp, ssm_states_all, hparams.n_embd_s(), n_seqs);
+     state = ggml_reshape_4d(ctx0, state, head_v_dim, head_v_dim, num_v_heads, n_seqs);
+     cb(state, "state_predelta", il);
+ 
+@@ -1004,10 +1160,13 @@
+ 
+     bool can_reuse(const llm_graph_params & params) override {
+         mctx = static_cast<const llama_memory_hybrid_idx_context *>(params.mctx)->get_attn();
+-        return rows->ne[0] == (int64_t) pmodel.hparams.ple_n_heads * params.ubatch.n_tokens;
++        const int64_t count = int64_t(pmodel.hparams.ple_n_heads) * params.ubatch.n_tokens;
++        return decoded ? decoded->ne[1] == count : rows->ne[0] == count;
+     }
+ 
+     ggml_tensor * rows = nullptr;   // I32 [ple_n_heads * n_tokens]
++    ggml_tensor * decoded = nullptr;
++    std::vector<float> scratch;
+ 
+     const llama_model_qwen4exp & pmodel;
+ 
+@@ -1078,6 +1237,16 @@
+         }
+     }
+ 
++    if (decoded) {
++        GGML_ASSERT(decoded->ne[1] == int64_t(idx.size()));
++        scratch.resize(idx.size() * 128);
++        for (size_t i = 0; i < idx.size(); ++i) {
++            GGML_ASSERT(size_t(idx[i]) < 128 * rq4::Bundle::rows);
++            pmodel.rq4_data->lookup(size_t(idx[i]), scratch.data() + 128 * i);
++        }
++        ggml_backend_tensor_set(decoded, scratch.data(), 0, scratch.size() * sizeof(float));
++        return;
++    }
+     ggml_backend_tensor_set(rows, idx.data(), 0, idx.size()*ggml_element_size(rows));
+ }
+ 
+@@ -1137,6 +1306,18 @@
+     auto ple_inp = std::make_unique<llm_graph_input_ple>(
+             static_cast<const llama_model_qwen4exp &>(model), mctx_hyb->get_attn());
+ 
++    // Resolve the 16 rows alongside the CPU token hashes. This avoids an
++    // extra CPU graph partition and subsequent transfer during decode.
++    const auto & table = ple_inp->pmodel.rq4_data;
++    if (table && table->layers.empty() && n_tokens == 1) {
++        auto * decoded = ggml_new_tensor_2d(ctx0, GGML_TYPE_F32, 128, n_heads * n_tokens);
++        ggml_set_input(decoded);
++        ple_inp->decoded = decoded;
++        res->add_input(std::move(ple_inp));
++        auto * emb = ggml_reshape_2d(ctx0, decoded, 128 * n_heads, n_tokens);
++        cb(emb, "ple_embd", -1);
++        return emb;
++    }
+     ple_inp->rows = ggml_new_tensor_1d(ctx0, GGML_TYPE_I32, n_heads * n_tokens);
+     ggml_set_input(ple_inp->rows);
+     ggml_tensor * rows = ple_inp->rows;
+--- a/ggml/src/ggml-metal/ggml-metal-device.cpp
++++ b/ggml/src/ggml-metal/ggml-metal-device.cpp
+@@ -992,7 +992,14 @@
+     const int16_t r3 = (int16_t) (ne13 / ne03);
+ 
+     snprintf(base, 256, "kernel_mul_mv_%s_%s%s", ggml_type_name(tsrc0), ggml_type_name(tsrc1), suffix);
+-    snprintf(name, 256, "%s_nsg=%d_ne12=%d_r2=%d_r3=%d", base, nsg, ne12, r2, r3);
++    // Only use complete tiles. Each SIMD group now computes four times as many rows.
++    const bool pack = tsrc0 == GGML_TYPE_Q4_K &&
++            ne00 == 256 && ne01 == 8192 && ne11 == 1 && ne12 == 1 && ne13 == 1 &&
++            ne01 % (nr0*nsg*4) == 0;
++    if (pack) {
++        nr0 *= 4;
++    }
++    snprintf(name, 256, "%s_nsg=%d_ne12=%d_r2=%d_r3=%d_pack=%d", base, nsg, ne12, r2, r3, pack);
+ 
+     ggml_metal_pipeline_with_params res = ggml_metal_library_get_pipeline(lib, name);
+     if (!res.pipeline) {
+@@ -1002,6 +1009,7 @@
+         ggml_metal_cv_set_int16(cv, (int16_t) ne12, FC_MUL_MV + 2);
+         ggml_metal_cv_set_int16(cv, r2,             FC_MUL_MV + 3);
+         ggml_metal_cv_set_int16(cv, r3,             FC_MUL_MV + 4);
++        ggml_metal_cv_set_bool (cv, pack,           FC_MUL_MV + 5);
+ 
+         res = ggml_metal_library_compile_pipeline(lib, base, name, cv);
+ 
+@@ -1222,7 +1230,13 @@
+     };
+ 
+     snprintf(base, 256, "kernel_mul_mv_id_%s_%s%s", ggml_type_name(tsrc0), ggml_type_name(tsrc1), suffix);
+-    snprintf(name, 256, "%s_nsg=%d", base, nsg);
++    const bool iq2_down = (tsrc0 == GGML_TYPE_IQ2_XXS || tsrc0 == GGML_TYPE_IQ2_XS) &&
++            ne00 == 512 && ne01 == 2048 && ne02 == 256 && ne11 == 8 && ne12 == 1 && ne13 == 1;
++    const bool pack = iq2_down && ne01 % (nr0*nsg*2) == 0;
++    if (pack) {
++        nr0 *= 2;
++    }
++    snprintf(name, 256, "%s_nsg=%d_pack=%d", base, nsg, pack);
+ 
+     ggml_metal_pipeline_with_params res = ggml_metal_library_get_pipeline(lib, name);
+     if (!res.pipeline) {
+@@ -1232,6 +1246,7 @@
+         ggml_metal_cv_set_int16(cv, 1,   FC_MUL_MV + 2);
+         ggml_metal_cv_set_int16(cv, 1,   FC_MUL_MV + 3);
+         ggml_metal_cv_set_int16(cv, 1,   FC_MUL_MV + 4);
++        ggml_metal_cv_set_bool (cv, pack, FC_MUL_MV + 5);
+ 
+         res = ggml_metal_library_compile_pipeline(lib, base, name, cv);
+ 
+@@ -1331,6 +1346,13 @@
+         res = ggml_metal_library_compile_pipeline(lib, base, name, nullptr);
+     }
+ 
++    return res;
++}
++
++ggml_metal_pipeline_with_params ggml_metal_library_get_pipeline_rq4_hc(ggml_metal_library_t lib, bool mix) {
++    const char * name = mix ? "kernel_rq4_mix" : "kernel_rq4_combine";
++    auto res = ggml_metal_library_get_pipeline(lib, name);
++    if (!res.pipeline) { res = ggml_metal_library_compile_pipeline(lib, name, name, nullptr); }
+     return res;
+ }
+ 
+--- a/ggml/src/ggml-metal/ggml-metal-device.h
++++ b/ggml/src/ggml-metal/ggml-metal-device.h
+@@ -148,6 +148,8 @@
+ struct ggml_metal_pipeline_with_params ggml_metal_library_get_pipeline_argsort           (ggml_metal_library_t lib, const struct ggml_tensor * op);
+ struct ggml_metal_pipeline_with_params ggml_metal_library_get_pipeline_argsort_merge     (ggml_metal_library_t lib, const struct ggml_tensor * op);
+ struct ggml_metal_pipeline_with_params ggml_metal_library_get_pipeline_fwht              (ggml_metal_library_t lib, int n);
++bool ggml_metal_rq4_hc_supported(const struct ggml_tensor * op);
++struct ggml_metal_pipeline_with_params ggml_metal_library_get_pipeline_rq4_hc(ggml_metal_library_t lib, bool mix);
+ struct ggml_metal_pipeline_with_params ggml_metal_library_get_pipeline_rq3(ggml_metal_library_t lib);
+ struct ggml_metal_pipeline_with_params ggml_metal_library_get_pipeline_rotquant_rotate   (ggml_metal_library_t lib, enum ggml_type type);
+ struct ggml_metal_pipeline_with_params ggml_metal_library_get_pipeline_rotquant_mul_mv   (ggml_metal_library_t lib);
+--- a/ggml/src/ggml-metal/ggml-metal-device.m
++++ b/ggml/src/ggml-metal/ggml-metal-device.m
+@@ -774,6 +774,24 @@
+     if (!impl || !impl->identify || !impl->encode) { return false; }
+     const struct ggml_metal_rq4_dispatch * expected = NULL;
+     return atomic_compare_exchange_strong(&rq4_dispatch, &expected, impl) || expected == impl;
++}
++
++static bool rq4_hc_shape(const struct ggml_tensor * t, int n, int rows) {
++    return t && t->type == GGML_TYPE_F32 && ggml_is_matrix(t) && ggml_is_contiguous(t) &&
++           t->ne[0] == n && t->ne[1] == rows;
++}
++
++bool ggml_metal_rq4_hc_supported(const struct ggml_tensor * op) {
++    if (op->op != GGML_OP_CUSTOM || op->src[3]) { return false; }
++    struct ggml_custom_op_params params;
++    memcpy(&params, op->op_params, sizeof(params));
++    const uintptr_t tag = (uintptr_t)params.userdata;
++    if (tag == 0x52484331) {
++        return !op->src[2] && rq4_hc_shape(op,2048,1) && rq4_hc_shape(op->src[0],8192,1) &&
++               rq4_hc_shape(op->src[1],8192,1);
++    }
++    return tag == 0x52484332 && rq4_hc_shape(op,2048,4) && rq4_hc_shape(op->src[0],2048,4) &&
++           rq4_hc_shape(op->src[1],2048,1) && rq4_hc_shape(op->src[2],4,1);
+ }
+ 
+ bool ggml_metal_rq4_supported(const struct ggml_tensor * op) {
+@@ -1870,6 +1888,7 @@
+                 const struct ggml_custom_op_params * params =
+                     (const struct ggml_custom_op_params *) op->op_params;
+                 const uintptr_t magic = (uintptr_t) params->userdata;
++                if (magic == 0x52484331 || magic == 0x52484332) { return ggml_metal_rq4_hc_supported(op); }
+                 if (magic == GGML_METAL_RQ_ROTATE_MAGIC) {
+                     const struct ggml_tensor * input = op->src[0];
+                     const struct ggml_tensor * rotation = op->src[1];
+--- a/ggml/src/ggml-metal/ggml-metal-ops.cpp
++++ b/ggml/src/ggml-metal/ggml-metal-ops.cpp
+@@ -2288,6 +2288,18 @@
+     const ggml_custom_op_params * params =
+         reinterpret_cast<const ggml_custom_op_params *>(op->op_params);
+     const uintptr_t magic = reinterpret_cast<uintptr_t>(params->userdata);
++
++    if (magic == 0x52484331 || magic == 0x52484332) {
++        GGML_ASSERT(ggml_metal_rq4_hc_supported(op));
++        const bool mix = magic == 0x52484331;
++        ggml_metal_encoder_set_pipeline(enc, ggml_metal_library_get_pipeline_rq4_hc(lib, mix));
++        ggml_metal_encoder_set_buffer(enc, ggml_metal_get_buffer_id(op), 0);
++        for (int i = 0; i < (mix ? 2 : 3); ++i) {
++            ggml_metal_encoder_set_buffer(enc, ggml_metal_get_buffer_id(op->src[i]), i + 1);
++        }
++        ggml_metal_encoder_dispatch_threadgroups(enc, mix ? 16 : 64, 1, 1, 128, 1, 1);
++        return 1;
++    }
+ 
+     if (ggml_metal_rq4_supported(op)) {
+         const ggml_metal_buffer_id buffers[] = {
+--- a/ggml/src/ggml-metal/kernels/mul_mv.metal
++++ b/ggml/src/ggml-metal/kernels/mul_mv.metal
+@@ -213,6 +213,21 @@
+ constant short FC_mul_mv_ne12  [[function_constant(FC_MUL_MV + 2)]];
+ constant short FC_mul_mv_r2    [[function_constant(FC_MUL_MV + 3)]];
+ constant short FC_mul_mv_r3    [[function_constant(FC_MUL_MV + 4)]];
++constant bool  FC_rq4_pack     [[function_constant(FC_MUL_MV + 5)]];
++
++// Keep the original per-lane dot products and simd_sum. The unused lanes
++// of each reduction are zero, just as when one row occupied the whole SIMD.
++template<int parts, int rows>
++inline void rq4_store_rows(device float * dst, thread const float * sums, ushort lane, float scale) {
++    FOR_UNROLL (int row = 0; row < rows; ++row) {
++        FOR_UNROLL (int part = 0; part < parts; ++part) {
++            const float sum = simd_sum(lane / (32/parts) == part ? sums[row] : 0.0f);
++            if (lane == 0) {
++                dst[part*rows + row] = sum * scale;
++            }
++        }
++    }
++}
+ 
+ template<typename block_q_type, short NR0, typename args_t>
+ void mul_vec_q_n_f32_impl(
+@@ -1519,7 +1534,7 @@
+     constexpr uint16_t kmask2 = 0x0f0f;
+     constexpr uint16_t kmask3 = 0xc0c0;
+ 
+-    const short ix = tiisg/8;  // 0...3
++    const short ix = FC_rq4_pack ? 0 : tiisg/8;
+     const short it = tiisg%8;  // 0...7
+     const short iq = it/4;     // 0 or 1
+     const short ir = it%4;     // 0...3
+@@ -1530,7 +1545,8 @@
+     const int r1 = tgpig.y;
+     const int im = tgpig.z;
+ 
+-    const int first_row = (r0 * NSG + sgitg) * nr0;
++    const int base_row = (r0 * NSG + sgitg) * nr0 * (FC_rq4_pack ? 4 : 1);
++    const int first_row = base_row + (FC_rq4_pack ? tiisg/8 * nr0 : 0);
+ 
+     const uint i12 = im%FC_mul_mv_ne12;
+     const uint i13 = im/FC_mul_mv_ne12;
+@@ -1602,6 +1618,11 @@
+     }
+ 
+     device float * dst_f32 = (device float *) dst + (int64_t)im*args.ne0*args.ne1 + (int64_t)r1*args.ne0;
++
++    if (FC_rq4_pack) {
++        rq4_store_rows<4, nr0>(dst_f32 + base_row, sumf, tiisg, 1.0f);
++        return;
++    }
+ 
+     for (int row = 0; row < nr0 && first_row + row < args.ne0; ++row) {
+         float sum_all = simd_sum(sumf[row]);
+@@ -1883,7 +1904,8 @@
+     const int r1 = tgpig.y;
+     const int im = tgpig.z;
+ 
+-    const int first_row = (r0 * NSG + sgitg) * nr0;
++    const int base_row = (r0 * NSG + sgitg) * nr0 * (FC_rq4_pack ? 2 : 1);
++    const int first_row = base_row + (FC_rq4_pack ? tiisg/16 * nr0 : 0);
+ 
+     const uint i12 = im%FC_mul_mv_ne12;
+     const uint i13 = im/FC_mul_mv_ne12;
+@@ -1911,7 +1933,7 @@
+         threadgroup_barrier(mem_flags::mem_threadgroup);
+     }
+ 
+-    const int ix = tiisg;
++    const int ix = FC_rq4_pack ? tiisg%16 : tiisg;
+ 
+     device const float * y4 = y + 32 * ix;
+ 
+@@ -1952,6 +1974,11 @@
+ 
+     device float * dst_f32 = (device float *) dst + (uint64_t)im*args.ne0*args.ne1 + (uint64_t)r1*args.ne0;
+ 
++    if (FC_rq4_pack) {
++        rq4_store_rows<2, nr0>(dst_f32 + base_row, sumf, tiisg, 0.25f);
++        return;
++    }
++
+     for (int row = 0; row < nr0 && first_row + row < args.ne0; ++row) {
+         float sum_all = simd_sum(sumf[row]);
+         if (tiisg == 0) {
+@@ -1991,7 +2018,8 @@
+     const int r1 = tgpig.y;
+     const int im = tgpig.z;
+ 
+-    const int first_row = (r0 * NSG + sgitg) * nr0;
++    const int base_row = (r0 * NSG + sgitg) * nr0 * (FC_rq4_pack ? 2 : 1);
++    const int first_row = base_row + (FC_rq4_pack ? tiisg/16 * nr0 : 0);
+ 
+     const uint i12 = im%FC_mul_mv_ne12;
+     const uint i13 = im/FC_mul_mv_ne12;
+@@ -2019,7 +2047,7 @@
+         threadgroup_barrier(mem_flags::mem_threadgroup);
+     }
+ 
+-    const int ix = tiisg;
++    const int ix = FC_rq4_pack ? tiisg%16 : tiisg;
+ 
+     device const float * y4 = y + 32 * ix;
+ 
+@@ -2069,6 +2097,11 @@
+     }
+ 
+     device float * dst_f32 = (device float *) dst + (uint64_t)im*args.ne0*args.ne1 + (uint64_t)r1*args.ne0;
++
++    if (FC_rq4_pack) {
++        rq4_store_rows<2, nr0>(dst_f32 + base_row, sumf, tiisg, 0.25f);
++        return;
++    }
+ 
+     for (int row = 0; row < nr0 && first_row + row < args.ne0; ++row) {
+         float sum_all = simd_sum(sumf[row]);
+--- a/ggml/src/ggml-metal/kernels/rotquant.metal
++++ b/ggml/src/ggml-metal/kernels/rotquant.metal
+@@ -1,4 +1,29 @@
+ #include "common.h"
++
++kernel void kernel_rq4_mix(device float * out [[buffer(0)]],
++                           device const float * x [[buffer(1)]],
++                           device const float * gate [[buffer(2)]],
++                           uint i [[thread_position_in_grid]]) {
++#pragma clang fp contract(off)
++    float sum = x[i] * (1 / (1 + exp(-gate[i])));
++    for (uint j = i + 2048; j < 8192; j += 2048) {
++        const float product = x[j] * (1 / (1 + exp(-gate[j])));
++        sum = sum + product;
++    }
++    out[i] = sum * 0.25f;
++}
++
++kernel void kernel_rq4_combine(device float * out [[buffer(0)]],
++                               device const float * residual [[buffer(1)]],
++                               device const float * block [[buffer(2)]],
++                               device const float * inject [[buffer(3)]],
++                               uint i [[thread_position_in_grid]]) {
++#pragma clang fp contract(off)
++    const float g = inject[i / 2048] * 0.25f;
++    const float weight = (1 / (1 + exp(-g))) * 2.0f;
++    const float delta = block[i % 2048] * weight;
++    out[i] = residual[i] + delta;
++}
+ 
+ constant float rotquant_codebook[16] = {
+     -2.7338738441467285f, -2.0704751014709473f,
+--- a/ggml/src/ggml-metal/ggml-metal-context.m
++++ b/ggml/src/ggml-metal/ggml-metal-context.m
+@@ -444,7 +444,9 @@
+     }
+ 
+     // number of nodes encoded by the main thread (empirically determined)
+-    const int n_main = MAX(64, 0.1*gf->n_nodes);
++    // A small initial buffer starts GPU execution while the workers encode
++    // the rest of this hybrid's large graph. Keep the default for other models.
++    const int n_main = getenv("RQ4_NGRAM_DIR") ? 128 : MAX(64, 0.1*gf->n_nodes);
+ 
+     // number of threads in addition to the main thread
+     const int n_cb = ctx->n_cb;
+@@ -663,6 +665,9 @@
+ }
+ 
+ void ggml_metal_set_n_cb(ggml_metal_t ctx, int n_cb) {
++    if (n_cb == 1 && getenv("RQ4_NGRAM_DIR")) {
++        n_cb = 4;
++    }
+     if (ctx->n_cb != n_cb) {
+         ctx->n_cb = MIN(n_cb, GGML_METAL_MAX_COMMAND_BUFFERS);
+ 

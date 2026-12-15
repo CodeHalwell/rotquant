@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
 """Generate the focused packed-artifact Colab; no inherited string rewrites."""
+import sys
 from pathlib import Path
 from textwrap import dedent
 
 import nbformat
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.colab_notebook_pins import install_cell
 
 OUTPUT = Path("notebooks/qwen35_4b_packed_validation_colab.ipynb")
 REVALIDATION_OUTPUT = Path("notebooks/qwen35_4b_packed_revalidation_colab.ipynb")
@@ -147,11 +153,8 @@ def build_notebook(*, revalidate=False):
         persistent log files. An explicit cell interruption stops the process
         group; closing/reconnecting the browser does not depend on a stdout pipe.
         '''),
-        code('''
-        packages = ["transformers==5.9.0", "datasets==4.8.5", "accelerate==1.13.0",
-                    "safetensors==0.7.0", "sentencepiece==0.2.1", "scipy==1.15.3",
-                    "pyyaml==6.0.3", "pandas==2.3.3", "huggingface_hub==1.17.0",
-                    "ninja==1.13.0", "nbformat==5.10.4"]
+        install_cell('''
+        packages = COLAB_PACKAGES
         run_live([sys.executable, "-m", "pip", "install", *packages], "install")
         run_live([sys.executable, "-m", "pip", "install", "-e", str(REPO_DIR), "--no-deps"], "install-project")
         os.environ.update({"MAX_JOBS": "2", "NVCC_THREADS": "2"})
@@ -171,7 +174,7 @@ def build_notebook(*, revalidate=False):
             if REQUIRE_FAST_HADAMARD:
                 raise RuntimeError(f"Fast kernel failed: inspect {LOG_ROOT}. Set REQUIRE_FAST_HADAMARD=False only to accept a slow fallback.")
             print("WARNING: slower pure-torch rotation selected.")
-        '''),
+        ''', "ninja", "pandas", "nbformat"),
         md("### 4. Optional authentication"),
         code('''
         if USE_HF_SECRET:
