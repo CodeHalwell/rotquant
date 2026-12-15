@@ -89,11 +89,11 @@ def _longest(docs, rows):
     return 0
 
 
-def _select(split, lines, state, train_urls, train_spans):
+def _select(split, lines, state, train_urls, train_spans, *, first=None):
     before, after, history, excluded, urls = state
     seen = {span for ids in history.values() for span in _spans(ids)}
     selected, rejected = [], Counter()
-    for row in range(FIRST[split], len(lines)):
+    for row in range(FIRST[split] if first is None else first, len(lines)):
         if row in excluded:
             rejected["previous_row_label"] += 1
             continue

@@ -99,7 +99,8 @@ def test_parent_weight_readers_are_excluded(parent):
     with pytest.raises(ValueError):
         optimize_model(unsafe)
     container = nn.ModuleDict({"unsafe": unsafe, "safe": nn.Linear(16, 16)}).eval()
-    optimize_model(container, RotQuantConfig(group_size=8, rotation_block=8))
+    with pytest.warns(UserWarning, match="Low quantization coverage"):
+        optimize_model(container, RotQuantConfig(group_size=8, rotation_block=8))
     with torch.inference_mode():
         x = container["safe"](torch.randn(1, 4, 16))
         if parent == "attention":

@@ -280,7 +280,7 @@ class HybridSource(Source):
         return state, None if head is None else self.decode(head, device="cuda")
 
 
-def losses(source, hidden, docs, correction=None):
+def losses(source, hidden, docs, correction=None, *, observe=None):
     state, head = source.final()
     all_losses = []
     for h, doc in zip(hidden, docs, strict=True):
@@ -289,6 +289,8 @@ def losses(source, hidden, docs, correction=None):
         if correction is not None:
             logits = correction(logits)
         all_losses.append(F.cross_entropy(logits[:-1], doc[1:], reduction="none").cpu())
+        if observe is not None:
+            observe(logits[:-1])
         del logits, z
     return torch.stack(all_losses)
 

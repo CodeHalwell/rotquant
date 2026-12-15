@@ -171,7 +171,7 @@ def _decision(split, path, digest, identity):
     return digest
 
 
-def _native(bridge, body, ids, tokens, output, extra):
+def _native(bridge, body, ids, tokens, output, extra, *, observe=None):
     inputs = output / "ids.i64"
     inputs.write_bytes(ids.numpy().tobytes())
     cmd = [bridge, body, inputs, tokens, "99", "8", str(len(ids))]
@@ -181,7 +181,7 @@ def _native(bridge, body, ids, tokens, output, extra):
         subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=log, env={**env, **extra}) as proc,
     ):
         try:
-            losses = stock._losses(proc.stdout, ids)
+            losses = stock._losses(proc.stdout, ids, observe=observe)
         except BaseException:
             if proc.poll() is None:
                 proc.terminate()

@@ -1,0 +1,22 @@
+{
+  "format": "rotquant-recipe-v1",
+  "model": "unsloth/Qwen3.5-4B",
+  "revision": "3764fa359b9082ea5a1e4a5e3ac3aaf6e9671636",
+  "output_root": "../runs",
+  "settings": {
+    "seed": 0,
+    "max_bytes": 2750000000,
+    "max_ppl_increase": 0.02,
+    "teacher_top_k": 64,
+    "max_cache_kl": 0.02,
+    "compute_budget": 7200,
+    "objective": "quality",
+    "bits": [3, 4, 5, 6],
+    "joint": true,
+    "ternary_blocks": [128],
+    "vision_bits": 6,
+    "vocabulary": "6",
+    "eval_length": 2048,
+    "context_length": 32768
+  }
+}

@@ -24,17 +24,32 @@ Later launches reuse the downloads and build.
 
 ## Recent checkpoints
 
-| Model | Complete size | Text perplexity change | Evaluation |
+| Model | Complete size | C4 perplexity change | Evaluation |
 | --- | ---: | ---: | --- |
 | [Qwen4-35B-A3B with confidence calibration](docs/qwen4_blind.md) | 11.994 GB | +1.975% vs BF16 | 512 fresh C4 documents on a T4 |
 | [Qwen4-35B-A3B hybrid](docs/qwen4_14998_report.md) | 14.998 GB | −0.366% vs BF16 | 256 different C4 documents |
 | [Qwen3.5-4B with mixed W3/W4 vision](docs/joint_265_t4.md) | 2.649 GB | +0.73% vs FP16 | 26 C4 windows |
 | [Qwen3.5-4B with W6 vision](docs/joint_4b_t4.md) | 2.749 GB | +0.73% vs FP16 | The same 26 windows |
 
-The Qwen4 runs use different samples. The 12 GB result has a paired 95%
-interval of +0.96% to +3.05%. Qwen3.5 text scores do not measure vision quality.
+Both Qwen4 packages use [Unsloth's UD-IQ1_S backbone](docs/qwen4_14998_report.md)
+with RotQuant's compressed n-gram table and output calibration. Each English C4
+document supplied 127 next-token predictions. The paired 95% intervals on the
+different samples were **+0.96% to +3.05%** for 12 GB and **−1.496% to +0.798%**
+for 15 GB. The 12 GB interval crosses +2%. Lower perplexity alone cannot establish
+teacher fidelity. These historical runs predate the
+[fresh teacher KL and top-1 checks](docs/qwen4_fidelity.md).
+Qwen3.5 text scores do not measure vision quality.
 
 ## Compression workflow
+
+**Automate a run** with the [Python SDK and CLI](docs/compression_sdk.md),
+[versioned recipes](recipes/) or the [RotQuant agent skill](.agents/skills/rotquant-compress/SKILL.md).
+Start with a metadata plan, then supply development and unused confirmation
+documents. Each invocation creates a new run directory.
+
+```bash
+uv run --extra eval python -m rotquant recipe recipes/qwen35-4b.json --plan-only
+```
 
 **Compress a new model** with [the automatic workflow](docs/auto_compress.md).
 It checks the model layout and budgets, caches rotated weight variants, selects

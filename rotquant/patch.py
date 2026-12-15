@@ -22,7 +22,7 @@ import torch
 from torch import nn
 
 from ._internal import cpu_staging_linear, get_parent, rotate_hessian
-from .adapters import resolve_model_adapter
+from .adapters import projection_coverage, resolve_model_adapter
 from .linear import QuantLinear
 from .quantize import QuantConfig
 from .rotate import (
@@ -242,17 +242,31 @@ def patch_model(model: nn.Module, cfg: PatchConfig,
     include_terms = tuple(cfg.include) if cfg.include is not None else None
     exclude_terms = tuple(cfg.exclude or ())
     adapter = resolve_model_adapter(model, cfg.adapter)
-    support = adapter.inspect(model)
+    support = adapter.inspect(model, warn=False)
     if stats_out is not None:
         stats_out["model_support"] = support.to_dict()
+
+    def selected(name):
+        return (
+            (include_terms is None or any(term in name for term in include_terms))
+            and not any(term in name for term in exclude_terms)
+        )
+
     targets = [
         (name, module)
         for name, module in adapter.iter_quantizable_modules(model)
-        if (include_terms is None or any(term in name for term in include_terms))
-        and not any(term in name for term in exclude_terms)
+        if selected(name)
     ]
+    if targets:
+        validate_projection_aliases(model, targets, support.excluded_modules)
+    coverage = projection_coverage(model, (module for _, module in targets))
     if stats_out is not None:
         stats_out["patched_modules"] = 0
+        stats_out["coverage"] = coverage.to_dict()
+    if targets or coverage.dense_experts:
+        # Users can explicitly target a supported subset such as attention.
+        # A generic full-model request must never skip routed experts silently.
+        coverage.check(allow_partial=not any(selected(k) for k in coverage.dense_experts))
     if not targets:
         logger.warning(
             "patch_model found NO nn.Linear or adapter-specific quantizable "
@@ -261,7 +275,6 @@ def patch_model(model: nn.Module, cfg: PatchConfig,
             adapter.name, include_terms, exclude_terms)
         return model
 
-    validate_projection_aliases(model, targets, support.excluded_modules)
     targets = unique_projection_targets(targets, cfg, hessians, activation_means)
 
     train_stats: list = []

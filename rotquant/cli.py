@@ -55,6 +55,7 @@ def parser():
     defaults = CompressionConfig()
     root = argparse.ArgumentParser(prog="rotquant")
     sub = root.add_subparsers(dest="command", required=True)
+    sub.add_parser("recipe", help="run a versioned JSON compression recipe")
     cmd = sub.add_parser(
         "compress",
         help="find the smallest verified packed model",
@@ -73,6 +74,14 @@ def parser():
     source.add_argument(
         "--smoke", action="store_true", help="exercise the path on built-in data, never promote"
     )
+    cmd.add_argument("--holdout-data", type=Path, help="verification file or directory of fresh batches")
+    cmd.add_argument("--holdout-ledger", type=Path, help="shared SQLite document history (default inside cache)")
+    cmd.add_argument("--regression-only", action="store_true", help="replay known documents without qualification")
+    cmd.add_argument("--teacher-top-k", type=int, default=defaults.teacher_top_k)
+    cmd.add_argument("--max-teacher-kl", type=float, help="maximum pooled teacher-to-export KL, nats")
+    cmd.add_argument("--min-top1-agreement", type=_fraction, help="minimum top-1 agreement with the teacher")
+    cmd.add_argument("--max-cache-kl", type=float, default=defaults.max_cache_kl, help="maximum dense-to-packed cache KL, nats")
+    cmd.add_argument("--min-cache-top1", type=_fraction, help="minimum paired cache top-1 agreement")
     cmd.add_argument(
         "--local-files-only", action="store_true", help="use only local model and data"
     )
@@ -197,6 +206,11 @@ def parser():
 def main(argv=None):
     from .auto import CompressionConfig, compress
 
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "recipe":
+        from .sdk import main as run_recipe
+
+        return run_recipe(argv[1:])
     args = vars(parser().parse_args(argv))
     args.pop("command")
     model = args.pop("model")
@@ -205,7 +219,7 @@ def main(argv=None):
     )
     options = {
         k: args.pop(k)
-        for k in ("cache_dir", "data", "local_files_only", "smoke", "plan_only", "revision")
+        for k in ("cache_dir", "data", "holdout_data", "holdout_ledger", "regression_only", "local_files_only", "smoke", "plan_only", "revision")
     }
     try:
         report = compress(
@@ -219,6 +233,9 @@ def main(argv=None):
         print(f"rotquant failed · {exc}", file=sys.stderr)
         return 1
     summary = {"status": report["status"], "report": str(output / "report.json")}
+    for key in ("holdout", "paired_quality", "fidelity", "cache_fidelity"):
+        if key in report:
+            summary[key] = report[key]
     if "plan" in report:
         summary["plan"] = report["plan"]
     if report["qualified"]:

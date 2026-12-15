@@ -166,13 +166,16 @@ def test_invalid_probability_mass_fails_closed():
 def test_recovery_checkpoints_reject_legacy_objectives_and_changed_temperature(tmp_path):
     path = tmp_path / "recovery.pt"
     contract = distillation_loss_contract(loss_config())
-    torch.save({"format": "rotquant-distill-v1"}, path)
-    with pytest.raises(ValueError, match="legacy"):
-        _load_distill_checkpoint(str(path), contract)
-    torch.save({"format": "rotquant-distill-v2", "loss_contract": contract}, path)
-    assert _load_distill_checkpoint(str(path), contract)["loss_contract"] == contract
+    identity = {"seed": 11}
+    for version in (1, 2):
+        torch.save({"format": f"rotquant-distill-v{version}", "loss_contract": contract}, path)
+        with pytest.raises(ValueError, match="legacy"):
+            _load_distill_checkpoint(str(path), contract, identity)
+    torch.save({"format": "rotquant-distill-v3", "loss_contract": contract,
+                "contract": identity}, path)
+    assert _load_distill_checkpoint(str(path), contract, identity)["loss_contract"] == contract
     with pytest.raises(ValueError, match="loss changed"):
-        _load_distill_checkpoint(str(path), {**contract, "temperature": 2})
+        _load_distill_checkpoint(str(path), {**contract, "temperature": 2}, identity)
 
 
 class PackedToyLM(nn.Module):
@@ -244,6 +247,64 @@ def test_legacy_resume_is_rejected_before_recovery_mutation(tmp_path):
     with pytest.raises(ValueError, match="legacy"):
         distill_packed_model(model, calls, "cpu", torch.float32, replace(
             config, distill_resume=True, distill_checkpoint_path=str(path)))
+    assert model.head._log_scale_multiplier is None
+
+
+@pytest.mark.parametrize("change", [
+    "seed", "recipe", "lr", "steps", "quant", "codes", "scales", "signs", "embedding",
+    "train", "validation", "selection", "target", "missing_contract",
+])
+def test_resume_requires_identical_recovery_problem(tmp_path, change):
+    path = tmp_path / "recovery.pt"
+    model, calls, cfg = packed_recovery_fixture(8)
+    cfg = replace(cfg, distill_checkpoint_path=str(path), distill_checkpoint_interval=1)
+    recipe = {"seed": 11, "rotation": "fwht"}
+    distill_packed_model(model, calls, "cpu", torch.float32, cfg, recipe=recipe)
+    model, calls, _ = packed_recovery_fixture(8)
+    cfg = replace(cfg, distill_resume=True)
+    if change == "seed":
+        recipe["seed"] += 1
+    elif change == "recipe":
+        recipe["rotation"] = "butterfly"
+    elif change == "lr":
+        cfg = replace(cfg, distill_scale_lr=1e-4)
+    elif change == "steps":
+        cfg = replace(cfg, distill_steps=cfg.distill_steps + 1)
+    elif change == "quant":
+        model.head._quant_config = replace(model.head._quant_config, seed=21)
+    elif change == "codes":
+        model.head.qweight.packed.data.view(-1)[0] ^= 1
+    elif change == "scales":
+        model.head.qweight.scales.view(-1)[0] ^= 1
+    elif change == "signs":
+        model.head.act_rotation.signs.neg_()
+    elif change == "embedding":
+        model.embedding.weight.detach()[0, 0] += 1
+    elif change in ("train", "validation", "selection"):
+        i = ("train", "validation", "selection").index(change)
+        calls[i].inputs["input_ids"][0, 0] ^= 1
+    elif change == "target":
+        calls[0].topk_indices = calls[0].topk_indices.roll(1, dims=-1)
+    elif change == "missing_contract":
+        state = torch.load(path, weights_only=True)
+        del state["contract"]
+        torch.save(state, path)
+    original = path.read_bytes()
+    with pytest.raises(ValueError, match="identity mismatch"):
+        distill_packed_model(model, calls, "cpu", torch.float32, cfg, recipe=recipe)
+    assert model.head._log_scale_multiplier is None
+    assert model.embedding.weight.requires_grad
+    assert path.read_bytes() == original
+
+
+def test_fresh_recovery_never_overwrites_an_existing_checkpoint(tmp_path):
+    path = tmp_path / "recovery.pt"
+    path.write_bytes(b"previous result")
+    model, calls, cfg = packed_recovery_fixture(8)
+    with pytest.raises(FileExistsError, match="checkpoint exists"):
+        distill_packed_model(model, calls, "cpu", torch.float32, replace(
+            cfg, distill_checkpoint_path=str(path), distill_checkpoint_interval=1))
+    assert path.read_bytes() == b"previous result"
     assert model.head._log_scale_multiplier is None
 
 

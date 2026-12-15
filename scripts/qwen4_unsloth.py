@@ -172,18 +172,27 @@ def _build(output, llama, ggml):
     }
 
 
-def _losses(stream, ids):
+class NoNativeLogits(RuntimeError):
+    """The bridge closed its output before returning any logits."""
+
+
+def _losses(stream, ids, *, observe=None):
     """Read only a single document of raw logits at a time, then score in FP32."""
     logits = torch.empty((WIDTH - 1, VOCAB), dtype=torch.float32)
     buf = memoryview(logits.numpy()).cast("B")
     losses = []
     for i, row in enumerate(ids):
-        if stream.readinto(buf) != len(buf):
+        received = stream.readinto(buf)
+        if i == 0 and received == 0:
+            raise NoNativeLogits("Missing native logits for document 0. See native.log")
+        if received != len(buf):
             raise RuntimeError(f"Missing native logits for document {i}. See native.log")
         nll = F.cross_entropy(logits, row[1:], reduction="none")
         if not torch.isfinite(nll).all():
             raise RuntimeError("Non-finite candidate NLL")
         losses.append(nll)
+        if observe is not None:
+            observe(logits)
         print(f"Document {i + 1}/{len(ids)} NLL {nll.mean().item():.6f}", flush=True)
     if stream.read(1):
         raise RuntimeError("Extra native logits")

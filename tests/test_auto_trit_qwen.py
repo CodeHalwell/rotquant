@@ -150,7 +150,8 @@ def test_auto_ternary_untied_qwen_roundtrip_and_new_scalar_width(tmp_path, monke
     monkeypatch.setattr(VariantBank, "fit_ternary", no_repack)
     monkeypatch.setattr(TritLinear, "from_linear", no_repack)
     warm = run("mixed", replace(settings, bits=("ternary", 2)))
-    assert warm["qualified"] and warm["calibration"]["sample_reused"]
+    assert warm["status"] == "regression_only" and not warm["qualified"]
+    assert not warm["holdout"]["fresh"] and warm["calibration"]["sample_reused"]
     assert warm["calibration_key"] == report["calibration_key"]
     assert warm["calibration"]["reused"] == warm["calibration"]["fitted"] == report["projections"]
     assert warm["vocabulary"] == report["vocabulary"]

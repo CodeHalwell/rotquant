@@ -52,6 +52,55 @@ def test_w4_ladder_has_source_and_matched_codebook_controls():
     assert controls["gptq_calibrated_w4"]["quant.codebook"] == "calibrated"
 
 
+def test_recovery_checkpoint_belongs_to_trial_seed_and_result_directory(tmp_path, monkeypatch):
+    runner = _load_runner()
+    experiment = runner.run_experiment
+    trial = runner.stage_trials("recovery")[-1]
+    assert trial.arm == "recovered_w4"
+    settings = runner._resolved_trial_config(trial, 0)["patch"]["train_rotation"]
+    assert not settings["distill_resume"] and not settings.get("distill_checkpoint_path")
+
+    # Stop immediately before the expensive stage, after resolving the real YAML
+    # with the same trial overrides and run-id rules the CLI uses.
+    class Capture(Exception):
+        pass
+
+    def capture(config, *_):
+        raise Capture(config["patch"]["train_rotation"])
+
+    monkeypatch.setattr(experiment, "load_hf_model",
+                        lambda *_: (runner.torch.nn.Identity(), None, "multimodal_lm"))
+    monkeypatch.setattr(experiment, "_prepare_calibration", capture)
+    monkeypatch.setattr(experiment, "set_seed", lambda _: None)
+
+    def path(seed, output=tmp_path, revision="sha1", force=False, resume=False):
+        with pytest.raises(Capture) as result:
+            runner._run_trial(trial, seed=seed, output_dir=output, code_revision=revision,
+                              force=force, resume_recovery=resume, dry_run=False,
+                              position=1, total=1, heartbeat_seconds=0)
+        return Path(result.value.args[0]["distill_checkpoint_path"])
+
+    first = path(0)
+    assert first.parent == tmp_path / "checkpoints"
+    assert path(1) != first and path(0, revision="sha2") != first
+    assert path(0, tmp_path / "other").parent == tmp_path / "other/checkpoints"
+    first.parent.mkdir()
+    first.write_bytes(b"do not replace")
+    assert path(0, resume=True) == first
+    second = path(0, force=True)
+    assert second != first
+    second.write_bytes(b"interrupted second run")
+    assert path(0, resume=True) == second
+    assert first.read_bytes() == b"do not replace"
+    direct = {}
+    for resume in (False, True):
+        with pytest.raises(Capture) as result:
+            experiment.run(str(ROOT / trial.config), str(tmp_path), overrides={"seed": 7},
+                           sets=[("patch.train_rotation.distill_resume", resume)])
+        direct[resume] = result.value.args[0]["distill_checkpoint_path"]
+    assert direct[False] == direct[True]
+
+
 def test_w4a8_ladder_anchors_each_composition_step_to_its_predecessor():
     runner = _load_runner()
     trials = runner.stage_trials("w4a8")

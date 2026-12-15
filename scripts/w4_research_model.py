@@ -78,8 +78,10 @@ def quantize_vocabulary_in_place(model, config, root):
 def apply_recovery(model, config, calls, destination):
     cfg = dict(config["recovery"])
     cfg["distill_checkpoint_path"] = str(Path(destination) / "recovery.pt")
+    recipe = {key: config.get(key) for key in (
+        "model", "model_revision", "seed", "patch", "quant", "vocabulary", "ternary")}
     return distill_packed_model(model, calls, config["device"], torch.float16,
-                                BlockRotationTrainConfig(**cfg))
+                                BlockRotationTrainConfig(**cfg), recipe=recipe)
 
 
 def export_packed(model, tokenizer, processor, loader, config, destination, identity,

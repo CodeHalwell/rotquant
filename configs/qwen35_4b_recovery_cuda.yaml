@@ -66,9 +66,10 @@ patch:
     distill_train_rotations: false
     distill_train_scales: true
     distill_scale_lr: 0.001
-    distill_checkpoint_path: results/checkpoints/qwen35_4b_w4_recovery.pt
+    # The runner resolves <output-dir>/checkpoints/<run-id>.pt per seed.
+    # Opt into resume only for an interrupted run with identical inputs.
     distill_checkpoint_interval: 100
-    distill_resume: true
+    distill_resume: false
 eval:
   perplexity: true
   ppl_datasets: [wikitext2, c4]

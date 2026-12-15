@@ -150,13 +150,15 @@ def margin(logits, doc):
     }
 
 
-def _losses(source, hidden, docs, records):
+def _losses(source, hidden, docs, records, *, observe=None):
     final = _state(source.root, source.metadata["inventory"], final=True)
     state = {name: value.to("cuda", torch.float32) for name, value in final}
     losses, probes = [], {}
     for h, doc, record in zip(hidden, docs, records, strict=True):
         logits = finish(source.config, state, h)
         losses.append(F.cross_entropy(logits[:-1], doc[1:], reduction="none").cpu())
+        if observe is not None:
+            observe(logits[:-1])
         if record["row"] in PROBES:
             probes[str(record["row"])] = margin(logits, doc)
         del logits

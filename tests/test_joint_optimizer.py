@@ -58,7 +58,12 @@ def test_joint_optimizer_v5_cache_selection_reload_and_warm_reuse(tmp_path):
     assert cold["calibration"]["fitted"] == warm["calibration"]["reused"] > 0
     assert warm["calibration"]["fitted"] == 0 and warm["calibration"]["sample_reused"]
     assert cold["block_search"]["computed"] == warm["block_search"]["reused"] >= 2
-    assert cold["scores"]["computed"] == warm["scores"]["reused"] >= 4
+    assert cold["scores"]["computed"] == warm["scores"]["reused"] >= 2
+    assert cold["holdout"]["fresh"] and warm["status"] == "regression_only"
+    assert cold["fidelity"] == warm["fidelity"]
+    assert cold["fidelity"]["tokens"] == 190
+    assert cold["cache_fidelity"]["documents"] == 2
+    assert cold["cache_fidelity"]["tokens"] > 32
     assert cold["held_out"]["test"]["tokens"] == 63
     assert cold["held_out"]["long_test"]["tokens"] == 127
     joint = cold["calibration"]["joint"]

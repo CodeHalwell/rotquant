@@ -98,9 +98,13 @@ def test_fresh_checkpoint_and_changed_budget_reuse_every_fit(case, tmp_path, mon
         auto_calibration.VariantBank, "fit", lambda *a, **kw: pytest.fail("repeated fit")
     )
     warm = run("warm", max_bytes=actual, compute_budget=60.0)
-    assert warm["qualified"] and warm["calibration"]["sample_reused"]
+    assert warm["status"] == "regression_only" and not warm["qualified"]
+    assert not warm["holdout"]["fresh"] and warm["calibration"]["sample_reused"]
     assert warm["calibration"]["reused"] == 30 and warm["calibration"]["fitted"] == 0
-    assert warm["scores"] == {"reused": 4, "computed": 0}
+    # Only selection data may enter the reusable score bank.
+    assert warm["scores"] == {"reused": 2, "computed": 0}
+    assert not (tmp_path / "warm/model").exists()
+    assert warm["holdout"]["overlap_count"] == 2
     assert warm["export"]["artifact_bytes"] == actual
     assert warm["held_out"] == cold["held_out"]
     assert warm["trials"][0]["recipe"] == cold["trials"][0]["recipe"]
@@ -252,7 +256,7 @@ def test_joint_block_search_is_cached_and_restores_dense_modules(case, monkeypat
         rotation_trials=1,
         max_bytes=first["export"]["artifact_bytes"],
     )
-    assert second["qualified"]
+    assert second["status"] == "regression_only" and not second["qualified"]
     assert second["block_search"]["reused"] == 8
     assert first["held_out"] == second["held_out"]
 
@@ -302,7 +306,8 @@ def test_ternary_only_tied_round_trip_and_byte_count(case, tmp_path, vocab):
         vocabulary=vocab,
         max_bytes=cold["export"]["artifact_bytes"],
     )
-    assert warm["qualified"] and warm["held_out"] == cold["held_out"]
+    assert warm["status"] == "regression_only" and not warm["qualified"]
+    assert warm["held_out"] == cold["held_out"]
     assert warm["calibration"]["reused"] == 14 and warm["calibration"]["fitted"] == 0
 
 
@@ -488,3 +493,49 @@ def test_biased_banks_require_bias_free_energy_identity(case):
     model.bias = None
     previous, _, old_key = auto._identity(model, settings, "same-source", data)
     assert "projection_metric" not in previous and key != old_key
+
+
+def test_separate_fresh_confirmation_and_strict_teacher_gate(case, tmp_path):
+    root, data, settings, run = case
+    first = run("first", max_teacher_kl=0)
+    assert not first["qualified"] and "teacher_kl" in first["rejected"]
+    assert first["holdout"]["fresh"] and first["fidelity"]["mean_teacher_kl"] > 0
+    assert not (tmp_path / "first/model").exists()
+    fresh = tmp_path / "confirm.jsonl"
+    fresh.write_text("".join(
+        json.dumps({"split": split, "text": " ".join([str(i + 22)] * 16)}) + "\n"
+        for i, split in enumerate(("test", "long_test"))
+    ))
+    result = auto.compress(root, data=data, holdout_data=fresh, settings=settings,
+                           output_dir=tmp_path / "second", cache_dir=tmp_path / "cache",
+                           local_files_only=True)
+    assert result["qualified"] and result["holdout"]["fresh"]
+    assert result["calibration"]["sample_reused"]
+    assert result["fidelity"]["tokens"] == result["paired_quality"]["tokens"] == 22
+    assert result["fidelity"]["distribution"] == "full"
+    assert not run("replay", seed=1)["holdout"]["fresh"]
+    fresh.write_text(fresh.read_text().replace("22", "3"))
+    with pytest.raises(ValueError, match="duplicate|overlap"):
+        auto.compress(root, data=data, holdout_data=fresh, settings=settings,
+                      output_dir=tmp_path / "leak", cache_dir=tmp_path / "cache",
+                      local_files_only=True)
+
+
+def test_development_only_inputs_and_exact_frozen_window_replay(case, tmp_path):
+    root, data, settings, run = case
+    tokenizer = transformers.AutoTokenizer.from_pretrained(root, local_files_only=True)
+    dev, fresh = tmp_path / "dev.jsonl", tmp_path / "fresh.jsonl"
+    lines = data.read_text().splitlines(keepends=True)
+    dev.write_text("".join(lines[:2]))
+    fresh.write_text("".join(lines[2:]))
+    frozen, _ = auto._data(tokenizer, dev, False, settings, lambda: None, fresh)
+    two = {name: frozen[name] for name in ("calibration", "selection")}
+    restored, _ = auto._data(tokenizer, two, False, settings, lambda: None, fresh)
+    assert all(torch.equal(frozen[k][0], restored[k][0]) for k in frozen)
+    first = auto.compress(root, data=dev, holdout_data=fresh, settings=settings,
+                          output_dir=tmp_path / "separate", cache_dir=tmp_path / "cache",
+                          local_files_only=True)
+    assert first["qualified"]
+    repeat = run("frozen", override_data=frozen)
+    assert repeat["status"] == "regression_only"
+    assert repeat["holdout"]["overlap_count"] == 2

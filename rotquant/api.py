@@ -115,17 +115,14 @@ def optimize_model(
     In-place operation is explicit because copying a multi-billion-parameter
     model can temporarily double host or accelerator memory.  Use
     :func:`inspect_model` first when integrating an unfamiliar architecture.
+    Unhandled fused MoE experts fail before mutation. To optimize only a
+    supported subset, select it explicitly via ``include`` or ``exclude``.
+    The report's ``patch.coverage`` reflects the filtered selection.
     """
 
     if not isinstance(model, nn.Module):
         raise TypeError("model must be a torch.nn.Module")
     resolved = config or RotQuantConfig()
-    support = inspect_model_support(model, resolved.adapter)
-    if not support.supported:
-        raise ValueError(
-            f"adapter {support.adapter!r} found no quantizable modules for "
-            f"model_type={support.model_type!r}"
-        )
     stats: dict[str, Any] = {}
     patch_model(
         model,
@@ -135,9 +132,15 @@ def optimize_model(
         activation_means=activation_means,
         stats_out=stats,
     )
-    if not stats.get("patched_modules"):
+    support = stats["model_support"]
+    if not support["quantizable_modules"]:
         raise ValueError(
-            f"adapter {support.adapter!r} selected no quantizable modules after "
+            f"adapter {support['adapter']!r} found no quantizable modules for "
+            f"model_type={support['model_type']!r}"
+        )
+    if not stats["patched_modules"]:
+        raise ValueError(
+            f"adapter {support['adapter']!r} selected no quantizable modules after "
             f"include={resolved.include!r} and exclude={resolved.exclude!r}"
         )
     if report is not None:
@@ -150,7 +153,7 @@ def optimize_model(
                     "scale": resolved.scale,
                     "rotation": resolved.rotation,
                 },
-                "model_support": support.to_dict(),
+                "model_support": support,
                 "patch": stats,
             }
         )

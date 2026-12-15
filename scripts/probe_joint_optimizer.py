@@ -131,7 +131,7 @@ def _cached_logits(model, ids, layers):
 
 @torch.no_grad()
 def _reload(path, lock, report, ids, device):
-    directory = path / "model"
+    directory = path / report.get("diagnostic_artifact", "model")
     manifest = verify_checkpoint(directory, expected_manifest_sha256=lock["manifest_sha256"])
     actual = sum(f.stat().st_size for f in directory.rglob("*") if f.is_file())
     if actual != report["export"]["artifact_bytes"]:
@@ -190,9 +190,11 @@ def _run_one(root, name, source, data, ids, settings, progress):
         output_dir=path,
         cache_dir=root / "bank",
         local_files_only=True,
+        keep_rejected=name == "warm",
         progress=progress,
     )
-    if not report["qualified"] or report["status"] != "passed":
+    expected = ("regression_only", False) if name == "warm" else ("passed", True)
+    if (report["status"], report["qualified"]) != expected:
         raise RuntimeError(f"synthetic integration failed, see {path / 'report.json'}")
     runtime = report["runtime"]
     if (
@@ -219,6 +221,10 @@ def _run_one(root, name, source, data, ids, settings, progress):
             "trials",
             "export",
             "held_out",
+            "holdout",
+            "fidelity",
+            "paired_quality",
+            "cache_fidelity",
             "cache_plan",
             "cache_trials",
             "estimated_serving_bytes",

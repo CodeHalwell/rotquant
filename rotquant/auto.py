@@ -15,7 +15,7 @@ import torch
 
 from .auto_calibration import fit_table, model_digest
 from .auto_eval import PrefixReplay, evaluate, make_splits
-from .auto_runtime import estimate_cache, probe_runtime
+from .auto_runtime import probe_runtime
 from .auto_search import fingerprint, initial_plan, rank_trials, recipe_id, search, shortlist, size
 from .checkpoint import (
     _resolve_model_class,
@@ -25,6 +25,7 @@ from .checkpoint import (
 )
 
 _PROTOCOL = "rotquant-compress-v1"
+_EVALUATION = "rotquant-confirmation-v1"
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,11 @@ class CompressionConfig:
     """PPL increases are fractions. Sizes are bytes and durations are seconds."""
 
     max_ppl_increase: float = 0.02
+    teacher_top_k: int = 64
+    max_teacher_kl: float | None = None
+    min_top1_agreement: float | None = None
+    max_cache_kl: float = 0.02
+    min_cache_top1: float | None = None
     max_bytes: int | None = None
     max_vram: int | None = None
     workspace_bytes: int = 256 * 1024**2
@@ -68,6 +74,15 @@ class CompressionConfig:
     reuse_text: str | None = None
 
     def __post_init__(self):
+        for field in ("max_teacher_kl", "min_top1_agreement", "max_cache_kl", "min_cache_top1"):
+            value = getattr(self, field)
+            if value is None and field != "max_cache_kl":
+                continue
+            if (type(value) not in (float, int) or not math.isfinite(value) or value < 0
+                    or (field.startswith("min_") and value > 1)):
+                raise ValueError(f"invalid {field}")
+        if type(self.teacher_top_k) is not int or self.teacher_top_k < 1:
+            raise ValueError("invalid teacher_top_k")
         if type(self.joint) is not bool:
             raise ValueError("joint must be boolean")
         if (
@@ -265,35 +280,101 @@ def _load(source, revision, local_files_only, settings, device):
     return model, save_options
 
 
-def _data(tokenizer, data, smoke, settings, check):
-    length = min(settings.eval_length, settings.context_length)
-    if isinstance(data, dict):
-        from .auto_eval import token_splits
+def _split_metadata(rows, documents):
+    from .auto_eval import _digest
 
-        rows = token_splits(data, length, len(tokenizer))
+    return {
+        name: {
+            "lengths": [x.numel() for x in items],
+            "documents": documents[name],
+            "windows": [_digest(x).hex() for x in items],
+            "digest": fingerprint([x.tolist() for x in items]),
+        }
+        for name, items in rows.items()
+    }
+
+
+def _data(tokenizer, data, smoke, settings, check, holdout_data=None):
+    from .auto_eval import _digest, confirmation_windows, token_splits
+
+    documents = {}
+    length = min(settings.eval_length, settings.context_length)
+    separate = holdout_data is not None
+    if isinstance(data, dict):
+        rows = token_splits(data, length, len(tokenizer), development_only=separate)
+        documents = {name: [_digest(x).hex() for x in split] for name, split in rows.items()}
         dataset = "pretokenized"
     elif data is None and not smoke:
         from .auto_eval import WIKITEXT_REVISION, wikitext_splits
 
         rows = wikitext_splits(
-            tokenizer, context_length=length, seed=settings.seed, check_budget=check
+            tokenizer, context_length=length, seed=settings.seed, check_budget=check,
+            document_ids=documents, development_only=separate,
         )
         dataset = "Salesforce/wikitext:wikitext-2-raw-v1@" + WIKITEXT_REVISION
     else:
         rows = make_splits(
-            tokenizer, data=Path(data) if data else None, context_length=length, seed=settings.seed
+            tokenizer, data=Path(data) if data else None, context_length=length, seed=settings.seed,
+            document_ids=documents, development_only=separate,
         )
         dataset = "smoke" if smoke else "user"
+    if separate and not Path(holdout_data).is_dir():
+        holdouts, identities = confirmation_windows(
+            tokenizer, holdout_data, context_length=length, seed=settings.seed, check_budget=check
+        )
+        rows = token_splits({**rows, **holdouts}, length, len(tokenizer))
+        documents.update(identities)
     return rows, {
         "source": dataset,
-        "splits": {
-            name: {
-                "lengths": [x.numel() for x in items],
-                "digest": fingerprint([x.tolist() for x in items]),
-            }
-            for name, items in rows.items()
-        },
+        "holdout_source": str(holdout_data) if holdout_data is not None else dataset,
+        "splits": _split_metadata(rows, documents),
     }
+
+
+def _reserve_confirmation(tokenizer, rows, dataset, settings, check, ledger, run_id, development):
+    """Choose exactly one unused batch in filename order, before any teacher scoring."""
+    from .auto_eval import confirmation_windows, token_splits
+    from .eval.holdouts import claim_holdout
+
+    splits = dataset["splits"]
+    queued = "test" not in splits
+    if queued:
+        directory = Path(dataset["holdout_source"])
+        paths = sorted(
+            p for p in directory.iterdir()
+            if p.is_file() and not p.name.startswith(".") and p.suffix.lower() in {".txt", ".jsonl"}
+        )
+    else:
+        paths = [None]
+    for index, path in enumerate(paths):
+        if queued:
+            check()
+            length = min(settings.eval_length, settings.context_length)
+            batch, ids = confirmation_windows(
+                tokenizer, path, context_length=length, seed=settings.seed, check_budget=check
+            )
+            info = _split_metadata(batch, ids)
+            if any(
+                development.intersection(split[field])
+                for split in info.values() for field in ("documents", "windows")
+            ):
+                continue
+            token_splits({**rows, **batch}, length, len(tokenizer))
+        else:
+            info = splits
+        receipt = claim_holdout(
+            ledger, development=development, run_id=run_id, skip_reused=queued,
+            confirmation=info["test"]["documents"] + info["long_test"]["documents"],
+            windows=info["test"]["windows"] + info["long_test"]["windows"],
+        )
+        if queued:
+            if not receipt["fresh"]:
+                continue
+            rows.update(batch)
+            splits.update(info)
+            receipt.update(batch=str(path.resolve()), skipped_batches=index)
+        return receipt
+    return {"status": "exhausted", "fresh": False, "skipped_batches": len(paths)}
 
 
 def _identity(model, settings, source_hash, dataset):
@@ -497,19 +578,14 @@ def _screen(
     progress,
 ):
     report["scores"] = {"reused": 0, "computed": 0}
-    report["baseline"] = {}
-    for split in ("selection", "test", "long_test"):
-        check()
-        report["baseline"][split] = _score(
+    report["baseline"] = {
+        "selection": _score(
             cache,
-            fingerprint([base, "dense", dataset["splits"][split]]),
-            lambda split=split: evaluate(model, rows[split], check_budget=check),
+            fingerprint([base, "dense", dataset["splits"]["selection"]]),
+            lambda: evaluate(model, rows["selection"], check_budget=check),
             report["scores"],
         )
-    if settings.joint or report["cache_plan"]["policy"] in ("k4v4", "adaptive"):
-        probe_ids = max(rows["long_test"], key=lambda x: x.numel())
-        if probe_ids.numel() >= 8:
-            report["reference_probe"] = probe_runtime(model, probe_ids, "fp16", check_budget=check)
+    }
     progress("Calibrating rotated projections")
     bank, table, stats = fit_table(
         model, rows["calibration"], settings, cache, source, identity, check, progress
@@ -648,7 +724,7 @@ def _screen(
         return None
     # Freeze ONE candidate. Held-out measurements cannot feed back into selection.
     winner = ranked[0]
-    if settings.joint:
+    if settings.joint or (settings.kv_cache == "auto" and plan["policy"] != "fp16"):
         from .auto_runtime import select_cache_documents
 
         report["cache_trials"] = {}
@@ -666,7 +742,8 @@ def _screen(
         else:
             report["reason"] = "No weight and cache pair met the selection budget"
             return None
-        opts["deployment_metadata"]["kv_cache"] = selected["policy"]
+        if settings.joint:
+            opts["deployment_metadata"]["kv_cache"] = selected["policy"]
     check()
     progress("Exporting the locked selection")
     if measurement and winner.plan == minimum and report["cache_plan"]["policy"] == plan["policy"]:
@@ -693,7 +770,86 @@ def _screen(
     }
 
 
-def _verify(staged, lock, rows, report, settings, device, check, progress):
+def _capture_teacher(model, rows, report, settings, check):
+    from .auto_eval import evaluate as score_teacher
+    from .eval.confirmation import TeacherReference
+
+    references = {}
+    for split in ("test", "long_test"):
+        reference = TeacherReference(rows[split], settings.teacher_top_k)
+        report["baseline"][split] = score_teacher(
+            model, rows[split], check_budget=check, observe=reference.capture
+        )
+        references[split] = reference
+    # Timing and historical replay diagnostics only. This sample never promotes
+    # or rejects a recipe. The source quality gate covers both complete splits.
+    ids = max(rows["long_test"], key=lambda x: x.numel())
+    if ids.numel() >= 8 and (settings.joint or report["cache_plan"]["policy"] != "fp16"):
+        report["reference_probe"] = probe_runtime(
+            model, ids, "fp16", check_budget=check,
+            decode_limit=16 if report["cache_plan"]["policy"] == "fp16" else 128,
+        )
+    return references
+
+
+def _verify_cache(model, rows, report, settings, check, progress):
+    from .auto_runtime import cache_fidelity
+
+    policy = report["cache_plan"]["policy"]
+    windows = [*rows["long_test"], *rows["test"]]
+    # The display and throughput record remains a single long document. Every
+    # window that actually exercises packed KV contributes to the drift gate.
+    longest = max(rows["long_test"], key=lambda x: x.numel())
+    if longest.numel() < 8:
+        report["rejected"].append("runtime probe requires at least eight tokens")
+        return
+    progress(f"Checking {policy} cache on the locked export")
+    if policy == "fp16":
+        windows = [longest]
+    else:
+        from .auto_runtime import packed_window
+
+        windows = [x for x in windows if packed_window(x, settings.context_length)]
+        windows.sort(key=lambda x: x is not longest)
+    measurements = []
+    for ids in windows:
+        check()
+        if settings.joint:
+            from .auto_joint import verify_serving
+
+            measured = verify_serving(model, ids, policy, check)
+        else:
+            measured = probe_runtime(
+                model, ids, policy, check_budget=check,
+                decode_limit=16 if policy == "fp16" else 128,
+            )
+        measurements.append(measured)
+
+    if measurements:
+        runtime = measurements[0]
+        if "reference_probe" in report and windows[0] is longest:
+            reference = report["reference_probe"]["perplexity"]
+            runtime["increase_vs_source"] = runtime["perplexity"] / reference - 1
+        if any(r["scored_tokens"] <= 0 for r in measurements):
+            fidelity = {"passed": False, "reason": "no scored token sees packed KV"}
+        else:
+            fidelity = cache_fidelity(measurements, settings)
+        report["cache_fidelity"] = fidelity
+        report["runtime"] = runtime
+        runtime["passes_cache"] = fidelity["passed"]
+        if len(measurements) > 1:
+            report["cache_windows"] = [
+                {key: row[key] for key in ("prompt_tokens", "decode_tokens", "packed_tokens",
+                                           "scored_tokens", "cache_bytes", "mean_teacher_kl",
+                                           "top1_agreement", "peak_vram_bytes")}
+                for row in measurements
+            ]
+        if fidelity["passed"]:
+            return
+    report["rejected"].append("cache probe did not demonstrate packed tokens within the quality limit")
+
+
+def _verify(staged, lock, rows, report, settings, device, check, progress, references):
     from .auto_search import below_limit
 
     progress("Verifying checkpoint integrity and reloading packed weights")
@@ -714,11 +870,12 @@ def _verify(staged, lock, rows, report, settings, device, check, progress):
             from .inference import joint_replay
 
             with joint_replay(model, attention=False):
-                measured = evaluate(model, rows[split], check_budget=check)
+                measured = evaluate(model, rows[split], check_budget=check, observe=references[split].compare)
         else:
-            measured = evaluate(model, rows[split], check_budget=check)
+            measured = evaluate(model, rows[split], check_budget=check, observe=references[split].compare)
         if measured["tokens"] != baseline["tokens"]:
             raise ValueError("token count changed on reload")
+        measured["fidelity"] = references[split].metrics(rows[split])
         measured.update(
             increase=measured["ppl"] / baseline["ppl"] - 1,
             passed=below_limit(measured["ppl"], baseline["ppl"], settings.max_ppl_increase),
@@ -727,59 +884,55 @@ def _verify(staged, lock, rows, report, settings, device, check, progress):
         if not measured["passed"]:
             reasons.append(split)
         progress(f"{split} · {measured['tokens']} targets · PPL {measured['increase']:+.2%}")
+    from .eval.confirmation import paired_quality
+
+    report["paired_quality"] = paired_quality(
+        rows, report["baseline"], report["held_out"], settings.max_ppl_increase
+    )
+    scores = [row["fidelity"] for row in report["held_out"].values()]
+    tokens = sum(s["tokens"] for s in scores)
+    fidelity = report["fidelity"] = {
+        "tokens": tokens, "top_k": scores[0]["top_k"], "distribution": scores[0]["distribution"],
+        **{key: math.fsum(s[key] * s["tokens"] for s in scores) / tokens
+           for key in ("mean_teacher_kl", "top1_agreement")},
+    }
+    if not report["paired_quality"]["passed"]:
+        reasons.append("paired_ppl_upper_95")
+    if settings.max_teacher_kl is not None and fidelity["mean_teacher_kl"] > settings.max_teacher_kl:
+        reasons.append("teacher_kl")
+    if settings.min_top1_agreement is not None and fidelity["top1_agreement"] < settings.min_top1_agreement:
+        reasons.append("top1_agreement")
     if reasons:
         return False
-    plan = report["cache_plan"]
-    ids = max(rows["long_test"], key=lambda x: x.numel())
-    if ids.numel() < 8:
-        reasons.append("runtime probe requires at least eight tokens")
+    _verify_cache(model, rows, report, settings, check, progress)
+    if reasons:
         return False
-    progress(f"Probing {plan['policy']} cache on {ids.numel()} tokens")
-    if settings.joint:
-        from .auto_joint import verify_serving
+    _check_serving_memory(lock, report, settings)
+    return not reasons
 
-        runtime = verify_serving(model, ids, plan["policy"], check)
-    else:
-        runtime = probe_runtime(model, ids, plan["policy"], check_budget=check)
-    report["runtime"] = runtime
-    if settings.joint and plan["policy"] == "fp16":
-        reference = report["reference_probe"]["perplexity"]
-        runtime["increase_vs_source"] = runtime["perplexity"] / reference - 1
-        if not below_limit(runtime["perplexity"], reference, settings.max_ppl_increase):
-            reasons.append("continuation_perplexity")
-    if plan["policy"] in ("k4v4", "adaptive"):
-        reference = report["reference_probe"]["perplexity"]
-        runtime["increase_vs_source"] = runtime["perplexity"] / reference - 1
-        runtime["passes_cache"] = runtime["packed_tokens"] > int(settings.joint) and all(
-            below_limit(runtime["perplexity"], base, settings.max_ppl_increase)
-            for base in (reference, runtime["dense_perplexity"])
-        )
-    if plan["policy"] in ("k4v4", "adaptive") and not runtime["passes_cache"]:
-        if settings.kv_cache == "auto" and not settings.joint:
-            report["rejected_cache_probe"] = runtime
-            plan = report["cache_plan"] = estimate_cache(
-                model.config, settings.context_length, "fp16"
-            )
-            runtime = report["runtime"] = probe_runtime(model, ids, "fp16", check_budget=check)
-        else:
-            reasons.append("cache probe did not demonstrate packed tokens within the quality limit")
+
+def _check_serving_memory(lock, report, settings):
+    reasons = report["rejected"]
+    windows = report.get("cache_windows", [report["runtime"]])
+    measured = [row for row in windows if row["peak_vram_bytes"] is not None]
+    plan = report["cache_plan"]
     if plan["cache_bytes"] is not None:
         working = (
             lock["selection"]["estimated_bytes"] + plan["cache_bytes"] + settings.workspace_bytes
         )
-        if settings.joint and runtime["peak_vram_bytes"] is not None:
-            projected = runtime["peak_vram_bytes"] + max(
-                0, plan["cache_bytes"] - runtime["cache_bytes"]
+        if measured:
+            projected = max(
+                row["peak_vram_bytes"] + max(0, plan["cache_bytes"] - row["cache_bytes"])
+                for row in measured
             )
             report["projected_decode_peak_bytes"] = projected
             working = max(working, projected)
         report["estimated_serving_bytes"] = working
         if settings.max_vram is not None and working > settings.max_vram:
             reasons.append("estimated_serving_bytes")
-    peak = runtime["peak_vram_bytes"]
+    peak = max((row["peak_vram_bytes"] for row in measured), default=None)
     if settings.max_vram is not None and peak is not None and peak > settings.max_vram:
         reasons.append("peak_vram_bytes")
-    return not reasons
 
 
 @torch.no_grad()
@@ -789,6 +942,9 @@ def compress(
     output_dir,
     cache_dir=None,
     data=None,
+    holdout_data=None,
+    holdout_ledger=None,
+    regression_only=False,
     revision=None,
     settings=CompressionConfig(),
     local_files_only=False,
@@ -803,8 +959,10 @@ def compress(
     and decode steps. The cache is private to this user and may contain activations.
     """
     started = time.monotonic()
-    if data is not None and smoke:
+    if (data is not None or holdout_data is not None) and smoke:
         raise ValueError("smoke uses its own built-in data")
+    if regression_only and holdout_data is not None and Path(holdout_data).is_dir():
+        raise ValueError("regression_only requires a specific holdout file, not a fresh batch directory")
     if local_files_only and not (data or smoke or plan_only):
         raise ValueError("offline mode requires --data or --smoke")
     output = Path(output_dir).expanduser()
@@ -812,6 +970,7 @@ def compress(
     output.mkdir(parents=True, exist_ok=False)
     report = {
         "protocol": _PROTOCOL,
+        "evaluation_protocol": _EVALUATION,
         "model": str(model_id),
         "requested_revision": revision,
         "settings": asdict(settings),
@@ -880,7 +1039,16 @@ def compress(
         ):
             raise ValueError(plan["reason"])
         source = model_digest(model, check)
-        rows, dataset = _data(opts["tokenizer"], data, smoke, settings, check)
+        rows, dataset = _data(opts["tokenizer"], data, smoke, settings, check, holdout_data)
+        from .eval.holdouts import record_development
+
+        ledger = Path(holdout_ledger).expanduser() if holdout_ledger else cache / "holdouts.sqlite3"
+        run_id = str(output.resolve())
+        splits = dataset["splits"]
+        development = {key for name in ("calibration", "selection")
+                       for field in ("documents", "windows") for key in splits[name][field]}
+        if not smoke:
+            record_development(ledger, development=development, run_id=run_id)
         environment, base, identity = _identity(model, settings, source, dataset)
         report.update(
             environment=environment, dataset=dataset, source_hash=source, calibration_key=identity
@@ -907,16 +1075,48 @@ def compress(
             if lock is None:
                 report.update(status="no_qualified_model")
                 return report
-            _write(output / "selection-lock.json", lock)
             del model
             gc.collect()
             if device.type == "cuda":
                 torch.cuda.empty_cache()
+            if not smoke:
+                report["holdout"] = _reserve_confirmation(
+                    opts["tokenizer"], rows, dataset, settings, check, ledger, run_id, development
+                )
+                report["holdout"]["ledger"] = str(ledger.resolve())
+                if regression_only:
+                    report["holdout"].update(fresh=False, status="declared_regression")
+            else:
+                report["holdout"] = {"status": "smoke", "fresh": False}
+            lock["evaluation"] = {
+                "protocol": _EVALUATION, "splits": splits, "settings": asdict(settings),
+                "holdout": report["holdout"],
+            }
+            _write(output / "selection-lock.json", lock)
+            if report["holdout"]["status"] == "exhausted":
+                report.update(status="no_qualified_model", reason="No unused confirmation batch")
+                return report
+            update("Scoring the locked confirmation windows against the original teacher")
+            # Screening replaces the source projections in place. Reload sequentially
+            # to avoid retaining a second full model, or using the patched teacher.
+            teacher, _ = _load(str(model_id), report["revision"], local_files_only, settings, device)
+            if model_digest(teacher, check) != source:
+                raise ValueError("teacher changed after selection")
+            references = _capture_teacher(teacher, rows, report, settings, check)
+            del teacher
+            gc.collect()
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
             passed = _verify(
-                staging / "packed", lock, rows, report, settings, device, check, update
+                staging / "packed", lock, rows, report, settings, device, check, update, references
             )
             check()
-            if passed and not smoke:
+            if passed and not smoke and not report["holdout"]["fresh"]:
+                report.update(status="regression_only", reason="These documents cannot confirm a new release")
+                if keep_rejected:
+                    (staging / "packed").rename(output / "regression_model")
+                    report["diagnostic_artifact"] = "regression_model"
+            elif passed and not smoke:
                 (staging / "packed").rename(output / "model")
                 report.update(status="passed", qualified=True, artifact="model")
             elif smoke:

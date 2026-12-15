@@ -104,9 +104,9 @@ changes these windows.
    perplexity and tensor bytes. With auto KV, compare dense, K4/V4 and adaptive
    2–4-bit rotated cache where supported. Charge the projected retained cache
    at the requested context plus workspace and weights. Pick the smallest
-   eligible cache on the first passing weight recipe. Require every validation
-   window with enough context to score packed tokens to pass against the
-   same weights with dense KV. If all windows are too short, only dense KV
+   eligible cache on the first passing weight recipe. Pool paired cache KL
+   and top-1 agreement over all labelled positions that see packed tokens.
+   Compare against the same weights with dense KV. If all windows are too short, only dense KV
    can qualify automatically. An explicit cache policy is fixed.
    The final serving estimate also includes measured peak
    allocation plus projected cache growth.
@@ -115,9 +115,12 @@ Use group size 128. The defaults refine four sites. `--block-trials` adds
 whole-block comparisons. The optimiser evaluates complete models on selection
 text and freezes a single recipe and cache policy in `selection-lock.json`.
 Only the locked checkpoint is reloaded for both held-out splits and a
-teacher-forced continuation. The continuation must stay within the source
-limit, and a compressed cache must also pass against the packed model with
-dense KV. On failure the run retains its report and publishes no model.
+teacher-forced continuation. Full-window perplexity and its paired upper bound
+determine source quality. Continuation perplexity is diagnostic. Packed caches
+must pass the paired cache check. On failure the run retains its report and
+publishes no model. The frozen seed-zero data in `scripts.optimise_joint_4b`
+is a regression set. Pass `--holdout-data` and a shared `--holdout-ledger`
+for an independent confirmation.
 The experiment API option `keep_rejected=True` retains a failed verification
 under `rejected_model/` for diagnostics. Only a qualified run produces `model/`.
 Reruns require a new output path. See the [data protocol](auto_compress.md#inputs-and-evidence)
@@ -150,7 +153,8 @@ replay expands a temporary matrix for PyTorch reductions. The entropy stream
 remains resident between calls. For experimental single-token fused reductions
 use `replay=False` and measure drift separately. Portable execution can be
 much slower. The optimiser's runtime probe includes first-use overhead and
-measures at most 16 decode steps. Use a warmed, isolated benchmark for speed.
+measures up to 16 dense or 128 packed decode steps per probe. Use a warmed,
+isolated benchmark for speed.
 
 ## Reproduce the component checks
 
