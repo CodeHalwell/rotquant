@@ -32,6 +32,7 @@ class TernaryGlobalConfig:
     behaviour_data_id: str = ""
     loss_chunk_tokens: int = 128
     dense_audit_interval: int = 50
+    entropy_beta: float = 0.0
 
     def __post_init__(self):
         for name, minimum in (("steps", 0), ("topk", 1), ("validation_interval", 1),
@@ -41,6 +42,8 @@ class TernaryGlobalConfig:
             if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
                 raise ValueError(f"{name} must be an integer >= {minimum}")
         self.validate_reals()
+        if self.entropy_beta and not self.learn_assignments:
+            raise ValueError("entropy regularisation requires trainable ternary assignments")
         if not all((self.source_id, self.data_id, self.behaviour_data_id)):
             raise ValueError("global QAT requires explicit source, data and behaviour identities")
         if self.resume and not self.checkpoint_dir:
@@ -50,7 +53,7 @@ class TernaryGlobalConfig:
             raise ValueError("global QAT requires explicit stop/format IDs")
 
     def validate_reals(self):
-        names = ("lr", "scale_lr", "kl_weight", "ce_weight", "temperature", "max_grad_norm",
+        names = ("lr", "scale_lr", "kl_weight", "ce_weight", "entropy_beta", "temperature", "max_grad_norm",
                  "min_improvement", "min_completion_rate", "max_repetition_rate", "min_format_rate")
         for name in names:
             value = getattr(self, name)

@@ -4,6 +4,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
+from scripts.cached_decode_models import REFERENCE_POLICY
 from scripts.native_gpu_workflow import artifacts, fingerprint
 from scripts.ternary_historical import HistoricalStudy
 from scripts.ternary_inference import InferenceProfile
@@ -135,6 +136,9 @@ def verified_cache_gate(study, label, profile):
     return (reference.get('passed') is True and preflight.get('passed') is True
             and binding.get('identity') == study.identity and binding.get('model') == label
             and binding.get('arithmetic') == expected.arithmetic
+            and native.get('reference_policy') == binding.get('reference_policy') == REFERENCE_POLICY
+            and bool(study.diagnostics.get('fingerprint'))
+            and native.get('diagnostics_fingerprint') == binding.get('diagnostics_fingerprint') == study.diagnostics['fingerprint']
             and study.diagnostics['diagnostics'] in binding.get('diagnostics', {})
             and verified_source(study, label, binding.get('checkpoint', {}))
             and bool(exported) and str(Path(exported) / 'model.gguf') in native.get('native_artifacts', {})

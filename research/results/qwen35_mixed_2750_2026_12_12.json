@@ -1,0 +1,1063 @@
+{
+  "protocol": "qwen35-4b-mixed-2750-v1",
+  "revision": "3764fa359b9082ea5a1e4a5e3ac3aaf6e9671636",
+  "seed": 0,
+  "scope": "Rotated FP16 evaluation of packed weights. Text only. Serialized weight payloads.",
+  "target_bytes": 2750000000,
+  "relative_ppl_limit_exclusive": 0.02,
+  "torch": "2.15.0",
+  "transformers": "5.27.1",
+  "device": "mps",
+  "platform": "arm64",
+  "manifests": {
+    "w4": "33e1280495556dc2917e2567c4219c1d682a76654a347b8a3f7fba5268898136",
+    "w5": "17566fb5018c5c457c8680bd703c48a14aa022bb5185b23ad9e7f2f1d03a7378",
+    "bits": "e39e5094a542c79f3b17f26fd3b50340886599b218f762cdf980b46dfd21823d",
+    "random": "ab0a6243763f55e21b4e9e61422aab2bc75a81853b65bb6e87610d6a0d9931d2"
+  },
+  "data_sha256": "c65a8d626c12b28dfac9116976effdc4e37b9b01ca64288690acd99e21751f2d",
+  "source_sha256": "93346cc555c1aa4bed5e69c48a0a02f99656371da108c98f191ba2788a558784",
+  "sensitivity_sha256": "d6e543e24d0045c8d458b4a3fb735296fc9dbc6901cd543c6bba8fb41edd3fe4",
+  "selection": {
+    "native34_0": {
+      "counts": {
+        "4": 99,
+        "3": 101
+      },
+      "estimated_bytes": 2749181760,
+      "proxy": 290.76093474082325,
+      "solver_status": 0,
+      "group": "native34",
+      "local_weight": 0.25,
+      "selection_ppl": 13.507096925836686
+    },
+    "native34_1": {
+      "counts": {
+        "4": 98,
+        "3": 102
+      },
+      "estimated_bytes": 2749509408,
+      "proxy": 224.11588203364124,
+      "solver_status": 0,
+      "group": "native34",
+      "local_weight": 0.0,
+      "selection_ppl": 13.502509612043369
+    },
+    "native34_2": {
+      "counts": {
+        "4": 102,
+        "3": 98
+      },
+      "estimated_bytes": 2749837216,
+      "proxy": 483.09955100459655,
+      "solver_status": 0,
+      "group": "native34",
+      "local_weight": 1.0,
+      "selection_ppl": 13.484279707483168
+    },
+    "lossless34_0": {
+      "counts": {
+        "4": 189,
+        "3": 11
+      },
+      "estimated_bytes": 2749699076,
+      "proxy": 127.21955862162477,
+      "solver_status": 0,
+      "group": "lossless34",
+      "local_weight": 0.25,
+      "selection_ppl": 13.2940827125496
+    },
+    "lossless34_1": {
+      "counts": {
+        "4": 188,
+        "3": 12
+      },
+      "estimated_bytes": 2749699044,
+      "proxy": 99.10747667518459,
+      "solver_status": 0,
+      "group": "lossless34",
+      "local_weight": 0.0,
+      "selection_ppl": 13.304867004252301
+    },
+    "lossless34_2": {
+      "counts": {
+        "4": 189,
+        "3": 11
+      },
+      "estimated_bytes": 2749699076,
+      "proxy": 211.02766351364357,
+      "solver_status": 0,
+      "group": "lossless34",
+      "local_weight": 1.0,
+      "selection_ppl": 13.300575465765831
+    },
+    "lossless345_0": {
+      "counts": {
+        "5": 25,
+        "4": 154,
+        "3": 21
+      },
+      "estimated_bytes": 2749700356,
+      "proxy": 120.38723782921332,
+      "solver_status": 0,
+      "group": "lossless345",
+      "local_weight": 0.25,
+      "selection_ppl": 13.310147371177562
+    },
+    "lossless345_1": {
+      "counts": {
+        "5": 23,
+        "4": 154,
+        "3": 23
+      },
+      "estimated_bytes": 2749700164,
+      "proxy": 93.36506277372031,
+      "solver_status": 0,
+      "group": "lossless345",
+      "local_weight": 0.0,
+      "selection_ppl": 13.296768153431186
+    },
+    "lossless345_2": {
+      "counts": {
+        "4": 143,
+        "5": 33,
+        "3": 24
+      },
+      "estimated_bytes": 2749700772,
+      "proxy": 195.86650066349938,
+      "solver_status": 0,
+      "group": "lossless345",
+      "local_weight": 1.0,
+      "selection_ppl": 13.309184956113691
+    },
+    "w8mixed_0": {
+      "counts": {
+        "5": 59,
+        "4": 134,
+        "3": 7
+      },
+      "estimated_bytes": 2749696296,
+      "proxy": 75.99559833062015,
+      "solver_status": 0,
+      "group": "w8mixed",
+      "local_weight": 0.25,
+      "selection_ppl": 13.244252172801644
+    },
+    "w8mixed_1": {
+      "counts": {
+        "5": 50,
+        "4": 145,
+        "3": 5
+      },
+      "estimated_bytes": 2749695784,
+      "proxy": 58.26949074627704,
+      "solver_status": 0,
+      "group": "w8mixed",
+      "local_weight": 0.0,
+      "selection_ppl": 13.242225498758598
+    },
+    "w8mixed_2": {
+      "counts": {
+        "4": 128,
+        "5": 63,
+        "3": 9
+      },
+      "estimated_bytes": 2749696488,
+      "proxy": 124.26945549229724,
+      "solver_status": 0,
+      "group": "w8mixed",
+      "local_weight": 1.0,
+      "selection_ppl": 13.246811347358406
+    },
+    "lossless34_0_step0": {
+      "counts": {
+        "4": 189,
+        "3": 11
+      },
+      "estimated_bytes": 2749699076,
+      "proxy": 127.28245862049975,
+      "group": "lossless34",
+      "local_weight": 0.25,
+      "parent": "lossless34_0",
+      "selection_ppl": 13.303935320848868,
+      "parent_solver_status": 0
+    },
+    "lossless34_0_step1": {
+      "counts": {
+        "4": 189,
+        "3": 11
+      },
+      "estimated_bytes": 2749699076,
+      "proxy": 127.44140152268453,
+      "group": "lossless34",
+      "local_weight": 0.25,
+      "parent": "lossless34_0",
+      "selection_ppl": 13.306782157214565,
+      "parent_solver_status": 0
+    },
+    "lossless345_1_step0": {
+      "counts": {
+        "5": 23,
+        "4": 154,
+        "3": 23
+      },
+      "estimated_bytes": 2749700164,
+      "proxy": 93.37830936242975,
+      "group": "lossless345",
+      "local_weight": 0.0,
+      "parent": "lossless345_1",
+      "selection_ppl": 13.305644071979698,
+      "parent_solver_status": 0
+    },
+    "lossless345_1_step1": {
+      "counts": {
+        "5": 23,
+        "4": 154,
+        "3": 23
+      },
+      "estimated_bytes": 2749700164,
+      "proxy": 93.41027511995627,
+      "group": "lossless345",
+      "local_weight": 0.0,
+      "parent": "lossless345_1",
+      "selection_ppl": 13.289931137406148,
+      "parent_solver_status": 0
+    },
+    "w8mixed_1_step0": {
+      "counts": {
+        "5": 50,
+        "4": 145,
+        "3": 5
+      },
+      "estimated_bytes": 2749695784,
+      "proxy": 58.3083445130101,
+      "group": "w8mixed",
+      "local_weight": 0.0,
+      "parent": "w8mixed_1",
+      "selection_ppl": 13.236885503609235,
+      "parent_solver_status": 0
+    },
+    "w8mixed_1_step1": {
+      "counts": {
+        "5": 50,
+        "4": 145,
+        "3": 5
+      },
+      "estimated_bytes": 2749695784,
+      "proxy": 58.329471775649345,
+      "group": "w8mixed",
+      "local_weight": 0.0,
+      "parent": "w8mixed_1",
+      "selection_ppl": 13.242228074521373,
+      "parent_solver_status": 0
+    }
+  },
+  "winners": {
+    "native34_2": {
+      "ppl_increase_percent": {
+        "test": 3.2002318297947197,
+        "long_test": 4.316473421756761
+      },
+      "both_below_two_percent": false,
+      "counts": {
+        "4": 102,
+        "3": 98
+      },
+      "payload": {
+        "files": {
+          "auxiliary.safetensors": {
+            "bytes": 667061152,
+            "sha256": "97d8113bdc1bc62f3440a315416ed423e420b08db5dd8eb8ba4b51da462ada63"
+          },
+          "model.gguf": {
+            "bytes": 2082776064,
+            "sha256": "b60347f1dff9aaf4b6fdfd5678e6550291181c1777c0138fcdb8b3bfc52f324a"
+          }
+        },
+        "bytes": 2749837216,
+        "unpacked_bytes": 2749837216,
+        "vision_lossless": true
+      },
+      "meets_text_and_storage_target": false,
+      "checkpoint_manifest_sha256": "73e38b2f7170403ffa46ce83358b57c423e94632f382ac783e197d100fe5de19",
+      "packed_sha256": "9631639cd75985a8c4b1fd86806e739b339e500b1c84a727d04f2e18995740c5"
+    },
+    "lossless34_0": {
+      "ppl_increase_percent": {
+        "test": 1.603253273841121,
+        "long_test": 2.716783709443038
+      },
+      "both_below_two_percent": false,
+      "counts": {
+        "4": 189,
+        "3": 11
+      },
+      "payload": {
+        "files": {
+          "auxiliary.rqa": {
+            "bytes": 453600548,
+            "sha256": "d14b6ce0c056ba8f0b241a30c1d45590b124f1a8f32551bf61ddac792a38b998"
+          },
+          "model.gguf": {
+            "bytes": 2296098528,
+            "sha256": "50fceb01148ea1c92b9795201a207dce3584db68390da101465cdc4309f4a319"
+          }
+        },
+        "bytes": 2749699076,
+        "unpacked_bytes": 2963159680,
+        "vision_lossless": true
+      },
+      "meets_text_and_storage_target": false,
+      "checkpoint_manifest_sha256": "3ba17be37b2d221d7f45448c08127fa9b6dcb17bcde60ca46fc11c055abef607",
+      "packed_sha256": "f54510314ad40a25f92499b612d2ff0e4be7b53c0c7fc27a0dc100c673cb2044"
+    },
+    "lossless345_1_step1": {
+      "ppl_increase_percent": {
+        "test": 1.698853685742252,
+        "long_test": 2.3862704985502248
+      },
+      "both_below_two_percent": false,
+      "counts": {
+        "5": 23,
+        "4": 154,
+        "3": 23
+      },
+      "payload": {
+        "files": {
+          "auxiliary.rqa": {
+            "bytes": 453600548,
+            "sha256": "d14b6ce0c056ba8f0b241a30c1d45590b124f1a8f32551bf61ddac792a38b998"
+          },
+          "model.gguf": {
+            "bytes": 2296099616,
+            "sha256": "fe9cf1714ddecee580ca1ae2c8fd6075f40fc5f22a5df3d8ca8286ab8987ea56"
+          }
+        },
+        "bytes": 2749700164,
+        "unpacked_bytes": 2963160768,
+        "vision_lossless": true
+      },
+      "meets_text_and_storage_target": false,
+      "checkpoint_manifest_sha256": "1e8619d56a2eed714e0baef2cc53e54f756e9c713a092db2dc0a3f14c90ac26b",
+      "packed_sha256": "6b268e5f15efb1c9642f0974ad10f219bc4a7e8cd57c60dfb5fe0abdd67f3039"
+    },
+    "w8mixed_1_step0": {
+      "ppl_increase_percent": {
+        "test": 1.127769328035222,
+        "long_test": 1.655748890588793
+      },
+      "both_below_two_percent": true,
+      "counts": {
+        "5": 50,
+        "4": 145,
+        "3": 5
+      },
+      "payload": {
+        "files": {
+          "model.gguf": {
+            "bytes": 2406530080,
+            "sha256": "235f019144f44115774232a9ec2be30ecfec0ace3c46faf5fb51cb1aa612821f"
+          },
+          "vision-w8.safetensors": {
+            "bytes": 343165704,
+            "sha256": "5159a3e9ea7f0b7fd674d8d63e19016f92ed6f3c334003b8c9da39ea8c72690b"
+          }
+        },
+        "bytes": 2749695784,
+        "unpacked_bytes": 3073591232,
+        "vision_lossless": false
+      },
+      "meets_text_and_storage_target": true,
+      "checkpoint_manifest_sha256": "2f8ab4b674e5a30326525b7244715f937262a66e6a80fdbfacecfbe0c3da5623",
+      "packed_sha256": "2637e2a2f6a2ad94dbe7393ed92f71a22608fbb420de7619a7ede0b24b92e63c"
+    }
+  },
+  "w4_control": {
+    "bytes": 2989702112,
+    "ppl_increase_percent": {
+      "test": 1.3785552864655104,
+      "long_test": 2.4827513915613997
+    },
+    "both_below_two_percent": false
+  },
+  "scores": {
+    "fp16": {
+      "test": {
+        "tokens": 12264,
+        "ppl": 13.831342470093947,
+        "nll": 2.626937210386845,
+        "document_nll": [
+          1.6515627698969875,
+          2.591419131214329,
+          2.760242520712604,
+          3.5596344889362435,
+          3.4591146554796066,
+          2.7944044113908872,
+          2.7477179936570395,
+          2.7962741525365606,
+          1.4061371302007561,
+          3.766152297382126,
+          2.7123542472973394,
+          2.362583756290555,
+          2.0384768037314958,
+          2.040797955399716,
+          2.176876114650492,
+          2.1350744583270864,
+          2.9739176337595814,
+          3.1775153734104538,
+          3.0115744041490418,
+          2.5128563336781755,
+          2.625305304744139,
+          3.104277564181469,
+          2.097762387960062,
+          2.544461160297536
+        ],
+        "source_rows": [
+          805,
+          812,
+          813,
+          817,
+          819,
+          823,
+          824,
+          826,
+          831,
+          834,
+          838,
+          841,
+          851,
+          857,
+          858,
+          861,
+          868,
+          869,
+          871,
+          872,
+          880,
+          881,
+          883,
+          884
+        ]
+      },
+      "long_test": {
+        "tokens": 4094,
+        "ppl": 23.4887175475903,
+        "nll": 3.156520201505255,
+        "document_nll": [
+          3.567655127330453,
+          2.7453852756800567
+        ],
+        "source_rows": [
+          895,
+          973
+        ]
+      }
+    },
+    "w4": {
+      "test": {
+        "tokens": 12264,
+        "ppl": 14.022015172904576,
+        "nll": 2.6406286068626796,
+        "document_nll": [
+          1.6531842457757424,
+          2.611309885498685,
+          2.7674672474283653,
+          3.5636379755316647,
+          3.50493495160948,
+          2.818572310459426,
+          2.7567186431519355,
+          2.8106898783577754,
+          1.4046831582237964,
+          3.774858997603231,
+          2.711410206947009,
+          2.3811513254959014,
+          2.041332696043873,
+          2.032703352001592,
+          2.2024091113768085,
+          2.153146998687247,
+          3.0051979557855955,
+          3.1951069975916093,
+          3.02144048009299,
+          2.5325157537262655,
+          2.653976056427825,
+          3.116223136857954,
+          2.0978722004013,
+          2.5645429996282423
+        ],
+        "source_rows": [
+          805,
+          812,
+          813,
+          817,
+          819,
+          823,
+          824,
+          826,
+          831,
+          834,
+          838,
+          841,
+          851,
+          857,
+          858,
+          861,
+          868,
+          869,
+          871,
+          872,
+          880,
+          881,
+          883,
+          884
+        ]
+      },
+      "long_test": {
+        "tokens": 4094,
+        "ppl": 24.071884009363025,
+        "nll": 3.181044520828391,
+        "document_nll": [
+          3.589138088669851,
+          2.772950952986931
+        ],
+        "source_rows": [
+          895,
+          973
+        ]
+      }
+    },
+    "native34_2": {
+      "test": {
+        "tokens": 12264,
+        "ppl": 14.27397749430981,
+        "nll": 2.6584381238564325,
+        "document_nll": [
+          1.6570269045335242,
+          2.6061562564467313,
+          2.786642054820783,
+          3.584863281016668,
+          3.539366457272556,
+          2.8230099744633215,
+          2.752969989261201,
+          2.801792715039041,
+          1.4045787764011823,
+          3.7709975144449976,
+          2.7205344715028708,
+          2.382293393233301,
+          2.0412269595115347,
+          2.0512287250175953,
+          2.2103561929468323,
+          2.1735163879035104,
+          3.025406258097299,
+          3.2181635588202937,
+          3.015364840100128,
+          2.549214018646622,
+          2.693343025920165,
+          3.117132660155066,
+          2.3082388555053805,
+          2.569091701493774
+        ],
+        "source_rows": [
+          805,
+          812,
+          813,
+          817,
+          819,
+          823,
+          824,
+          826,
+          831,
+          834,
+          838,
+          841,
+          851,
+          857,
+          858,
+          861,
+          868,
+          869,
+          871,
+          872,
+          880,
+          881,
+          883,
+          884
+        ]
+      },
+      "long_test": {
+        "tokens": 4094,
+        "ppl": 24.502601797643553,
+        "nll": 3.19877930773449,
+        "document_nll": [
+          3.611303909919203,
+          2.7862547055497773
+        ],
+        "source_rows": [
+          895,
+          973
+        ]
+      }
+    },
+    "lossless34_0": {
+      "test": {
+        "tokens": 12264,
+        "ppl": 14.053093921061906,
+        "nll": 2.642842579442315,
+        "document_nll": [
+          1.655007695432395,
+          2.6106239165540637,
+          2.7722222298937766,
+          3.5670117994809365,
+          3.5102499377095446,
+          2.81993950327325,
+          2.75560257503354,
+          2.8113063690106728,
+          1.4057316026782016,
+          3.769554391379344,
+          2.713285414103221,
+          2.3831888979227727,
+          2.0381644804607837,
+          2.033026350161078,
+          2.2109084730868735,
+          2.1505685982098544,
+          3.0088607773418063,
+          3.1986015564351984,
+          3.015856996241398,
+          2.5391435098283925,
+          2.6516346267918665,
+          3.1188172588513075,
+          2.1248110405574816,
+          2.5641039061777993
+        ],
+        "source_rows": [
+          805,
+          812,
+          813,
+          817,
+          819,
+          823,
+          824,
+          826,
+          831,
+          834,
+          838,
+          841,
+          851,
+          857,
+          858,
+          861,
+          868,
+          869,
+          871,
+          872,
+          880,
+          881,
+          883,
+          884
+        ]
+      },
+      "long_test": {
+        "tokens": 4094,
+        "ppl": 24.126855199480325,
+        "nll": 3.183325543728762,
+        "document_nll": [
+          3.591404603233662,
+          2.7752464842238624
+        ],
+        "source_rows": [
+          895,
+          973
+        ]
+      }
+    },
+    "lossless345_1_step1": {
+      "test": {
+        "tokens": 12264,
+        "ppl": 14.066316741434772,
+        "nll": 2.643783055863119,
+        "document_nll": [
+          1.6543514489451119,
+          2.612965856799642,
+          2.7724856226121797,
+          3.5621041065548016,
+          3.4986783882490053,
+          2.819133596616449,
+          2.7543866066470297,
+          2.808585463714943,
+          1.4072874414633738,
+          3.7548301073185115,
+          2.718241632215961,
+          2.374040250762237,
+          2.0286486325516693,
+          2.0347303390610882,
+          2.210826666681236,
+          2.1478259052793853,
+          3.007768175381654,
+          3.205183785764588,
+          3.019265581726558,
+          2.528249000272497,
+          2.647176576458834,
+          3.1175264089546895,
+          2.204859195323271,
+          2.561642551360141
+        ],
+        "source_rows": [
+          805,
+          812,
+          813,
+          817,
+          819,
+          823,
+          824,
+          826,
+          831,
+          834,
+          838,
+          841,
+          851,
+          857,
+          858,
+          861,
+          868,
+          869,
+          871,
+          872,
+          880,
+          881,
+          883,
+          884
+        ]
+      },
+      "long_test": {
+        "tokens": 4094,
+        "ppl": 24.04922188491624,
+        "nll": 3.1801026419708296,
+        "document_nll": [
+          3.587710831218397,
+          2.7724944527232624
+        ],
+        "source_rows": [
+          895,
+          973
+        ]
+      }
+    },
+    "w8mixed_1_step0": {
+      "test": {
+        "tokens": 12264,
+        "ppl": 13.987328108127176,
+        "nll": 2.638151784599329,
+        "document_nll": [
+          1.656222984181276,
+          2.6057191320886695,
+          2.7591987677030594,
+          3.587510031877251,
+          3.474369600624595,
+          2.8100444379871417,
+          2.7516795277788937,
+          2.8049668030455845,
+          1.4104088542520434,
+          3.765172546424738,
+          2.7085952770967676,
+          2.3748673131255322,
+          2.0338723585344467,
+          2.0435933120219767,
+          2.2028703467530697,
+          2.143847884071458,
+          2.992848415368436,
+          3.2011482011289436,
+          3.0184698396215435,
+          2.5158058710484226,
+          2.6367013292774306,
+          3.106868318466601,
+          2.156789309700284,
+          2.5540723682057367
+        ],
+        "source_rows": [
+          805,
+          812,
+          813,
+          817,
+          819,
+          823,
+          824,
+          826,
+          831,
+          834,
+          838,
+          841,
+          851,
+          857,
+          858,
+          861,
+          868,
+          869,
+          871,
+          872,
+          880,
+          881,
+          883,
+          884
+        ]
+      },
+      "long_test": {
+        "tokens": 4094,
+        "ppl": 23.87763172779806,
+        "nll": 3.172942109728544,
+        "document_nll": [
+          3.582635563281249,
+          2.763248656175839
+        ],
+        "source_rows": [
+          895,
+          973
+        ]
+      }
+    }
+  },
+  "winner_recipe": {
+    "model.language_model.layers.0.linear_attn.out_proj": "w5",
+    "model.language_model.layers.0.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.0.linear_attn.in_proj_z": "w5",
+    "model.language_model.layers.0.mlp.gate_proj": "w4",
+    "model.language_model.layers.0.mlp.up_proj": "w4",
+    "model.language_model.layers.0.mlp.down_proj": "w5",
+    "model.language_model.layers.1.linear_attn.out_proj": "w5",
+    "model.language_model.layers.1.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.1.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.1.mlp.gate_proj": "w4",
+    "model.language_model.layers.1.mlp.up_proj": "w5",
+    "model.language_model.layers.1.mlp.down_proj": "w5",
+    "model.language_model.layers.2.linear_attn.out_proj": "w5",
+    "model.language_model.layers.2.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.2.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.2.mlp.gate_proj": "w5",
+    "model.language_model.layers.2.mlp.up_proj": "w5",
+    "model.language_model.layers.2.mlp.down_proj": "w5",
+    "model.language_model.layers.3.self_attn.q_proj": "w4",
+    "model.language_model.layers.3.self_attn.k_proj": "w5",
+    "model.language_model.layers.3.self_attn.v_proj": "w5",
+    "model.language_model.layers.3.self_attn.o_proj": "w5",
+    "model.language_model.layers.3.mlp.gate_proj": "w4",
+    "model.language_model.layers.3.mlp.up_proj": "w4",
+    "model.language_model.layers.3.mlp.down_proj": "w5",
+    "model.language_model.layers.4.linear_attn.out_proj": "w5",
+    "model.language_model.layers.4.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.4.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.4.mlp.gate_proj": "w4",
+    "model.language_model.layers.4.mlp.up_proj": "w5",
+    "model.language_model.layers.4.mlp.down_proj": "w5",
+    "model.language_model.layers.5.linear_attn.out_proj": "w5",
+    "model.language_model.layers.5.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.5.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.5.mlp.gate_proj": "w4",
+    "model.language_model.layers.5.mlp.up_proj": "w5",
+    "model.language_model.layers.5.mlp.down_proj": "w5",
+    "model.language_model.layers.6.linear_attn.out_proj": "w5",
+    "model.language_model.layers.6.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.6.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.6.mlp.gate_proj": "w4",
+    "model.language_model.layers.6.mlp.up_proj": "w5",
+    "model.language_model.layers.6.mlp.down_proj": "w5",
+    "model.language_model.layers.7.self_attn.q_proj": "w4",
+    "model.language_model.layers.7.self_attn.k_proj": "w5",
+    "model.language_model.layers.7.self_attn.v_proj": "w5",
+    "model.language_model.layers.7.self_attn.o_proj": "w4",
+    "model.language_model.layers.7.mlp.gate_proj": "w4",
+    "model.language_model.layers.7.mlp.up_proj": "w5",
+    "model.language_model.layers.7.mlp.down_proj": "w5",
+    "model.language_model.layers.8.linear_attn.out_proj": "w5",
+    "model.language_model.layers.8.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.8.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.8.mlp.gate_proj": "w4",
+    "model.language_model.layers.8.mlp.up_proj": "w4",
+    "model.language_model.layers.8.mlp.down_proj": "w4",
+    "model.language_model.layers.9.linear_attn.out_proj": "w5",
+    "model.language_model.layers.9.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.9.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.9.mlp.gate_proj": "w4",
+    "model.language_model.layers.9.mlp.up_proj": "w4",
+    "model.language_model.layers.9.mlp.down_proj": "w4",
+    "model.language_model.layers.10.linear_attn.out_proj": "w4",
+    "model.language_model.layers.10.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.10.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.10.mlp.gate_proj": "w4",
+    "model.language_model.layers.10.mlp.up_proj": "w4",
+    "model.language_model.layers.10.mlp.down_proj": "w4",
+    "model.language_model.layers.11.self_attn.q_proj": "w4",
+    "model.language_model.layers.11.self_attn.k_proj": "w5",
+    "model.language_model.layers.11.self_attn.v_proj": "w5",
+    "model.language_model.layers.11.self_attn.o_proj": "w4",
+    "model.language_model.layers.11.mlp.gate_proj": "w4",
+    "model.language_model.layers.11.mlp.up_proj": "w4",
+    "model.language_model.layers.11.mlp.down_proj": "w4",
+    "model.language_model.layers.12.linear_attn.out_proj": "w4",
+    "model.language_model.layers.12.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.12.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.12.mlp.gate_proj": "w4",
+    "model.language_model.layers.12.mlp.up_proj": "w4",
+    "model.language_model.layers.12.mlp.down_proj": "w4",
+    "model.language_model.layers.13.linear_attn.out_proj": "w4",
+    "model.language_model.layers.13.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.13.linear_attn.in_proj_z": "bits",
+    "model.language_model.layers.13.mlp.gate_proj": "w4",
+    "model.language_model.layers.13.mlp.up_proj": "w4",
+    "model.language_model.layers.13.mlp.down_proj": "w4",
+    "model.language_model.layers.14.linear_attn.out_proj": "w4",
+    "model.language_model.layers.14.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.14.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.14.mlp.gate_proj": "w4",
+    "model.language_model.layers.14.mlp.up_proj": "w4",
+    "model.language_model.layers.14.mlp.down_proj": "w4",
+    "model.language_model.layers.15.self_attn.q_proj": "w4",
+    "model.language_model.layers.15.self_attn.k_proj": "w5",
+    "model.language_model.layers.15.self_attn.v_proj": "w5",
+    "model.language_model.layers.15.self_attn.o_proj": "w4",
+    "model.language_model.layers.15.mlp.gate_proj": "w4",
+    "model.language_model.layers.15.mlp.up_proj": "w4",
+    "model.language_model.layers.15.mlp.down_proj": "w4",
+    "model.language_model.layers.16.linear_attn.out_proj": "w4",
+    "model.language_model.layers.16.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.16.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.16.mlp.gate_proj": "w4",
+    "model.language_model.layers.16.mlp.up_proj": "w4",
+    "model.language_model.layers.16.mlp.down_proj": "w4",
+    "model.language_model.layers.17.linear_attn.out_proj": "w4",
+    "model.language_model.layers.17.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.17.linear_attn.in_proj_z": "bits",
+    "model.language_model.layers.17.mlp.gate_proj": "w4",
+    "model.language_model.layers.17.mlp.up_proj": "w4",
+    "model.language_model.layers.17.mlp.down_proj": "w4",
+    "model.language_model.layers.18.linear_attn.out_proj": "w4",
+    "model.language_model.layers.18.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.18.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.18.mlp.gate_proj": "w4",
+    "model.language_model.layers.18.mlp.up_proj": "w4",
+    "model.language_model.layers.18.mlp.down_proj": "w4",
+    "model.language_model.layers.19.self_attn.q_proj": "w4",
+    "model.language_model.layers.19.self_attn.k_proj": "w5",
+    "model.language_model.layers.19.self_attn.v_proj": "w5",
+    "model.language_model.layers.19.self_attn.o_proj": "w4",
+    "model.language_model.layers.19.mlp.gate_proj": "w4",
+    "model.language_model.layers.19.mlp.up_proj": "w4",
+    "model.language_model.layers.19.mlp.down_proj": "w5",
+    "model.language_model.layers.20.linear_attn.out_proj": "w4",
+    "model.language_model.layers.20.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.20.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.20.mlp.gate_proj": "w4",
+    "model.language_model.layers.20.mlp.up_proj": "w4",
+    "model.language_model.layers.20.mlp.down_proj": "w5",
+    "model.language_model.layers.21.linear_attn.out_proj": "w4",
+    "model.language_model.layers.21.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.21.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.21.mlp.gate_proj": "w4",
+    "model.language_model.layers.21.mlp.up_proj": "w4",
+    "model.language_model.layers.21.mlp.down_proj": "w5",
+    "model.language_model.layers.22.linear_attn.out_proj": "w4",
+    "model.language_model.layers.22.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.22.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.22.mlp.gate_proj": "w4",
+    "model.language_model.layers.22.mlp.up_proj": "w4",
+    "model.language_model.layers.22.mlp.down_proj": "w5",
+    "model.language_model.layers.23.self_attn.q_proj": "bits",
+    "model.language_model.layers.23.self_attn.k_proj": "w5",
+    "model.language_model.layers.23.self_attn.v_proj": "w5",
+    "model.language_model.layers.23.self_attn.o_proj": "w4",
+    "model.language_model.layers.23.mlp.gate_proj": "w4",
+    "model.language_model.layers.23.mlp.up_proj": "w4",
+    "model.language_model.layers.23.mlp.down_proj": "w5",
+    "model.language_model.layers.24.linear_attn.out_proj": "w4",
+    "model.language_model.layers.24.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.24.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.24.mlp.gate_proj": "w4",
+    "model.language_model.layers.24.mlp.up_proj": "w4",
+    "model.language_model.layers.24.mlp.down_proj": "w5",
+    "model.language_model.layers.25.linear_attn.out_proj": "w4",
+    "model.language_model.layers.25.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.25.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.25.mlp.gate_proj": "w4",
+    "model.language_model.layers.25.mlp.up_proj": "w4",
+    "model.language_model.layers.25.mlp.down_proj": "w4",
+    "model.language_model.layers.26.linear_attn.out_proj": "w4",
+    "model.language_model.layers.26.linear_attn.in_proj_qkv": "bits",
+    "model.language_model.layers.26.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.26.mlp.gate_proj": "w4",
+    "model.language_model.layers.26.mlp.up_proj": "w4",
+    "model.language_model.layers.26.mlp.down_proj": "w5",
+    "model.language_model.layers.27.self_attn.q_proj": "w4",
+    "model.language_model.layers.27.self_attn.k_proj": "w4",
+    "model.language_model.layers.27.self_attn.v_proj": "w5",
+    "model.language_model.layers.27.self_attn.o_proj": "w4",
+    "model.language_model.layers.27.mlp.gate_proj": "w4",
+    "model.language_model.layers.27.mlp.up_proj": "w4",
+    "model.language_model.layers.27.mlp.down_proj": "w4",
+    "model.language_model.layers.28.linear_attn.out_proj": "w4",
+    "model.language_model.layers.28.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.28.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.28.mlp.gate_proj": "w4",
+    "model.language_model.layers.28.mlp.up_proj": "w4",
+    "model.language_model.layers.28.mlp.down_proj": "w5",
+    "model.language_model.layers.29.linear_attn.out_proj": "w4",
+    "model.language_model.layers.29.linear_attn.in_proj_qkv": "bits",
+    "model.language_model.layers.29.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.29.mlp.gate_proj": "w4",
+    "model.language_model.layers.29.mlp.up_proj": "w4",
+    "model.language_model.layers.29.mlp.down_proj": "w4",
+    "model.language_model.layers.30.linear_attn.out_proj": "w4",
+    "model.language_model.layers.30.linear_attn.in_proj_qkv": "w4",
+    "model.language_model.layers.30.linear_attn.in_proj_z": "w4",
+    "model.language_model.layers.30.mlp.gate_proj": "w4",
+    "model.language_model.layers.30.mlp.up_proj": "w4",
+    "model.language_model.layers.30.mlp.down_proj": "w4",
+    "model.language_model.layers.31.self_attn.q_proj": "w4",
+    "model.language_model.layers.31.self_attn.k_proj": "w4",
+    "model.language_model.layers.31.self_attn.v_proj": "w5",
+    "model.language_model.layers.31.self_attn.o_proj": "w4",
+    "model.language_model.layers.31.mlp.gate_proj": "w5",
+    "model.language_model.layers.31.mlp.up_proj": "w5",
+    "model.language_model.layers.31.mlp.down_proj": "w5"
+  },
+  "vision_audit": {
+    "source_bytes": 667061152,
+    "packed_bytes": 343165704,
+    "source_sha256": "97d8113bdc1bc62f3440a315416ed423e420b08db5dd8eb8ba4b51da462ada63",
+    "packed_sha256": "5159a3e9ea7f0b7fd674d8d63e19016f92ed6f3c334003b8c9da39ea8c72690b",
+    "matrices": 98,
+    "quantized_weights": 329252864,
+    "retained_tensors": 199,
+    "weight_nmse": 4.858249320876038e-05,
+    "relative_l2": 0.006970114289504899,
+    "weight_rmse": 0.00010473097329255898,
+    "mean_abs_error": 8.01297050724356e-05,
+    "max_abs_error": 0.00390625,
+    "scope": "Weight errors on reconstructed vision matrices only. No image evaluation."
+  },
+  "native_cpu_smoke": {
+    "tokens": [
+      61442,
+      706,
+      728,
+      264,
+      4208
+    ],
+    "native_top1": [
+      18565,
+      1
+    ],
+    "checkpoint_top1": [
+      18565,
+      1
+    ],
+    "metrics": {
+      "max_abs_error": 0.015625,
+      "mean_abs_error": 0.002399327009364233,
+      "mean_kl": 5.4548059160419185e-06,
+      "top1_agreement": 1.0
+    },
+    "gguf_sha256": "235f019144f44115774232a9ec2be30ecfec0ace3c46faf5fb51cb1aa612821f",
+    "checkpoint_manifest_sha256": "2f8ab4b674e5a30326525b7244715f937262a66e6a80fdbfacecfbe0c3da5623",
+    "library_sha256": "f02368e5d9988254dbceaa909232a9ef0ad48935406ad680a58f283110910986",
+    "scope": "First four calibration tokens as prefill plus one forced token. Compared to the verified assembled FP16-execution checkpoint on CPU.",
+    "llama_cpp": "17252c769a63c1cb650ce98ae309cf4de0da7778",
+    "patch": "rotquant-native-v2.patch"
+  }
+}

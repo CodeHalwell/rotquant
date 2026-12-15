@@ -37,6 +37,9 @@ dependencies = [
     "pyyaml",  # scripts/run_experiment.py reads the experiment YAMLs
 ]
 
+[project.scripts]
+rotquant = "rotquant.cli:main"
+
 [project.urls]
 Homepage = "https://github.com/CodeHalwell/rotquant"
 Repository = "https://github.com/CodeHalwell/rotquant"
@@ -91,7 +94,7 @@ packages = ["rotquant", "rotquant.eval"]
 version = { attr = "rotquant.__version__" }
 
 [tool.setuptools.package-data]
-rotquant = ["py.typed"]
+rotquant = ["py.typed", "trit_kernel.cu", "scalar_kernel.cu", "kv_kernel.cu", "moe_kernel.cu", "moe_scale_kernel.cu", "moe_fit_kernel.cu", "entropy.cpp", "entropy_cuda.cu", "entropy_pages.cpp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

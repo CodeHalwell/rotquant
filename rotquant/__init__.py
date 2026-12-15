@@ -77,6 +77,7 @@ from .format import (
     PackingContract,
     validate_checkpoint_manifest,
 )
+from .inference import packed_inference
 from .kv_cache import (
     KVQuantConfig,
     QuantizedKV,
@@ -232,6 +233,7 @@ __all__ = [
     "optimize_model",
     "pack_indices",
     "pack_native_blocks",
+    "packed_inference",
     "patch_model",
     "quantize_kv",
     "quantizer_mse",

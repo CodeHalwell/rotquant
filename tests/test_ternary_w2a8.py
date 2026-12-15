@@ -83,3 +83,12 @@ def test_w2a8_context_restores_forward_without_changing_packed_storage():
         assert torch.equal(model(values), ternary_w2a8_forward(module, values))
         raise RuntimeError("stop")
     assert torch.equal(model(values), original) and source_state_digest(model) == digest
+
+
+def test_w2a8_rejects_an_existing_dense_fallback_cache():
+    from pytest import raises
+
+    module = TernaryLinear(nn.Linear(128, 7), TernaryConfig(128, 128)).to_quant_linear()
+    module._fp_cache = module.qweight.dequantize().half()
+    with raises(ValueError, match="fallback FP caches"), grouped_w2a8_model(nn.Sequential(module)):
+        raise AssertionError("fallback reached grouped inference")

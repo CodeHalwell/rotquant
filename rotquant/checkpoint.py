@@ -449,7 +449,7 @@ def _write_packed_checkpoint(
 ) -> dict[str, Any]:
     """Save a self-contained, pickle-free packed model artifact.
 
-    ``model`` must already contain ``QuantLinear`` modules.  The cached
+    ``model`` must already contain packed projections or a ternary vocabulary. The cached
     dequantized fallback weights are ordinary Python attributes and are not
     written. Optional deployment metadata must be a plain JSON object and is
     embedded in the manifest. This helper writes only to a fresh staging directory.
@@ -504,7 +504,11 @@ def _write_packed_checkpoint(
                 "activation_bits": module.activation_bits,
             }
         )
-    if not modules:
+    from .trit_checkpoint import describe_trits
+    trits = describe_trits(model)
+    from .entropy_checkpoint import describe_entropy
+    entropy = describe_entropy(model)
+    if not modules and trits is None and not entropy:
         raise ValueError("model contains no QuantLinear modules to export")
 
     from .vocabulary import PackedEmbedding, PackedOutputHead
@@ -526,7 +530,9 @@ def _write_packed_checkpoint(
             "chunks": [_quantized_weight_spec(len(modules) + i, chunk, packed_tensors, codebook_keys)
                        for i, chunk in enumerate(owner.chunks)],
         }
-    artifact_version = 3 if vocabulary_spec is not None else FORMAT_VERSION
+    artifact_version = 4 if trits else (3 if vocabulary_spec is not None else FORMAT_VERSION)
+    if entropy:
+        artifact_version = 5
 
     config = getattr(model, "config", None)
     if config is None or not hasattr(config, "save_pretrained"):
@@ -567,6 +573,10 @@ def _write_packed_checkpoint(
     }
     if vocabulary_spec is not None:
         manifest["tied_vocabulary"] = vocabulary_spec
+    if entropy:
+        manifest["entropy_modules"] = entropy
+    if trits is not None:
+        manifest["trits"] = trits
     adapter_name = getattr(model, "_rotquant_adapter_name", None)
     adapter = resolve_model_adapter(model, adapter_name)
     manifest["architecture"] = {
@@ -594,7 +604,7 @@ def _write_packed_checkpoint(
         "path": str(output),
         "format": FORMAT_NAME,
         "format_version": artifact_version,
-        "quantized_modules": len(modules),
+        "quantized_modules": len(modules) + len(entropy) + (len(trits["modules"]) if trits else 0),
         "artifact_bytes": artifact_bytes,
         "manifest_sha256": _sha256(output / MANIFEST_NAME),
         "identity": (serialized_deployment or {}).get("experiment_identity"),
@@ -646,8 +656,9 @@ def load_packed_model(
     """Reconstruct a packed model as an ordinary Transformers model instance.
 
     The returned object supports the model's normal ``forward`` and ``generate``
-    methods.  ``fallback=False`` preserves compressed persistent storage but
-    transiently dequantizes weights because RotQuant has no fused packed kernel.
+    methods.  ``fallback=False`` preserves compressed persistent storage. Use
+    ``rotquant.packed_inference`` for fused execution on supported GPUs.
+    The portable path transiently dequantizes each weight matrix.
     ``fallback=True`` caches dequantized weights for faster quality checks and
     therefore forfeits the runtime-memory reduction.
     """
@@ -681,6 +692,17 @@ def load_packed_model(
     if adapter is None:
         adapter = resolve_model_adapter(model)
     model.__dict__["_rotquant_adapter_name"] = adapter.name
+    if isinstance(manifest.get("deployment"), dict) and manifest["deployment"].get("joint") is True:
+        model.__dict__["_rotquant_cache_policy"] = manifest["deployment"]["kv_cache"]
+    if manifest.get("trits") is not None:
+        from .trit_checkpoint import restore_trits
+        with safe_open(checkpoint / manifest["model_state"], framework="pt", device="cpu") as state:
+            restore_trits(model, manifest["trits"], state, resolved_dtype)
+
+    if manifest.get("entropy_modules"):
+        from .entropy_checkpoint import restore_entropy
+        with safe_open(checkpoint / manifest["model_state"], framework="pt", device="cpu") as state:
+            restore_entropy(model, manifest["entropy_modules"], state)
 
     packed_path = checkpoint / manifest["packed_state"]
     with safe_open(packed_path, framework="pt", device="cpu") as packed_handle:
@@ -783,6 +805,12 @@ def load_packed_model(
         if name in module._non_persistent_buffers_set and buffer.is_floating_point()
     ]
     model.to(device=device, dtype=resolved_dtype).eval()
+    if fallback:
+        for spec in manifest.get("entropy_modules", ()):
+            model.get_submodule(spec["name"]).enable_fallback()
+    if fallback and "trits" in manifest:
+        for spec in manifest["trits"]["modules"]:
+            model.get_submodule(spec["name"]).enable_fallback()
     for module, name, buffer in reconstructed_buffers:
         module._buffers[name] = buffer.to(device=device)
     return model

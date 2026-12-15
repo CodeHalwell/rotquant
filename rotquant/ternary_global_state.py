@@ -31,7 +31,13 @@ def global_contract(model, train, validation, config, latent_identities, audit_i
     settings = asdict(config)
     for key in ("checkpoint_dir", "resume", "checkpoint_interval"):
         settings.pop(key)
-    return {"version": 2, "objective": "response-union-ce-kl-global-assignment-qat-v1",
+    objective = "response-union-ce-kl-global-assignment-qat-v1"
+    if config.entropy_beta:
+        objective += "-soft-trit-entropy-v1"
+    else:
+        # Preserve the identity of existing unregularised QAT checkpoints.
+        settings.pop("entropy_beta")
+    return {"version": 2, "objective": objective,
             "selection": "validation-schedule-only",
             "source": content_digest({"model": source_state_digest(model),
                                       "vocabulary": vocabulary_state(model)}),

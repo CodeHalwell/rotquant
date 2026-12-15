@@ -1,0 +1,169 @@
+{
+  "device": "cpu",
+  "threads": 2,
+  "torch": "2.15.0",
+  "transformers": "5.27.1",
+  "measurement": "retained cache tensor storage bytes by layer, excluding temporaries",
+  "real_layer": {
+    "model": "unsloth/Qwen3.5-4B",
+    "revision": "3764fa359b9082ea5a1e4a5e3ac3aaf6e9671636",
+    "checkpoint_manifest_sha256": "33e1280495556dc2917e2567c4219c1d682a76654a347b8a3f7fba5268898136",
+    "weights": "W4/V6",
+    "input": {
+      "split": "calibration",
+      "stitched": true,
+      "rows": [
+        15,
+        16,
+        19,
+        27,
+        30,
+        31,
+        43,
+        57,
+        59
+      ],
+      "token_ids_sha256": "7fa72f8964331c290305c215f8da8d0f2008eb1431cc08024d05cb58f2290c2d"
+    },
+    "full_attention_layer": 3,
+    "recurrent_layers": [
+      0,
+      1,
+      2
+    ],
+    "recurrent_chunk_tokens": 256,
+    "recurrent_storage_bytes_separate": 6488088,
+    "prompt_tokens": 4096,
+    "decode_tokens": 4,
+    "page_size": 256,
+    "sink_tokens": 4,
+    "recent_window": 32,
+    "group_size": 64,
+    "scale_bits": 16,
+    "codebook": "gaussian",
+    "rotation_block": 128,
+    "layer_rotation_seed": 6,
+    "baseline": "same W4/V6 projections with FP16 KV and SDPA",
+    "dense_storage_bytes": {
+      "codes": 0,
+      "scales": 0,
+      "exact_tiers": 0,
+      "rotation_and_codebook": 0,
+      "kv": 16793600,
+      "non_kv": 0,
+      "total": 16793600
+    },
+    "measurements": [
+      {
+        "key_bits": 8,
+        "value_bits": 8,
+        "storage_bytes": {
+          "codes": 8323072,
+          "scales": 260096,
+          "exact_tiers": 147456,
+          "rotation_and_codebook": 2556,
+          "kv": 8733180,
+          "non_kv": 0,
+          "total": 8733180
+        },
+        "dense_over_packed": 1.9229650596918877,
+        "attention": {
+          "relative_mse": 6.498088623629883e-06,
+          "cosine": 0.9999955296516418
+        },
+        "after_gate_and_o_proj": {
+          "relative_mse": 2.331922814846621e-06,
+          "cosine": 0.9999979734420776
+        }
+      },
+      {
+        "key_bits": 4,
+        "value_bits": 4,
+        "storage_bytes": {
+          "codes": 4161536,
+          "scales": 260096,
+          "exact_tiers": 147456,
+          "rotation_and_codebook": 636,
+          "kv": 4569724,
+          "non_kv": 0,
+          "total": 4569724
+        },
+        "dense_over_packed": 3.67497030455231,
+        "attention": {
+          "relative_mse": 0.0009659603238105774,
+          "cosine": 0.999538004398346
+        },
+        "after_gate_and_o_proj": {
+          "relative_mse": 0.0003328596067149192,
+          "cosine": 0.9998598694801331
+        }
+      },
+      {
+        "key_bits": 4,
+        "value_bits": 3,
+        "storage_bytes": {
+          "codes": 3641344,
+          "scales": 260096,
+          "exact_tiers": 147456,
+          "rotation_and_codebook": 696,
+          "kv": 4049592,
+          "non_kv": 0,
+          "total": 4049592
+        },
+        "dense_over_packed": 4.1469856716429705,
+        "attention": {
+          "relative_mse": 0.002569963224232197,
+          "cosine": 0.9989467263221741
+        },
+        "after_gate_and_o_proj": {
+          "relative_mse": 0.0011312671704217792,
+          "cosine": 0.9997175335884094
+        }
+      },
+      {
+        "key_bits": 3,
+        "value_bits": 4,
+        "storage_bytes": {
+          "codes": 3641344,
+          "scales": 260096,
+          "exact_tiers": 147456,
+          "rotation_and_codebook": 696,
+          "kv": 4049592,
+          "non_kv": 0,
+          "total": 4049592
+        },
+        "dense_over_packed": 4.1469856716429705,
+        "attention": {
+          "relative_mse": 0.002981586614623666,
+          "cosine": 0.9985172748565674
+        },
+        "after_gate_and_o_proj": {
+          "relative_mse": 0.0009927958017215133,
+          "cosine": 0.9995103478431702
+        }
+      },
+      {
+        "key_bits": 3,
+        "value_bits": 3,
+        "storage_bytes": {
+          "codes": 3121152,
+          "scales": 260096,
+          "exact_tiers": 147456,
+          "rotation_and_codebook": 572,
+          "kv": 3529276,
+          "non_kv": 0,
+          "total": 3529276
+        },
+        "dense_over_packed": 4.758369705287997,
+        "attention": {
+          "relative_mse": 0.004577644169330597,
+          "cosine": 0.9978924989700317
+        },
+        "after_gate_and_o_proj": {
+          "relative_mse": 0.0016827478539198637,
+          "cosine": 0.999370813369751
+        }
+      }
+    ]
+  }
+}

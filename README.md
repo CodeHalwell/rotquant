@@ -1,5 +1,51 @@
 # rotquant-eval
 
+## Recent checkpoints
+
+| Model | Complete size | Text perplexity change | Evaluation |
+| --- | ---: | ---: | --- |
+| [Qwen4-35B-A3B with confidence calibration](docs/qwen4_blind.md) | 11.994 GB | +1.975% vs BF16 | 512 fresh C4 documents on a T4 |
+| [Qwen4-35B-A3B hybrid](docs/qwen4_14998_report.md) | 14.998 GB | −0.366% vs BF16 | 256 different C4 documents |
+| [Qwen3.5-4B with mixed W3/W4 vision](docs/joint_265_t4.md) | 2.649 GB | +0.73% vs FP16 | 26 C4 windows |
+| [Qwen3.5-4B with W6 vision](docs/joint_4b_t4.md) | 2.749 GB | +0.73% vs FP16 | The same 26 windows |
+
+The Qwen4 runs use different samples. The 12 GB result has a paired 95%
+interval of +0.96% to +3.05%. Qwen3.5 text scores do not measure vision quality.
+
+For [Qwen4 chat on Apple Silicon](integrations/llama.cpp/README.md#qwen4-35b-a3b-hybrid-chat-on-apple-silicon),
+build the pinned llama.cpp fork with the Metal patches and keep the GGUF
+backbone together with its n-gram table. The server supports a configurable
+context window and [Low reasoning](docs/qwen4_chat_low.md) by default.
+
+## Compression workflow
+
+**Compress a new model** with [the automatic workflow](docs/auto_compress.md).
+It checks the model layout and budgets, caches rotated weight variants, selects
+mixed precision on validation text and verifies the exported checkpoint on held-out text.
+The [Qwen3.8-27B example](docs/auto_compress.md#qwen38-27b) includes a metadata-only
+capacity check and a real decoder-block experiment. The
+[rotated ternary experiment](docs/ternary_hybrid.md) mixes Bonsai-style PTQ1_0
+storage with 2–4-bit scalar weights. On Qwen3.8-27B's first block the 99.53 MB
+mix cut relative output error by 43.1% against uniform 2-bit across 16 new prompts.
+The [T4 block comparison](docs/streaming.md#t4-block-measurements) measured
+three text budgets from 6 to 8 GB. Whole-model 27B quality remains unmeasured.
+
+**Faster packed inference** with [CUDA replay](docs/packed_inference.md).
+On a T4, the 32-layer Qwen3.5-4B text model reached 6.32 decode tokens/s
+versus 0.565 for portable packed PyTorch. Both paths used the same fresh
+W3/W4/W5 fit and a tied W6 vocabulary. Replay passed all five logit checks
+and matched four generated tokens. The faster fully fused path missed
+the logit tolerance.
+
+**Qwen3.5-4B at 2.50 GB** — the [2.475 GB archive](docs/entropy_gguf.md)
+and [2.49994 GB mixed-vision package](docs/vision_mixed.md) restore the
+same text GGUF. The [direct packed checkpoints](docs/qwen35_hybrid_2500.md)
+missed the 2% limit on long text. On a T4, [FP16 cached decoding](docs/trit_cuda.md)
+passed all 98 decisions and the fused ternary projection passed eight GPU
+tests. The [32K adaptive cache](docs/kv_runtime.md#t4-long-context-replay)
+reduced retained storage by 79.6% on one layer. See the separate
+[CUDA attention comparison](docs/packed_inference.md#long-context-attention).
+
 **Next Colab run:** [ternary QAT comparison](notebooks/qwen35_4b_ternary_research_colab.ipynb)
 against Bonsai2-4B, FP16 and fresh W4/W5/W6 controls. It separates ternary
 initialization, block-wise QAT and fixed-code teacher recovery, then measures
@@ -230,6 +276,42 @@ and check its version and import path before and after dependency setup.
 
 The **core foundation + correctness tests run on CPU with just `torch`, `numpy`,
 `scipy`** — no GPU, model download, or CUDA kernel needed.
+
+## Automatic compression
+
+Add [`--joint`](docs/joint_compression.md) to compare packed ternary and
+scalar weights, refine sensitive projections with entropy-aware training,
+and choose a rotated KV cache for the target context. The optimiser charges
+the actual encoded tensors and verifies the exported checkpoint after reload.
+
+With the eval extra installed, run a capacity check before downloading the weights.
+
+```bash
+python -m rotquant compress Qwen/Qwen3.8-27B --plan-only \
+  --target-device cuda --context-length 32768 --max-vram 14GiB
+```
+
+For a local Qwen checkpoint that exceeds GPU memory, the
+[streaming CLI](docs/streaming.md) fits and evaluates one text block at a time.
+Its plan reads only the local configuration.
+
+```bash
+python -m scripts.stream_qwen /path/to/Qwen3.8-27B --plan-only --max-tensor-bytes 8GB
+```
+
+For a local run on a smaller model, specify a fresh output directory each time.
+
+```bash
+python -m rotquant compress HuggingFaceTB/SmolLM2-135M-Instruct \
+  --bits 4,6,8 --max-ppl-increase 2% --compute-budget 10m \
+  --vocabulary keep --target-device cpu --output runs/smollm2-first
+```
+
+The installed entry point is `rotquant compress`. Read the
+[workflow and results](docs/auto_compress.md) for data splits, cache reuse and
+the difference between a projected memory budget and a measured runtime.
+For compatible tied vocabularies, `--vocabulary` accepts 4, 5, 6 or 8 bits.
+Use `--kv-cache adaptive` to test the [2–4-bit Qwen cache](docs/kv_runtime.md).
 
 ## Library API
 

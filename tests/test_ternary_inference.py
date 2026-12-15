@@ -1,3 +1,6 @@
+import subprocess
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -5,6 +8,13 @@ import pytest
 
 from scripts.ternary_inference import InferenceProfile, expected_model_dispatch, require_dispatch
 from scripts.w4_research_measure import ChunkedNativeModel, NativeBackend
+
+
+def test_preflight_runs_by_filename_without_repo_on_pythonpath(tmp_path):
+    script = Path(__file__).resolve().parents[1] / "scripts/check_ternary_inference.py"
+    result = subprocess.run([sys.executable, "-I", "-B", str(script), "--help"],
+                            cwd=tmp_path, check=True, capture_output=True, text=True, timeout=60)
+    assert "--library" in result.stdout and "--kernel" in result.stdout
 
 
 class NativeFixture:

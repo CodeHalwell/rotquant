@@ -27,7 +27,7 @@ class TinyTied(nn.Module):
         return self.head
 
 
-@pytest.mark.parametrize("bits", [6, 8])
+@pytest.mark.parametrize("bits", [4, 5, 6, 8])
 def test_sparse_lookup_crosses_chunk_boundaries_in_input_order(bits):
     torch.manual_seed(21)
     owner = quantize_vocabulary(TinyTied().embedding.weight, VocabularyConfig(
@@ -43,7 +43,7 @@ def test_sparse_lookup_crosses_chunk_boundaries_in_input_order(bits):
         owner.lookup(torch.tensor([-1]))
 
 
-@pytest.mark.parametrize("bits", [6, 8])
+@pytest.mark.parametrize("bits", [4, 5, 6, 8])
 def test_chunked_prototype_restores_source_and_tie(tmp_path, bits):
     torch.manual_seed(5)
     model = TinyTied()

@@ -1,4 +1,4 @@
-"""Losslessly package ternary/W4/W5/W6 backbones with a tied W6/W8 vocabulary.
+"""Losslessly package ternary/W3/W4/W5/W6 backbones with a tied W6/W8 vocabulary.
 
 This is an experimental GGUF-v2 exporter, not a claim of runtime readiness.
 It never re-quantizes a weight or regenerates a rotation. Non-text tensors are

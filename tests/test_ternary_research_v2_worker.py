@@ -5,7 +5,9 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from scripts.native_gpu_workflow import artifacts
+from scripts.cached_decode_models import REFERENCE_POLICY
+from scripts.native_gpu_workflow import artifacts, fingerprint
+from scripts.ternary_chat_data import prompt_identity
 from scripts.ternary_inference import InferenceProfile
 from scripts.ternary_research_v2_worker import V2Worker
 
@@ -58,15 +60,34 @@ def test_graph_prefill_and_compact_greedy_validate_every_forced_cached_step():
     assert stopped['passed'] and not stopped['post_continuation']['compact_token_identical']
 
 
+def freeze_diagnostics(result, teacher_ids, max_steps):
+    root = result.args.root = result.args.diagnostics.parent
+    prompt = {'id': 'chat', 'prompt': 'Test the chat template.'}
+    path = root / 'prompts.json'
+    path.write_text(json.dumps({'cases': [prompt]}))
+    result.config = {'model_revision': 'pinned', 'v2': {'cached_parity': {
+        'max_steps': max_steps, 'prompts': str(path)}}}
+    run = {'config': result.config, 'prompt_inputs': {'cached_parity': artifacts([path])[str(path)]['sha256']}}
+    (root / 'identity.json').write_text(json.dumps(run))
+    result.args.identity = fingerprint(run)
+    cases = [{'id': prompt['id'], 'prompt_ids': [2], 'teacher_ids': teacher_ids,
+              'teacher_complete': True, 'prompt_hash': prompt_identity(prompt)}]
+    data = {'protocol': 'cached-chat-source-diagnostics-v1', 'source_revision': 'pinned',
+            'cases': cases, 'stop_ids': [teacher_ids[-1]], 'max_steps': max_steps,
+            'reference_policy': REFERENCE_POLICY}
+    result.args.diagnostics_fingerprint = data['fingerprint'] = fingerprint(data)
+    result.args.diagnostics.write_text(json.dumps(data))
+    return cases
+
+
 def test_native_checks_binding_against_current_source_and_diagnostics(tmp_path):
     result = worker()
     diagnostic = tmp_path / 'diagnostics.json'
-    cases = [{'id': 'chat', 'prompt_ids': [2], 'teacher_ids': [3]}]
-    diagnostic.write_text(json.dumps({'cases': cases, 'stop_ids': [3], 'max_steps': 4}))
     shard = tmp_path / 'model.safetensors'
     shard.write_bytes(b'weights')
     result.args = SimpleNamespace(identity='run', source=tmp_path, checkpoint=None,
                                   diagnostics=diagnostic, label='fp16')
+    cases = freeze_diagnostics(result, [3], 4)
     record = {'binding': result.cache_binding(), 'source_cases': cases, 'stop_ids': [3], 'max_steps': 4}
     assert result.expected_binding(record) == record['binding']
     for key, value in [('stop_ids', [2]), ('max_steps', 5), ('source_cases', []),
@@ -76,6 +97,36 @@ def test_native_checks_binding_against_current_source_and_diagnostics(tmp_path):
     shard.write_bytes(b'other weights')
     with pytest.raises(ValueError, match='active weights'):
         result.expected_binding(record)
+    diagnostic.write_text(json.dumps({'reference_policy': 'old'}))
+    with pytest.raises(ValueError, match='reference policy'):
+        result.expected_binding(record)
+
+
+@pytest.mark.parametrize('damage', ['truncated', 'rehashed', 'prompt', 'revision', 'limit', 'stop'])
+def test_diagnostics_require_original_fingerprint_and_complete_bound_suite(tmp_path, damage):
+    result = worker()
+    path = tmp_path / 'diagnostics.json'
+    result.args = SimpleNamespace(diagnostics=path)
+    freeze_diagnostics(result, [1, 3], 4)
+    data = json.loads(path.read_text())
+    if damage in {'truncated', 'rehashed'}:
+        data['cases'] = []
+    elif damage == 'prompt':
+        data['cases'][0]['id'] = 'other'
+    elif damage == 'revision':
+        data['source_revision'] = 'wrong'
+    elif damage == 'limit':
+        data['max_steps'] = 1
+    else:
+        data['cases'][0]['teacher_complete'] = False
+    if damage != 'truncated':
+        del data['fingerprint']
+        data['fingerprint'] = fingerprint(data)
+        if damage != 'rehashed':
+            result.args.diagnostics_fingerprint = data['fingerprint']
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match='fingerprint|bound prompts|configured source|teacher completion'):
+        result.bound_diagnostics()
 
 
 def test_cache_binding_uses_actual_rotquant_checkpoint_manifest(tmp_path):
@@ -86,7 +137,8 @@ def test_cache_binding_uses_actual_rotquant_checkpoint_manifest(tmp_path):
     manifest.write_text('{}')
     diagnostic = tmp_path / 'diagnostics.json'
     diagnostic.write_text('{}')
-    result.args = SimpleNamespace(identity='source', checkpoint=checkpoint, diagnostics=diagnostic, label='ternary')
+    result.args = SimpleNamespace(identity='source', checkpoint=checkpoint, diagnostics=diagnostic,
+                                  diagnostics_fingerprint='original', label='ternary')
     binding = result.cache_binding()
     assert binding['checkpoint'] == artifacts([manifest])
 
@@ -100,13 +152,12 @@ def test_native_publishes_combined_parity_only_after_dispatch(tmp_path, monkeypa
     result = worker()
     result.output = tmp_path / 'native'
     diagnostic = tmp_path / 'diagnostics.json'
-    cases = [{'id': 'chat', 'prompt_ids': [2], 'teacher_ids': [2, 4]}]
-    diagnostic.write_text(json.dumps({'cases': cases, 'stop_ids': [4], 'max_steps': 2}))
     for name in ('model.gguf', 'runtime.so', 'rotquant_config.json'):
         (tmp_path / name).write_bytes(b'fixture')
     result.args = SimpleNamespace(identity='run', source=tmp_path, checkpoint=tmp_path,
                                   diagnostics=diagnostic, label='w4_v6_recovered', native=tmp_path,
                                   references=tmp_path / 'hf' / 'references.json', library=tmp_path / 'runtime.so')
+    cases = freeze_diagnostics(result, [2, 4], 2)
     capture_references(lambda mode: NativeFixture(), cases, [4], tmp_path / 'hf', result.cache_binding(), 2)
     monkeypatch.setenv('ROTQUANT_REQUIRE_GPU', '0')
     monkeypatch.setenv('ROTQUANT_RQ3_KERNEL', 'reference')
@@ -123,6 +174,8 @@ def test_native_publishes_combined_parity_only_after_dispatch(tmp_path, monkeypa
         assert not parity.exists()
         return
     receipt = result.cache_native()
+    assert receipt['reference_policy'] == REFERENCE_POLICY
+    assert receipt['diagnostics_fingerprint'] == result.args.diagnostics_fingerprint
     assert receipt['parity_artifacts'] == artifacts([parity])
     assert receipt['native_artifacts'] == artifacts([tmp_path / 'model.gguf'])
     saved = json.loads(parity.read_text())

@@ -15,7 +15,10 @@ from .native_v3 import NativeV3Layout, NativeV3Matrix, native_codebook
 
 GGUF_VERSION = 2
 ROTATION_BLOCK = 128
-BACKBONE_FORMATS = ((2, 128, 16), (4, 32, 8), (4, 64, 8), (4, 128, 8), (5, 128, 8), (6, 128, 8))
+BACKBONE_FORMATS = (
+    (2, 128, 16), (3, 128, 8), (4, 32, 8), (4, 64, 8), (4, 128, 8), (5, 128, 8), (6, 128, 8),
+)
+BACKBONE_BITS = tuple(sorted({bits for bits, _, _ in BACKBONE_FORMATS}))
 
 
 def checkpoint_matrix(handle, spec: dict) -> NativeV3Matrix:
@@ -119,6 +122,8 @@ class NativeProjection:
         self.matrix.validate()
         if shape.group_size not in (32, 64, 128) or shape.in_features % ROTATION_BLOCK:
             raise ValueError("native GGUF v2 requires g32/g64/g128 and FWHT-128-aligned inputs")
+        if not self.vocabulary and (shape.bits, shape.group_size, shape.scale_bits) not in BACKBONE_FORMATS:
+            raise ValueError("unsupported native backbone format")
         if (self.signs.dtype != np.int8 or self.signs.shape != (shape.in_features,)
                 or not self.signs.flags.c_contiguous or not np.all(np.abs(self.signs.astype(int)) == 1)):
             raise ValueError("expected exact contiguous int8 FWHT signs")

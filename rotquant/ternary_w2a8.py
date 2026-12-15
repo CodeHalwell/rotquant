@@ -6,6 +6,7 @@ from contextlib import contextmanager
 
 import torch
 
+from .linear import QuantLinear
 from .ternary_latents import ternary_sites, validate_ternary_module
 from .ternary_w2a8_reference import native_w2a8_reference
 
@@ -84,18 +85,32 @@ def exact_integer_matmul():
 
 @contextmanager
 def grouped_w2a8_model(model):
+    sites = ternary_sites(model)
+    cache_bytes = sum(module._fp_cache.nbytes for module in model.modules()
+                      if isinstance(module, QuantLinear) and module._fp_cache is not None)
+    if cache_bytes:
+        raise ValueError("W2A8 requires packed loading without fallback FP caches")
+    calls = dict.fromkeys(sites, 0)
+    token_rows = {}
     restored = []
     try:
-        for module in ternary_sites(model).values():
+        for name, module in sites.items():
             validate_ternary_module(module)
             if module.qweight.group_size != 128 or module.act_rotation.block != 128:
                 raise ValueError("W2A8 requires every ternary site to use group128/rotation128")
             restored.append((module, "forward" in vars(module), module.forward))
-            def forward(this, value):
-                return ternary_w2a8_forward(this, value, validated=True)
+            def forward(this, value, *, site=name):
+                result = ternary_w2a8_forward(this, value, validated=True)
+                calls[site] += 1
+                count = str(value.numel() // this.in_features)
+                token_rows[count] = token_rows.get(count, 0) + 1
+                return result
             module.forward = types.MethodType(forward, module)
-        yield {"numerical_lane": "group128_signed_fwht_q8_dp4a", "sites": list(ternary_sites(model)),
-               "weight_row_staging": 64, "dense_weights_retained": False}
+        yield {"numerical_lane": "group128_signed_fwht_q8_dp4a" if sites else "no-ternary-sites",
+               "sites": list(sites), "projection_calls": calls, "activation_rows_per_call": token_rows,
+               "weight_row_staging": 64 if sites else None, "fallback_cache_bytes": cache_bytes,
+               "cache_scope": "QuantLinear fallback weights only. Excludes native dense layers and transient unpacking.",
+               "dense_weights_retained": bool(cache_bytes)}
     finally:
         for module, had_override, original in reversed(restored):
             if had_override:

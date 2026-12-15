@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from scripts.cached_decode_models import REFERENCE_POLICY
 from scripts.native_gpu_workflow import artifacts, fingerprint, write_json
 from scripts.ternary_inference import InferenceProfile
 from scripts.ternary_research_plan import LABELS
@@ -89,9 +90,13 @@ def cache_receipts(result, label, profile, runtime):
     result.exported[label] = {'native': f'{label}/native'}
     refs = {'passed': True, 'references': f'{label}-references.json',
             'binding': {'identity': result.identity, 'model': label, 'arithmetic': lane.arithmetic,
+                        'reference_policy': REFERENCE_POLICY,
+                        'diagnostics_fingerprint': result.diagnostics['fingerprint'],
                         'checkpoint': {source: {}}, 'diagnostics': {result.diagnostics['diagnostics']: {}}}}
     parity = f'{label}-{profile}-parity.json'
     native = {'passed': True, 'references': refs['references'], 'runtime_files': runtime,
+              'reference_policy': REFERENCE_POLICY,
+              'diagnostics_fingerprint': result.diagnostics['fingerprint'],
               'parity': parity, 'parity_artifacts': {parity: {'sha256': 'new'}},
               'inference': lane.identity(), 'native_artifacts': {f'{label}/native/model.gguf': {}}}
     return refs, native
@@ -99,7 +104,7 @@ def cache_receipts(result, label, profile, runtime):
 
 @pytest.mark.parametrize('damage', [
     None, 'preflight-reference', 'freeze-cached-chat-diagnostics', 'cache-reference-fp16',
-    'different-reference', 'different-runtime',
+    'different-reference', 'different-runtime', 'different-policy', 'different-diagnostics',
 ])
 def test_parity_resume_requires_verified_dependencies(tmp_path, damage):
     result = study(tmp_path)
@@ -108,8 +113,8 @@ def test_parity_resume_requires_verified_dependencies(tmp_path, damage):
     result.teacher = {'source': 'source'}
     diagnostics = str(tmp_path / 'diagnostics.json')
     runtime = {'libggml-cuda.so': 'verified-digest'}
-    passed_worker(result, 'freeze-cached-chat-diagnostics', {'diagnostics': diagnostics})
-    result.diagnostics = {'diagnostics': diagnostics}
+    result.diagnostics = {'diagnostics': diagnostics, 'fingerprint': 'frozen'}
+    passed_worker(result, 'freeze-cached-chat-diagnostics', result.diagnostics)
     passed_worker(result, 'preflight-reference', {'passed': True, 'runtime_files': runtime})
     for label in LABELS:
         if label == 'bonsai2_4b':
@@ -120,6 +125,10 @@ def test_parity_resume_requires_verified_dependencies(tmp_path, damage):
             native['references'] = str(tmp_path / 'old-reference.json')
         if label == 'fp16' and damage == 'different-runtime':
             native['runtime_files'] = {'libggml-cuda.so': 'old-digest'}
+        if label == 'fp16' and damage == 'different-policy':
+            references['binding']['reference_policy'] = native['reference_policy'] = 'old'
+        if label == 'fp16' and damage == 'different-diagnostics':
+            native['diagnostics_fingerprint'] = 'old'
         passed_worker(result, f'cache-native-{label}@reference', native)
     result.diagnostics = None
     if damage and not damage.startswith('different-'):

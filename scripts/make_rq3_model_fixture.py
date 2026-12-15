@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rotquant.gguf_v2 import BACKBONE_FORMATS, NativeProjection, qwen35_permutations
+from rotquant.gguf_v2 import BACKBONE_BITS, BACKBONE_FORMATS, NativeProjection, qwen35_permutations
 from rotquant.native_v3 import encode_native_v3
 from rotquant.quantize import QuantConfig, Quantizer
 from rotquant.rotate import RandomizedHadamard
@@ -118,7 +118,7 @@ if __name__ == "__main__":
     parser.add_argument("--llama-dir", type=Path, required=True)
     parser.add_argument("--vocabulary-bits", type=int, choices=(6, 8), default=6)
     parser.add_argument("--conventional", choices=("bf16", "q4_0"))
-    parser.add_argument("--backbone-bits", type=int, choices=(2, 4, 5, 6), default=5)
+    parser.add_argument("--backbone-bits", type=int, choices=BACKBONE_BITS, default=5)
     parser.add_argument("--group-size", type=int, choices=(32, 64, 128), default=128)
     args = parser.parse_args()
     make_fixture(args.output, args.llama_dir, args.vocabulary_bits, args.conventional,

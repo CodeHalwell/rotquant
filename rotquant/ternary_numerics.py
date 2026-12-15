@@ -1,9 +1,4 @@
-"""Stable first-order gradients for Qwen's Python GDN fallback normalisation.
-
-Only backward intermediates are promoted. Forward retains the original
-expression and dtype, so this policy changes neither deployed logits nor
-quantisation precision. Fused FLA kernels are not modified.
-"""
+"""Scoped numerical policies for Qwen's Python GDN reference operators."""
 from __future__ import annotations
 
 import copy
@@ -114,13 +109,30 @@ def _torch_reference(implementation, name):
     return function
 
 
-def _reference_forward(module, implementation):
+def _scan_norm(value, dim=-1, eps=1e-6):
+    """Keep the FP32 query/key reduction shape independent of scan length."""
+    if dim != -1:
+        raise ValueError("the GDN reference normalizes the final dimension")
+    chunks = []
+    for rows in value.reshape(-1, value.shape[-1]).split(1024):
+        work = torch.nn.functional.pad(rows, (0, 0, 0, 1024 - len(rows)))
+        normalized = work * torch.rsqrt((work * work).sum(-1, keepdim=True) + eps)
+        chunks.append(normalized[:len(rows)])
+    return torch.cat(chunks).reshape_as(value)
+
+
+def _reference_forward(module, implementation, *, sequential=False):
     forward = inspect.unwrap(type(module).forward)
     names = set(forward.__code__.co_names)
     if forward.__module__ != _QWEN_MODULE or not names.issuperset(_FALLBACKS.values()):
-        raise RuntimeError("Qwen GDN dispatch changed; verify the training kernels")
+        raise RuntimeError("Qwen GDN dispatch changed; verify the reference kernels")
     kernels = {name: _torch_reference(implementation, name) for name in
                (*_FALLBACKS.values(), "causal_conv1d_fn", "causal_conv1d_update")}
+    if sequential:
+        recurrent = kernels["torch_recurrent_gated_delta_rule"]
+        if "l2norm" in recurrent.__code__.co_names:
+            kernels["torch_recurrent_gated_delta_rule"] = _with_globals(recurrent, l2norm=_scan_norm)
+        kernels["torch_chunk_gated_delta_rule"] = kernels["torch_recurrent_gated_delta_rule"]
     if "causal_conv1d_forward" in names:
         conv = _torch_reference(implementation, "causal_conv1d_forward")
         kernels["causal_conv1d_forward"] = _with_globals(conv, **kernels)
@@ -138,6 +150,50 @@ def _reference_forward(module, implementation):
         return local(self, *args, **kwargs)
 
     return types.MethodType(reference, module)
+
+
+@contextmanager
+def qwen_reference_scan(model):
+    """Use Transformers' FP32 delta-rule scan for every reference sequence length.
+
+    The parallel triangular solve and recurrent update round differently. The
+    model still controls convolution, initial states, masks and cache updates.
+    This is only for bounded inference probes, never training or benchmarks.
+    """
+    from transformers.models.qwen3_5 import modeling_qwen3_5 as qwen
+
+    if hasattr(qwen, "torch_causal_conv1d_update"):
+        legacy_recurrent = qwen.torch_recurrent_gated_delta_rule
+        if "l2norm" in legacy_recurrent.__code__.co_names:
+            legacy_recurrent = _with_globals(legacy_recurrent, l2norm=_scan_norm)
+
+    def legacy_scan(*args, cu_seqlens=None, **kwargs):
+        if cu_seqlens is not None:
+            raise ValueError("Qwen reference scan cannot isolate packed sequences")
+        return legacy_recurrent(*args, **kwargs)
+
+    restored = []
+    try:
+        for module in model.modules():
+            if not isinstance(module, qwen.Qwen3_5GatedDeltaNet):
+                continue
+            if hasattr(qwen, "torch_causal_conv1d_update"):
+                # Older Transformers dispatch through per-layer attributes.
+                changes = dict.fromkeys(_FALLBACKS, legacy_scan)
+            else:
+                changes = {"forward": _reference_forward(module, qwen, sequential=True)}
+            for key, value in changes.items():
+                restored.append((module, key, key in vars(module), getattr(module, key)))
+                setattr(module, key, value)
+        if not restored:
+            raise ValueError("No Qwen3.5 GDN layers found for cached parity")
+        yield
+    finally:
+        for module, key, had_override, original in reversed(restored):
+            if had_override:
+                setattr(module, key, original)
+            else:
+                delattr(module, key)
 
 
 def _fp32_gdn_changes(module, implementation):

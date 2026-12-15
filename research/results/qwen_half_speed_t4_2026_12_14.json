@@ -1,0 +1,2921 @@
+{
+  "date": "2026-12-14",
+  "scope": "Qwen text-only inference. All current measurements on the same Colab Tesla T4. The L4 reference is from the previous run. GPU replay reuses each staged selection and cannot run independently.",
+  "source_bundle_sha256": "c56e856ef07823b2e8ae0b9546eb327bc5b8d1dc4812ba8f5ab07feece9fcbc1",
+  "prior_18gb_artifact_bytes": 17999759952,
+  "qwen35_fp16": {
+    "model": "unsloth/Qwen3.5-4B",
+    "revision": "3764fa359b9082ea5a1e4a5e3ac3aaf6e9671636",
+    "scope": "Official Transformers Qwen3_5ForCausalLM, text only, tied head, no offload",
+    "dtype": "fp16",
+    "attention": "sdpa",
+    "shards": {
+      "model.safetensors-00001-of-00002.safetensors": "26a93f066e1916adb13453dae5a0c707c0fbc71299ed98779571a907b8e74c61",
+      "model.safetensors-00002-of-00002.safetensors": "cb544bd9bfae93dc59b0f22b292f5933573854a7f9b97835c67060d7d910e188"
+    },
+    "config_sha256": "14687c353af8012cc1b563b3aeeefaa0b78d8780d8ea5270c73fe9fcdb7387f2",
+    "source_parameter_counts": {
+      "torch.bfloat16": 4205747456,
+      "torch.float32": 3840
+    },
+    "parameters": 4205751296,
+    "parameter_bytes": 8411502592,
+    "resident_bytes": 8512194560,
+    "prompt_ids_sha256": "80b502aa301ab81cf3cc9424a7dab05f20458d74b47ed4e11a0100789f2dfb46",
+    "device": "Tesla T4",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "transformers": "5.27.1",
+    "paired": {
+      "order": [
+        "reference",
+        "triton",
+        "triton",
+        "reference"
+      ],
+      "batches": [
+        {
+          "scope": "Batch one, fresh cache, all prompt logits, greedy argmax plus one cached forward per update, ignoring EOS. Logits retained for finite checks.",
+          "prompt_tokens": 128,
+          "updates": 32,
+          "warmup_requests": 1,
+          "identical_tokens": true,
+          "rounds": [
+            {
+              "prefill_seconds": 0.12815722899995308,
+              "decode_seconds": 2.0549653759999273,
+              "prefill_tokens_per_second": 998.7731554343054,
+              "decode_tokens_per_second": 15.572038523728942,
+              "peak_allocated_bytes": 8768322560,
+              "generated_ids": [
+                26912,
+                23384,
+                303,
+                279,
+                2981,
+                13,
+                198,
+                3710,
+                369,
+                264,
+                26912,
+                10517,
+                30,
+                198,
+                32,
+                26912,
+                10517,
+                369,
+                264,
+                9766,
+                11,
+                49693,
+                9041,
+                6989,
+                1429,
+                364,
+                26912,
+                13,
+                1049,
+                369,
+                1048,
+                3750
+              ],
+              "cache": {
+                "length": 160,
+                "kv_layers": 8,
+                "recurrent_layers": 24,
+                "kv_tensor_bytes": 5242880,
+                "recurrent_tensor_bytes": 51904512
+              }
+            },
+            {
+              "prefill_seconds": 0.12582975200029978,
+              "decode_seconds": 2.0631376119999913,
+              "prefill_tokens_per_second": 1017.247494850781,
+              "decode_tokens_per_second": 15.510356562681935,
+              "peak_allocated_bytes": 8768322560,
+              "generated_ids": [
+                26912,
+                23384,
+                303,
+                279,
+                2981,
+                13,
+                198,
+                3710,
+                369,
+                264,
+                26912,
+                10517,
+                30,
+                198,
+                32,
+                26912,
+                10517,
+                369,
+                264,
+                9766,
+                11,
+                49693,
+                9041,
+                6989,
+                1429,
+                364,
+                26912,
+                13,
+                1049,
+                369,
+                1048,
+                3750
+              ],
+              "cache": {
+                "length": 160,
+                "kv_layers": 8,
+                "recurrent_layers": 24,
+                "kv_tensor_bytes": 5242880,
+                "recurrent_tensor_bytes": 51904512
+              }
+            },
+            {
+              "prefill_seconds": 0.12472581300016827,
+              "decode_seconds": 2.0799462749996565,
+              "prefill_tokens_per_second": 1026.251077632401,
+              "decode_tokens_per_second": 15.385012769142456,
+              "peak_allocated_bytes": 8768322560,
+              "generated_ids": [
+                26912,
+                23384,
+                303,
+                279,
+                2981,
+                13,
+                198,
+                3710,
+                369,
+                264,
+                26912,
+                10517,
+                30,
+                198,
+                32,
+                26912,
+                10517,
+                369,
+                264,
+                9766,
+                11,
+                49693,
+                9041,
+                6989,
+                1429,
+                364,
+                26912,
+                13,
+                1049,
+                369,
+                1048,
+                3750
+              ],
+              "cache": {
+                "length": 160,
+                "kv_layers": 8,
+                "recurrent_layers": 24,
+                "kv_tensor_bytes": 5242880,
+                "recurrent_tensor_bytes": 51904512
+              }
+            }
+          ],
+          "median_prefill_tokens_per_second": 1017.247494850781,
+          "median_decode_tokens_per_second": 15.510356562681935
+        },
+        {
+          "scope": "Batch one, fresh cache, all prompt logits, greedy argmax plus one cached forward per update, ignoring EOS. Logits retained for finite checks.",
+          "prompt_tokens": 128,
+          "updates": 32,
+          "warmup_requests": 1,
+          "identical_tokens": true,
+          "rounds": [
+            {
+              "prefill_seconds": 0.12484649600037301,
+              "decode_seconds": 1.7835846319999291,
+              "prefill_tokens_per_second": 1025.2590509197596,
+              "decode_tokens_per_second": 17.941397019169468,
+              "peak_allocated_bytes": 8768322560,
+              "generated_ids": [
+                26912,
+                23384,
+                303,
+                279,
+                2981,
+                13,
+                198,
+                3710,
+                369,
+                264,
+                26912,
+                10517,
+                30,
+                198,
+                32,
+                26912,
+                10517,
+                369,
+                264,
+                9766,
+                11,
+                49693,
+                9041,
+                6989,
+                1429,
+                364,
+                26912,
+                13,
+                1049,
+                369,
+                1048,
+                3750
+              ],
+              "cache": {
+                "length": 160,
+                "kv_layers": 8,
+                "recurrent_layers": 24,
+                "kv_tensor_bytes": 5242880,
+                "recurrent_tensor_bytes": 51904512
+              }
+            },
+            {
+              "prefill_seconds": 0.12577421700007108,
+              "decode_seconds": 1.7518347919999542,
+              "prefill_tokens_per_second": 1017.6966555866348,
+              "decode_tokens_per_second": 18.26656266112155,
+              "peak_allocated_bytes": 8768322560,
+              "generated_ids": [
+                26912,
+                23384,
+                303,
+                279,
+                2981,
+                13,
+                198,
+                3710,
+                369,
+                264,
+                26912,
+                10517,
+                30,
+                198,
+                32,
+                26912,
+                10517,
+                369,
+                264,
+                9766,
+                11,
+                49693,
+                9041,
+                6989,
+                1429,
+                364,
+                26912,
+                13,
+                1049,
+                369,
+                1048,
+                3750
+              ],
+              "cache": {
+                "length": 160,
+                "kv_layers": 8,
+                "recurrent_layers": 24,
+                "kv_tensor_bytes": 5242880,
+                "recurrent_tensor_bytes": 51904512
+              }
+            },
+            {
+              "prefill_seconds": 0.12535839000020133,
+              "decode_seconds": 1.7409182689998488,
+              "prefill_tokens_per_second": 1021.0724627190444,
+              "decode_tokens_per_second": 18.38110413901503,
+              "peak_allocated_bytes": 8768322560,
+              "generated_ids": [
+                26912,
+                23384,
+                303,
+                279,
+                2981,
+                13,
+                198,
+                3710,
+                369,
+                264,
+                26912,
+                10517,
+                30,
+                198,
+                32,
+                26912,
+                10517,
+                369,
+                264,
+                9766,
+                11,
+                49693,
+                9041,
+                6989,
+                1429,
+                364,
+                26912,
+                13,
+                1049,
+                369,
+                1048,
+                3750
+              ],
+              "cache": {
+                "length": 160,
+                "kv_layers": 8,
+                "recurrent_layers": 24,
+                "kv_tensor_bytes": 5242880,
+                "recurrent_tensor_bytes": 51904512
+              }
+            }
+          ],
+          "median_prefill_tokens_per_second": 1021.0724627190444,
+          "median_decode_tokens_per_second": 18.26656266112155,
+          "recurrent_dispatch": {
+            "backend": "scripts.qwen4_speed_recurrent",
+            "includes_warmup": true,
+            "expected_per_request": 768,
+            "fused": 3072,
+            "fallback": 0
+          }
+        },
+        {
+          "scope": "Batch one, fresh cache, all prompt logits, greedy argmax plus one cached forward per update, ignoring EOS. Logits retained for finite checks.",
+          "prompt_tokens": 128,
+          "updates": 32,
+          "warmup_requests": 1,
+          "identical_tokens": true,
+          "rounds": [
+            {
+              "prefill_seconds": 0.1406420739999703,
+              "decode_seconds": 2.0386548289998245,
+              "prefill_tokens_per_second": 910.111720906697,
+              "decode_tokens_per_second": 15.696624825743248,
+              "peak_allocated_bytes": 8768322560,
+              "generated_ids": [
+                26912,
+                23384,
+                303,
+                279,
+                2981,
+                13,
+                198,
+                3710,
+                369,
+                264,
+                26912,
+                10517,
+                30,
+                198,
+                32,
+                26912,
+                10517,
+                369,
+                264,
+                9766,
+                11,
+                49693,
+                9041,
+                6989,
+                1429,
+                364,
+                26912,
+                13,
+                1049,
+                369,
+                1048,
+                3750
+              ],
+              "cache": {
+                "length": 160,
+                "kv_layers": 8,
+                "recurrent_layers": 24,
+                "kv_tensor_bytes": 5242880,
+                "recurrent_tensor_bytes": 51904512
+              }
+            },
+            {
+              "prefill_seconds": 0.1597757790000287,
+              "decode_seconds": 2.237214928999947,
+              "prefill_tokens_per_second": 801.122678300176,
+              "decode_tokens_per_second": 14.303498329641604,
+              "peak_allocated_bytes": 8768322560,
+              "generated_ids": [
+                26912,
+                23384,
+                303,
+                279,
+                2981,
+                13,
+                198,
+                3710,
+                369,
+                264,
+                26912,
+                10517,
+                30,
+                198,
+                32,
+                26912,
+                10517,
+                369,
+                264,
+                9766,
+                11,
+                49693,
+                9041,
+                6989,
+                1429,
+                364,
+                26912,
+                13,
+                1049,
+                369,
+                1048,
+                3750
+              ],
+              "cache": {
+                "length": 160,
+                "kv_layers": 8,
+                "recurrent_layers": 24,
+                "kv_tensor_bytes": 5242880,
+                "recurrent_tensor_bytes": 51904512
+              }
+            },
+            {
+              "prefill_seconds": 0.1321173540000018,
+              "decode_seconds": 1.7558121350002693,
+              "prefill_tokens_per_second": 968.835630783207,
+              "decode_tokens_per_second": 18.225184438650146,
+              "peak_allocated_bytes": 8768322560,
+              "generated_ids": [
+                26912,
+                23384,
+                303,
+                279,
+                2981,
+                13,
+                198,
+                3710,
+                369,
+                264,
+                26912,
+                10517,
+                30,
+                198,
+                32,
+                26912,
+                10517,
+                369,
+                264,
+                9766,
+                11,
+                49693,
+                9041,
+                6989,
+                1429,
+                364,
+                26912,
+                13,
+                1049,
+                369,
+                1048,
+                3750
+              ],
+              "cache": {
+                "length": 160,
+                "kv_layers": 8,
+                "recurrent_layers": 24,
+                "kv_tensor_bytes": 5242880,
+                "recurrent_tensor_bytes": 51904512
+              }
+            }
+          ],
+          "median_prefill_tokens_per_second": 910.111720906697,
+          "median_decode_tokens_per_second": 15.696624825743248,
+          "recurrent_dispatch": {
+            "backend": "scripts.qwen4_speed_recurrent",
+            "includes_warmup": true,
+            "expected_per_request": 768,
+            "fused": 3072,
+            "fallback": 0
+          }
+        },
+        {
+          "scope": "Batch one, fresh cache, all prompt logits, greedy argmax plus one cached forward per update, ignoring EOS. Logits retained for finite checks.",
+          "prompt_tokens": 128,
+          "updates": 32,
+          "warmup_requests": 1,
+          "identical_tokens": true,
+          "rounds": [
+            {
+              "prefill_seconds": 0.1320092620003379,
+              "decode_seconds": 2.1071322069997223,
+              "prefill_tokens_per_second": 969.6289340642807,
+              "decode_tokens_per_second": 15.186517435260397,
+              "peak_allocated_bytes": 8768322560,
+              "generated_ids": [
+                26912,
+                23384,
+                303,
+                279,
+                2981,
+                13,
+                198,
+                3710,
+                369,
+                264,
+                26912,
+                10517,
+                30,
+                198,
+                32,
+                26912,
+                10517,
+                369,
+                264,
+                9766,
+                11,
+                49693,
+                9041,
+                6989,
+                1429,
+                364,
+                26912,
+                13,
+                1049,
+                369,
+                1048,
+                3750
+              ],
+              "cache": {
+                "length": 160,
+                "kv_layers": 8,
+                "recurrent_layers": 24,
+                "kv_tensor_bytes": 5242880,
+                "recurrent_tensor_bytes": 51904512
+              }
+            },
+            {
+              "prefill_seconds": 0.1264128080001683,
+              "decode_seconds": 2.075109528000212,
+              "prefill_tokens_per_second": 1012.5556264823229,
+              "decode_tokens_per_second": 15.420872762720375,
+              "peak_allocated_bytes": 8768322560,
+              "generated_ids": [
+                26912,
+                23384,
+                303,
+                279,
+                2981,
+                13,
+                198,
+                3710,
+                369,
+                264,
+                26912,
+                10517,
+                30,
+                198,
+                32,
+                26912,
+                10517,
+                369,
+                264,
+                9766,
+                11,
+                49693,
+                9041,
+                6989,
+                1429,
+                364,
+                26912,
+                13,
+                1049,
+                369,
+                1048,
+                3750
+              ],
+              "cache": {
+                "length": 160,
+                "kv_layers": 8,
+                "recurrent_layers": 24,
+                "kv_tensor_bytes": 5242880,
+                "recurrent_tensor_bytes": 51904512
+              }
+            },
+            {
+              "prefill_seconds": 0.12897106800028268,
+              "decode_seconds": 2.586116278999725,
+              "prefill_tokens_per_second": 992.4706524080226,
+              "decode_tokens_per_second": 12.37376689511315,
+              "peak_allocated_bytes": 8768322560,
+              "generated_ids": [
+                26912,
+                23384,
+                303,
+                279,
+                2981,
+                13,
+                198,
+                3710,
+                369,
+                264,
+                26912,
+                10517,
+                30,
+                198,
+                32,
+                26912,
+                10517,
+                369,
+                264,
+                9766,
+                11,
+                49693,
+                9041,
+                6989,
+                1429,
+                364,
+                26912,
+                13,
+                1049,
+                369,
+                1048,
+                3750
+              ],
+              "cache": {
+                "length": 160,
+                "kv_layers": 8,
+                "recurrent_layers": 24,
+                "kv_tensor_bytes": 5242880,
+                "recurrent_tensor_bytes": 51904512
+              }
+            }
+          ],
+          "median_prefill_tokens_per_second": 992.4706524080226,
+          "median_decode_tokens_per_second": 15.186517435260397
+        }
+      ],
+      "median_tokens_per_second": {
+        "reference": {
+          "prefill": 1005.6643909583141,
+          "decode": 15.402942765931416
+        },
+        "triton": {
+          "prefill": 993.2661431849209,
+          "decode": 18.08329072890981
+        }
+      },
+      "all_tokens_equal": true
+    }
+  },
+  "qwen4_fp16_with_diagnostic_replay": {
+    "scope": "Diagnostic only. Real CPU staging followed by optimistic warm replay with the same top-eight weights already on GPU and warm n-gram lookups. Both time argmax and a full one-token forward with Triton GEMV, CUDA synchronized. Cache copies and validation excluded. Replay cannot generate independently.",
+    "prompt_tokens": 128,
+    "prefill_seconds": 169.72018774900016,
+    "prefill_tokens_per_second": 0.7541825265318448,
+    "prefill_cache": {
+      "length": 128,
+      "kv_layers": 10,
+      "recurrent_layers": 30,
+      "kv_tensor_bytes": 2621440,
+      "indexer_tensor_bytes": 102400,
+      "recurrent_and_ple_tensor_bytes": 65028112
+    },
+    "updates": 32,
+    "generated_ids": [
+      35006,
+      52254,
+      7062,
+      383,
+      279,
+      2981,
+      3242,
+      13,
+      198,
+      4272,
+      11,
+      413,
+      488,
+      513,
+      3221,
+      364,
+      264,
+      35006,
+      52254,
+      716,
+      310,
+      3569,
+      11,
+      1179,
+      2426,
+      5122,
+      13,
+      198,
+      12,
+      220,
+      16,
+      6886
+    ],
+    "staged": {
+      "seconds": 257.13479204499936,
+      "tokens_per_second": 0.12444834767595318,
+      "median_ms": 7742.475706500045
+    },
+    "warm_replay": {
+      "seconds": 5.538391391000005,
+      "tokens_per_second": 5.77785095722932,
+      "median_ms": 160.05841249989317
+    },
+    "cache": {
+      "length": 160,
+      "kv_layers": 10,
+      "recurrent_layers": 30,
+      "kv_tensor_bytes": 3276800,
+      "indexer_tensor_bytes": 122880,
+      "recurrent_and_ple_tensor_bytes": 65028112
+    },
+    "steps": [
+      {
+        "step": 1,
+        "token": 35006,
+        "next_token": 52254,
+        "staged_seconds": 12.229670277999958,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.1597059270002319,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 31,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 2,
+        "token": 52254,
+        "next_token": 7062,
+        "staged_seconds": 11.731550086000425,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.15608103700014908,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 7,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 3,
+        "token": 7062,
+        "next_token": 383,
+        "staged_seconds": 9.016500853000252,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.15911829200013017,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 19,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 4,
+        "token": 383,
+        "next_token": 279,
+        "staged_seconds": 9.012468323000121,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.15373167400002785,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 12,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 5,
+        "token": 279,
+        "next_token": 2981,
+        "staged_seconds": 9.07832355399978,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.15953167399993617,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": true,
+          "seconds": 0.1452622120000342,
+          "matched_route_ids": 320,
+          "bitwise_equal": false,
+          "greedy_equal": true,
+          "max_abs": 0.015625,
+          "relative_rmse": 0.0011854707263410091,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 6,
+        "token": 2981,
+        "next_token": 3242,
+        "staged_seconds": 8.157629318999625,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.15895374999990963,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 22,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 7,
+        "token": 3242,
+        "next_token": 13,
+        "staged_seconds": 6.488521614000092,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.1678810040002645,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": true,
+          "seconds": 0.14657084300006318,
+          "matched_route_ids": 320,
+          "bitwise_equal": false,
+          "greedy_equal": true,
+          "max_abs": 0.015625,
+          "relative_rmse": 0.000960016215685755,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 8,
+        "token": 13,
+        "next_token": 198,
+        "staged_seconds": 8.651401204999729,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.16153159600025901,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 20,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 9,
+        "token": 198,
+        "next_token": 4272,
+        "staged_seconds": 8.789022393000323,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.16189068599987877,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": true,
+          "seconds": 0.14077752299999702,
+          "matched_route_ids": 320,
+          "bitwise_equal": false,
+          "greedy_equal": true,
+          "max_abs": 0.015625,
+          "relative_rmse": 0.0012060274602845311,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 10,
+        "token": 4272,
+        "next_token": 11,
+        "staged_seconds": 8.855244743000185,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.22557768700016823,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": true,
+          "seconds": 0.1412996160001967,
+          "matched_route_ids": 320,
+          "bitwise_equal": false,
+          "greedy_equal": true,
+          "max_abs": 0.015625,
+          "relative_rmse": 0.0009100261959247291,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 11,
+        "token": 11,
+        "next_token": 413,
+        "staged_seconds": 7.363944019999963,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.17335607299992262,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 37,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 12,
+        "token": 413,
+        "next_token": 488,
+        "staged_seconds": 8.138816068999859,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.15602633700018487,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 21,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 13,
+        "token": 488,
+        "next_token": 513,
+        "staged_seconds": 7.4750316659997225,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.22026047800000015,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": true,
+          "seconds": 0.20166599200001656,
+          "matched_route_ids": 320,
+          "bitwise_equal": false,
+          "greedy_equal": true,
+          "max_abs": 0.015625,
+          "relative_rmse": 0.000930231821257621,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 14,
+        "token": 513,
+        "next_token": 3221,
+        "staged_seconds": 6.076647686999877,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.1795916189998934,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 35,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 15,
+        "token": 3221,
+        "next_token": 364,
+        "staged_seconds": 6.786207515000115,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.1564294439999685,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 23,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 16,
+        "token": 364,
+        "next_token": 264,
+        "staged_seconds": 7.177153734000058,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.1589881569998397,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 32,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 17,
+        "token": 264,
+        "next_token": 35006,
+        "staged_seconds": 7.024998606999816,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.1615578959999766,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 13,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 18,
+        "token": 35006,
+        "next_token": 52254,
+        "staged_seconds": 9.312932564999755,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.15647768700000597,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 38,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 19,
+        "token": 52254,
+        "next_token": 716,
+        "staged_seconds": 8.173041612999896,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.15626321099989582,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 4,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 20,
+        "token": 716,
+        "next_token": 310,
+        "staged_seconds": 7.447115177999876,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.15998990599973695,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 7,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 21,
+        "token": 310,
+        "next_token": 3569,
+        "staged_seconds": 6.477874213999712,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.20078917199998614,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 30,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 22,
+        "token": 3569,
+        "next_token": 11,
+        "staged_seconds": 6.392844525000328,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.16012691900004938,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 18,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 23,
+        "token": 11,
+        "next_token": 1179,
+        "staged_seconds": 7.921224984000219,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.15614280099998723,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 9,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 24,
+        "token": 1179,
+        "next_token": 2426,
+        "staged_seconds": 7.160000028000013,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.15510125799983143,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 10,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 25,
+        "token": 2426,
+        "next_token": 5122,
+        "staged_seconds": 7.563726428999871,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.16107114199985517,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 3,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 26,
+        "token": 5122,
+        "next_token": 13,
+        "staged_seconds": 7.434139396000319,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.2474289779997889,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 4,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 27,
+        "token": 13,
+        "next_token": 198,
+        "staged_seconds": 8.217941054999756,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.15846864300010566,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 10,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 28,
+        "token": 198,
+        "next_token": 12,
+        "staged_seconds": 9.349439818000064,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.15673386999969807,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": true,
+          "seconds": 0.1455191840000225,
+          "matched_route_ids": 320,
+          "bitwise_equal": false,
+          "greedy_equal": true,
+          "max_abs": 0.01739501953125,
+          "relative_rmse": 0.0012410164345055819,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 29,
+        "token": 12,
+        "next_token": 220,
+        "staged_seconds": 8.625883748999968,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.16259787499984668,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 21,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 30,
+        "token": 220,
+        "next_token": 16,
+        "staged_seconds": 7.519732303999717,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.23342789900016214,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 26,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 31,
+        "token": 16,
+        "next_token": 6886,
+        "staged_seconds": 6.012048761000187,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.17607610499999282,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 11,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      },
+      {
+        "step": 32,
+        "token": 6886,
+        "next_token": 11248,
+        "staged_seconds": 7.473715759999777,
+        "staged_expert_bytes": 2013265920,
+        "warm_replay": {
+          "valid": true,
+          "seconds": 0.22748259400032111,
+          "matched_route_ids": 320,
+          "bitwise_equal": true,
+          "greedy_equal": true,
+          "max_abs": 0.0,
+          "relative_rmse": 0.0
+        },
+        "fast_replay": {
+          "valid": false,
+          "first_route_mismatch": 5,
+          "dispatch": {
+            "fused": 30,
+            "fallback": 0
+          }
+        }
+      }
+    ],
+    "placement": {
+      "resident_expert_banks": 0,
+      "offloaded_expert_banks": 40,
+      "host_expert_bytes": 64424509440,
+      "host_table_bytes": 40960917504,
+      "allocated_bytes_after_loading": 5667525120,
+      "triton_half_expert_banks": 0
+    },
+    "table": {
+      "calls": 98,
+      "requested_rows": 3600,
+      "hits": 1104,
+      "misses": 2496,
+      "invalid_rows": 0,
+      "decoded_rows": 0,
+      "packed_bytes_read": 0,
+      "source_bytes_read": 628736,
+      "evictions": 0,
+      "cache_rows": 65536,
+      "cached_rows": 2456,
+      "gathered_rows": 2456
+    },
+    "manifest_sha256": "5754d54108838c66e904365697f25be902e804ec4d08b5725efd4df336cfe4cc",
+    "prompt_ids_sha256": "80b502aa301ab81cf3cc9424a7dab05f20458d74b47ed4e11a0100789f2dfb46",
+    "model": "Qwen/Qwen4-35B-A3B",
+    "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "dtype": "fp16",
+    "head": "dense",
+    "weights": "original",
+    "fresh_prepared_cache": true,
+    "device": "Tesla T4",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "transformers": "5.27.1"
+  },
+  "qwen4_corrected": {
+    "timing": {
+      "scope": "Batch one, separate calibration prompt, fresh KV per request. Decode counts greedy argmax and a one-token forward per update, ignoring EOS.",
+      "prompt_tokens": 128,
+      "updates": 32,
+      "warmup_requests": 1,
+      "identical_tokens": true,
+      "rounds": [
+        {
+          "prefill_seconds": 2.7385409459993753,
+          "decode_seconds": 7.020103487000597,
+          "prefill_tokens_per_second": 46.74021770132379,
+          "decode_tokens_per_second": 4.5583373605895785,
+          "generated_ids": [
+            35006,
+            52254,
+            7062,
+            383,
+            279,
+            2981,
+            3242,
+            13,
+            198,
+            12,
+            220,
+            16,
+            13,
+            496,
+            55,
+            46,
+            7441,
+            60785,
+            1630,
+            220,
+            16,
+            16,
+            9023,
+            8835,
+            34489,
+            52254,
+            2488,
+            198,
+            12,
+            220,
+            17,
+            13
+          ],
+          "peak_allocated_bytes": 13443295744,
+          "cache": {
+            "length": 160,
+            "kv_layers": 10,
+            "recurrent_layers": 30,
+            "kv_tensor_bytes": 6553600,
+            "indexer_tensor_bytes": 245760,
+            "recurrent_and_ple_tensor_bytes": 67141648
+          }
+        },
+        {
+          "prefill_seconds": 2.737958267999602,
+          "decode_seconds": 6.594822451000255,
+          "prefill_tokens_per_second": 46.750164710698435,
+          "decode_tokens_per_second": 4.852291360042069,
+          "generated_ids": [
+            35006,
+            52254,
+            7062,
+            383,
+            279,
+            2981,
+            3242,
+            13,
+            198,
+            12,
+            220,
+            16,
+            13,
+            496,
+            55,
+            46,
+            7441,
+            60785,
+            1630,
+            220,
+            16,
+            16,
+            9023,
+            8835,
+            34489,
+            52254,
+            2488,
+            198,
+            12,
+            220,
+            17,
+            13
+          ],
+          "peak_allocated_bytes": 13443295744,
+          "cache": {
+            "length": 160,
+            "kv_layers": 10,
+            "recurrent_layers": 30,
+            "kv_tensor_bytes": 6553600,
+            "indexer_tensor_bytes": 245760,
+            "recurrent_and_ple_tensor_bytes": 67141648
+          }
+        },
+        {
+          "prefill_seconds": 2.8447329829996306,
+          "decode_seconds": 6.370873921000566,
+          "prefill_tokens_per_second": 44.99543569288894,
+          "decode_tokens_per_second": 5.022858778372167,
+          "generated_ids": [
+            35006,
+            52254,
+            7062,
+            383,
+            279,
+            2981,
+            3242,
+            13,
+            198,
+            12,
+            220,
+            16,
+            13,
+            496,
+            55,
+            46,
+            7441,
+            60785,
+            1630,
+            220,
+            16,
+            16,
+            9023,
+            8835,
+            34489,
+            52254,
+            2488,
+            198,
+            12,
+            220,
+            17,
+            13
+          ],
+          "peak_allocated_bytes": 13443295744,
+          "cache": {
+            "length": 160,
+            "kv_layers": 10,
+            "recurrent_layers": 30,
+            "kv_tensor_bytes": 6553600,
+            "indexer_tensor_bytes": 245760,
+            "recurrent_and_ple_tensor_bytes": 67141648
+          }
+        }
+      ],
+      "median_prefill_tokens_per_second": 46.74021770132379,
+      "median_decode_tokens_per_second": 4.852291360042069
+    },
+    "recurrent_dispatch": null,
+    "graphs": null,
+    "table": {
+      "calls": 132,
+      "requested_rows": 10240,
+      "hits": 7728,
+      "misses": 2512,
+      "invalid_rows": 0,
+      "decoded_rows": 2472,
+      "packed_bytes_read": 77340,
+      "evictions": 0,
+      "cache_rows": 65536,
+      "cached_rows": 2472
+    },
+    "parity": {
+      "document": 0,
+      "prefix_tokens": 120,
+      "updates": 8,
+      "cache": {
+        "length": 128,
+        "kv_layers": 10,
+        "recurrent_layers": 30,
+        "kv_tensor_bytes": 5242880,
+        "indexer_tensor_bytes": 204800,
+        "recurrent_and_ple_tensor_bytes": 67141648
+      },
+      "bitwise_equal": false,
+      "argmax_matches": 8,
+      "relative_rmse": 1.1591296831542467e-06,
+      "max_abs": 2.956390380859375e-05,
+      "mean_kl_full_to_cached": 4.6455537368298254e-11,
+      "full_tail_nll": 1.849329990815022,
+      "cached_tail_nll": 1.8493301026319386
+    },
+    "placement": {
+      "resident_expert_banks": 10,
+      "offloaded_expert_banks": 30,
+      "host_expert_bytes": 7872351880,
+      "host_table_bytes": 5005112112,
+      "allocated_bytes_after_loading": 13058893824,
+      "triton_half_expert_banks": 0
+    },
+    "manifest_sha256": "8d924388f166bcc2fc558e608039a32e634f66cf5db74531eac1516c7cce26af",
+    "prompt_ids_sha256": "80b502aa301ab81cf3cc9424a7dab05f20458d74b47ed4e11a0100789f2dfb46",
+    "model": "Qwen/Qwen4-35B-A3B",
+    "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "dtype": "fp32",
+    "head": "dense",
+    "weights": "compressed",
+    "fresh_prepared_cache": false,
+    "device": "Tesla T4",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "transformers": "5.27.1"
+  },
+  "qwen4_corrected_profile": {
+    "diagnostic_only": true,
+    "device": "Tesla T4",
+    "prompt_tokens": 128,
+    "updates": 4,
+    "unhooked": {
+      "ms_per_token": 206.3220017500953,
+      "tokens_per_second": 4.846792836040997,
+      "generated_ids": [
+        35006,
+        52254,
+        7062,
+        383
+      ],
+      "cache": {
+        "length": 132,
+        "kv_layers": 10,
+        "recurrent_layers": 30,
+        "kv_tensor_bytes": 5406720,
+        "indexer_tensor_bytes": 209920,
+        "recurrent_and_ple_tensor_bytes": 67141648
+      }
+    },
+    "cuda_events": {
+      "scope": "Stream elapsed time includes host dispatch stalls and event overhead. Other includes greedy sampling, masks, residual additions and gaps between modules.",
+      "ms_per_token": 233.55545043945312,
+      "groups": {
+        "routed_and_shared": {
+          "calls": 160,
+          "ms_per_token": 105.17139981687069,
+          "percent": 45.03059107333284
+        },
+        "recurrent_attention": {
+          "calls": 120,
+          "ms_per_token": 45.002943992614746,
+          "percent": 19.268633597690883
+        },
+        "dense_attention": {
+          "calls": 40,
+          "ms_per_token": 38.87264782190323,
+          "percent": 16.643862409873652
+        },
+        "hyper_connections": {
+          "calls": 324,
+          "ms_per_token": 30.53019193932414,
+          "percent": 13.071924411046353
+        },
+        "output_head": {
+          "calls": 4,
+          "ms_per_token": 7.889519929885864,
+          "percent": 3.3780071991645264
+        },
+        "other": {
+          "calls": 0,
+          "ms_per_token": 3.602762961294502,
+          "percent": 1.542572847054358
+        },
+        "ple_other": {
+          "calls": 4,
+          "ms_per_token": 1.759815976023674,
+          "percent": 0.7534895771913867
+        },
+        "ple_table": {
+          "calls": 4,
+          "ms_per_token": 0.5653759986162186,
+          "percent": 0.24207356221078066
+        },
+        "rotary": {
+          "calls": 4,
+          "ms_per_token": 0.13166400277987123,
+          "percent": 0.05637376585822979
+        },
+        "embedding": {
+          "calls": 4,
+          "ms_per_token": 0.029128000140190125,
+          "percent": 0.012471556576985671
+        }
+      }
+    },
+    "profiler": {
+      "available": true,
+      "scope": "Separate Kineto pass. GPU gaps are between kernels or memory operations. CPU gaps are between launch API calls and can include other work or synchronization.",
+      "kernel_launches": 23206,
+      "kernel_launches_per_token": 5801.5,
+      "launch_api_calls": 23206,
+      "gpu": {
+        "span_ms_per_token": 260.5759165,
+        "busy_ms_per_token": 83.4695465,
+        "gap_ms_per_token": 177.10637,
+        "longest_gap_us": 2714.249,
+        "gaps_over_100us": 447
+      },
+      "cpu_launches": {
+        "span_ms_per_token": 258.60044225,
+        "busy_ms_per_token": 44.93433725,
+        "gap_ms_per_token": 213.666105,
+        "longest_gap_us": 2988.642,
+        "gaps_over_100us": 628
+      },
+      "top_kernels": [
+        {
+          "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, float, float, float, float, false, true, true, false, 7, false, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, c",
+          "calls": 1376,
+          "ms_per_token": 33.3918925,
+          "mean_us": 97.06945494186047
+        },
+        {
+          "name": "void moe::project<false, true>(unsigned char const*, moe::Matrix const*, int, long const*, float const*, float*)",
+          "calls": 160,
+          "ms_per_token": 3.2712075,
+          "mean_us": 81.7801875
+        },
+        {
+          "name": "void gemv2T_kernel_val<int, int, float, float, float, float, 128, 16, 2, 2, false, false, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float>, float> ",
+          "calls": 324,
+          "ms_per_token": 3.20702475,
+          "mean_us": 39.59289814814815
+        },
+        {
+          "name": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, a",
+          "calls": 2584,
+          "ms_per_token": 2.21028675,
+          "mean_us": 3.421496517027864
+        },
+        {
+          "name": "void moe::project<true, true>(unsigned char const*, moe::Matrix const*, int, long const*, float const*, float*)",
+          "calls": 160,
+          "ms_per_token": 1.96836025,
+          "mean_us": 49.20900625
+        },
+        {
+          "name": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<float>, std::array<char*, 3ul>, false>(int, at::native::CUDAFunctor_add<float>, std::array<char*, 3ul>)",
+          "calls": 1164,
+          "ms_per_token": 0.8432555,
+          "mean_us": 2.8977852233676975
+        },
+        {
+          "name": "void gemv2T_kernel_val<int, int, float, float, float, float, 128, 16, 4, 4, false, false, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float>, float> ",
+          "calls": 160,
+          "ms_per_token": 0.79871925,
+          "mean_us": 19.96798125
+        },
+        {
+          "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4> >(at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4>)",
+          "calls": 616,
+          "ms_per_token": 0.67984975,
+          "mean_us": 4.4146087662337665
+        },
+        {
+          "name": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4> >(at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4>)",
+          "calls": 364,
+          "ms_per_token": 0.6003635,
+          "mean_us": 6.5974010989010985
+        },
+        {
+          "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, float, 4, 4> >(at::native::Re",
+          "calls": 604,
+          "ms_per_token": 0.58088975,
+          "mean_us": 3.846951986754967
+        },
+        {
+          "name": "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 3ul>, false>(int, at::native::BinaryFunctor<float, float, float, at::native::binary_i",
+          "calls": 1468,
+          "ms_per_token": 0.556832,
+          "mean_us": 1.5172534059945504
+        },
+        {
+          "name": "void at::native::vectorized_elementwise_kernel<4, at::native::sigmoid_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, false>(int, at::native::sigmoid",
+          "calls": 1088,
+          "ms_per_token": 0.51106825,
+          "mean_us": 1.8789273897058822
+        },
+        {
+          "name": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<float>, std::array<char*, 2ul>, false>(int, at::native::CUDAFunctorOnSelf_add<float>, std::array<char*, 2ul>)",
+          "calls": 1352,
+          "ms_per_token": 0.46332925,
+          "mean_us": 1.370796597633136
+        },
+        {
+          "name": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, float, 4, 4> >(at::native::Re",
+          "calls": 240,
+          "ms_per_token": 0.462023,
+          "mean_us": 7.700383333333333
+        },
+        {
+          "name": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}>(at::TensorIteratorBase",
+          "calls": 504,
+          "ms_per_token": 0.35071375,
+          "mean_us": 2.78344246031746
+        },
+        {
+          "name": "void at::native::sbtopk::gatherTopK<float, unsigned int, 1, false>(at::cuda::detail::TensorInfo<float const, unsigned int>, unsigned int, unsigned int, bool, unsigned int, unsigned int, at::cuda::detail::TensorInfo<float, unsigned int>, unsigned int,",
+          "calls": 200,
+          "ms_per_token": 0.31357725,
+          "mean_us": 6.271545
+        },
+        {
+          "name": "void at::native::vectorized_elementwise_kernel<4, at::native::rsqrt_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, false>(int, at::native::rsqrt_ker",
+          "calls": 856,
+          "ms_per_token": 0.297907,
+          "mean_us": 1.392088785046729
+        },
+        {
+          "name": "void dot_kernel<float, 128, 0, cublasDotParams<cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float> > >(cublasDotParams<cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float> >)",
+          "calls": 400,
+          "ms_per_token": 0.287769,
+          "mean_us": 2.87769
+        },
+        {
+          "name": "void at::native::vectorized_elementwise_kernel<4, at::native::BUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 2ul>, false>(int, at::native::BUnaryFunctor<float, float, float, at::native::binary_i",
+          "calls": 808,
+          "ms_per_token": 0.26928125,
+          "mean_us": 1.333075495049505
+        },
+        {
+          "name": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::silu_kernel(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, false>(int, at::",
+          "calls": 484,
+          "ms_per_token": 0.2290185,
+          "mean_us": 1.8927148760330579
+        }
+      ],
+      "top_cuda_api": [
+        {
+          "name": "cudaLaunchKernel",
+          "calls": 22886,
+          "ms_per_token": 44.3898605,
+          "mean_us": 7.758430568906755
+        },
+        {
+          "name": "cudaMemcpyAsync",
+          "calls": 914,
+          "ms_per_token": 5.22613675,
+          "mean_us": 22.871495623632384
+        },
+        {
+          "name": "cudaDeviceSynchronize",
+          "calls": 1,
+          "ms_per_token": 1.9391485,
+          "mean_us": 7756.594
+        },
+        {
+          "name": "cudaLaunchKernelExC",
+          "calls": 320,
+          "ms_per_token": 0.54447675,
+          "mean_us": 6.805959375
+        },
+        {
+          "name": "cudaMemsetAsync",
+          "calls": 4,
+          "ms_per_token": 0.32181675,
+          "mean_us": 321.81675
+        },
+        {
+          "name": "cudaFuncGetAttributes",
+          "calls": 200,
+          "ms_per_token": 0.27939475,
+          "mean_us": 5.587895
+        },
+        {
+          "name": "cudaStreamSynchronize",
+          "calls": 132,
+          "ms_per_token": 0.14332025,
+          "mean_us": 4.343037878787879
+        },
+        {
+          "name": "cudaStreamIsCapturing",
+          "calls": 492,
+          "ms_per_token": 0.138091,
+          "mean_us": 1.122691056910569
+        },
+        {
+          "name": "cudaOccupancyMaxActiveBlocksPerMultiprocessorWithFlags",
+          "calls": 200,
+          "ms_per_token": 0.10145725,
+          "mean_us": 2.029145
+        },
+        {
+          "name": "cudaDeviceGetAttribute",
+          "calls": 800,
+          "ms_per_token": 0.0966585,
+          "mean_us": 0.4832925
+        },
+        {
+          "name": "cudaEventQuery",
+          "calls": 119,
+          "ms_per_token": 0.09206875,
+          "mean_us": 3.094747899159664
+        },
+        {
+          "name": "cudaEventRecordWithFlags",
+          "calls": 120,
+          "ms_per_token": 0.079958,
+          "mean_us": 2.6652666666666667
+        }
+      ]
+    }
+  },
+  "variants": {
+    "mixed_fp16": {
+      "timing": {
+        "scope": "Batch one, separate calibration prompt, fresh KV per request. Decode counts greedy argmax and a one-token forward per update, ignoring EOS.",
+        "prompt_tokens": 128,
+        "updates": 32,
+        "warmup_requests": 1,
+        "identical_tokens": true,
+        "rounds": [
+          {
+            "prefill_seconds": 1.7906305700007579,
+            "decode_seconds": 6.505434071999844,
+            "prefill_tokens_per_second": 71.48319823443303,
+            "decode_tokens_per_second": 4.918964614172601,
+            "generated_ids": [
+              35006,
+              52254,
+              7062,
+              383,
+              279,
+              2981,
+              3242,
+              13,
+              198,
+              12,
+              220,
+              16,
+              13,
+              496,
+              55,
+              46,
+              7441,
+              60785,
+              1630,
+              220,
+              16,
+              16,
+              9023,
+              8835,
+              34489,
+              52254,
+              2488,
+              198,
+              12,
+              220,
+              17,
+              13
+            ],
+            "peak_allocated_bytes": 13612243456,
+            "cache": {
+              "length": 160,
+              "kv_layers": 10,
+              "recurrent_layers": 30,
+              "kv_tensor_bytes": 3276800,
+              "indexer_tensor_bytes": 122880,
+              "recurrent_and_ple_tensor_bytes": 65028112
+            }
+          },
+          {
+            "prefill_seconds": 1.7704511499996443,
+            "decode_seconds": 6.10110825799984,
+            "prefill_tokens_per_second": 72.29795637119145,
+            "decode_tokens_per_second": 5.244948728461137,
+            "generated_ids": [
+              35006,
+              52254,
+              7062,
+              383,
+              279,
+              2981,
+              3242,
+              13,
+              198,
+              12,
+              220,
+              16,
+              13,
+              496,
+              55,
+              46,
+              7441,
+              60785,
+              1630,
+              220,
+              16,
+              16,
+              9023,
+              8835,
+              34489,
+              52254,
+              2488,
+              198,
+              12,
+              220,
+              17,
+              13
+            ],
+            "peak_allocated_bytes": 13612243456,
+            "cache": {
+              "length": 160,
+              "kv_layers": 10,
+              "recurrent_layers": 30,
+              "kv_tensor_bytes": 3276800,
+              "indexer_tensor_bytes": 122880,
+              "recurrent_and_ple_tensor_bytes": 65028112
+            }
+          },
+          {
+            "prefill_seconds": 1.8669909869995536,
+            "decode_seconds": 5.92618917100026,
+            "prefill_tokens_per_second": 68.55951683286332,
+            "decode_tokens_per_second": 5.399760128581726,
+            "generated_ids": [
+              35006,
+              52254,
+              7062,
+              383,
+              279,
+              2981,
+              3242,
+              13,
+              198,
+              12,
+              220,
+              16,
+              13,
+              496,
+              55,
+              46,
+              7441,
+              60785,
+              1630,
+              220,
+              16,
+              16,
+              9023,
+              8835,
+              34489,
+              52254,
+              2488,
+              198,
+              12,
+              220,
+              17,
+              13
+            ],
+            "peak_allocated_bytes": 13612243456,
+            "cache": {
+              "length": 160,
+              "kv_layers": 10,
+              "recurrent_layers": 30,
+              "kv_tensor_bytes": 3276800,
+              "indexer_tensor_bytes": 122880,
+              "recurrent_and_ple_tensor_bytes": 65028112
+            }
+          }
+        ],
+        "median_prefill_tokens_per_second": 71.48319823443303,
+        "median_decode_tokens_per_second": 5.244948728461137
+      },
+      "recurrent_dispatch": null,
+      "graphs": null,
+      "table": {
+        "calls": 132,
+        "requested_rows": 10240,
+        "hits": 7728,
+        "misses": 2512,
+        "invalid_rows": 0,
+        "decoded_rows": 2472,
+        "packed_bytes_read": 77340,
+        "evictions": 0,
+        "cache_rows": 65536,
+        "cached_rows": 2472
+      },
+      "parity": {
+        "document": 0,
+        "prefix_tokens": 120,
+        "updates": 8,
+        "cache": {
+          "length": 128,
+          "kv_layers": 10,
+          "recurrent_layers": 30,
+          "kv_tensor_bytes": 2621440,
+          "indexer_tensor_bytes": 102400,
+          "recurrent_and_ple_tensor_bytes": 65028112
+        },
+        "bitwise_equal": false,
+        "argmax_matches": 8,
+        "relative_rmse": 0.03971386764409858,
+        "max_abs": 0.8125,
+        "mean_kl_full_to_cached": 0.0016214599225783744,
+        "full_tail_nll": 1.8319192410854157,
+        "cached_tail_nll": 1.799537232145667
+      },
+      "placement": {
+        "resident_expert_banks": 27,
+        "offloaded_expert_banks": 13,
+        "host_expert_bytes": 3358729804,
+        "host_table_bytes": 5005112112,
+        "allocated_bytes_after_loading": 13238611456,
+        "triton_half_expert_banks": 0
+      },
+      "manifest_sha256": "8d924388f166bcc2fc558e608039a32e634f66cf5db74531eac1516c7cce26af",
+      "prompt_ids_sha256": "80b502aa301ab81cf3cc9424a7dab05f20458d74b47ed4e11a0100789f2dfb46",
+      "model": "Qwen/Qwen4-35B-A3B",
+      "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+      "dtype": "fp16",
+      "head": "dense",
+      "weights": "compressed",
+      "fresh_prepared_cache": false,
+      "device": "Tesla T4",
+      "torch": "2.14.1+cu130",
+      "cuda": "13.0",
+      "transformers": "5.27.1",
+      "same_sequence_as_compressed_control": true
+    },
+    "w6_graphs": {
+      "timing": {
+        "scope": "Batch one, separate calibration prompt, fresh KV per request. Decode counts greedy argmax and a one-token forward per update, ignoring EOS.",
+        "prompt_tokens": 128,
+        "updates": 32,
+        "warmup_requests": 1,
+        "identical_tokens": true,
+        "rounds": [
+          {
+            "prefill_seconds": 2.4648899049998363,
+            "decode_seconds": 6.542031505000523,
+            "prefill_tokens_per_second": 51.92929702067505,
+            "decode_tokens_per_second": 4.8914469420607665,
+            "generated_ids": [
+              35006,
+              52254,
+              7062,
+              383,
+              279,
+              2981,
+              3242,
+              13,
+              198,
+              12,
+              220,
+              16,
+              13,
+              496,
+              55,
+              46,
+              7441,
+              60785,
+              1630,
+              220,
+              16,
+              16,
+              9023,
+              8835,
+              34489,
+              52254,
+              2488,
+              198,
+              12,
+              220,
+              17,
+              13
+            ],
+            "peak_allocated_bytes": 13414692864,
+            "cache": {
+              "length": 160,
+              "kv_layers": 10,
+              "recurrent_layers": 30,
+              "kv_tensor_bytes": 6553600,
+              "indexer_tensor_bytes": 245760,
+              "recurrent_and_ple_tensor_bytes": 67141648
+            }
+          },
+          {
+            "prefill_seconds": 2.440326812999956,
+            "decode_seconds": 6.213982892000786,
+            "prefill_tokens_per_second": 52.45199098666885,
+            "decode_tokens_per_second": 5.1496762311968,
+            "generated_ids": [
+              35006,
+              52254,
+              7062,
+              383,
+              279,
+              2981,
+              3242,
+              13,
+              198,
+              12,
+              220,
+              16,
+              13,
+              496,
+              55,
+              46,
+              7441,
+              60785,
+              1630,
+              220,
+              16,
+              16,
+              9023,
+              8835,
+              34489,
+              52254,
+              2488,
+              198,
+              12,
+              220,
+              17,
+              13
+            ],
+            "peak_allocated_bytes": 13414692864,
+            "cache": {
+              "length": 160,
+              "kv_layers": 10,
+              "recurrent_layers": 30,
+              "kv_tensor_bytes": 6553600,
+              "indexer_tensor_bytes": 245760,
+              "recurrent_and_ple_tensor_bytes": 67141648
+            }
+          },
+          {
+            "prefill_seconds": 2.5338614000002053,
+            "decode_seconds": 6.054632383999888,
+            "prefill_tokens_per_second": 50.51578590683359,
+            "decode_tokens_per_second": 5.2852094017407145,
+            "generated_ids": [
+              35006,
+              52254,
+              7062,
+              383,
+              279,
+              2981,
+              3242,
+              13,
+              198,
+              12,
+              220,
+              16,
+              13,
+              496,
+              55,
+              46,
+              7441,
+              60785,
+              1630,
+              220,
+              16,
+              16,
+              9023,
+              8835,
+              34489,
+              52254,
+              2488,
+              198,
+              12,
+              220,
+              17,
+              13
+            ],
+            "peak_allocated_bytes": 13414692864,
+            "cache": {
+              "length": 160,
+              "kv_layers": 10,
+              "recurrent_layers": 30,
+              "kv_tensor_bytes": 6553600,
+              "indexer_tensor_bytes": 245760,
+              "recurrent_and_ple_tensor_bytes": 67141648
+            }
+          }
+        ],
+        "median_prefill_tokens_per_second": 51.92929702067505,
+        "median_decode_tokens_per_second": 5.1496762311968
+      },
+      "recurrent_dispatch": null,
+      "graphs": {
+        "installed": 16,
+        "captures": 16,
+        "replays": 2048,
+        "prefill": 64,
+        "fallbacks": 0
+      },
+      "table": {
+        "calls": 132,
+        "requested_rows": 10240,
+        "hits": 7728,
+        "misses": 2512,
+        "invalid_rows": 0,
+        "decoded_rows": 2472,
+        "packed_bytes_read": 77340,
+        "evictions": 0,
+        "cache_rows": 65536,
+        "cached_rows": 2472
+      },
+      "parity": {
+        "document": 0,
+        "prefix_tokens": 120,
+        "updates": 8,
+        "cache": {
+          "length": 128,
+          "kv_layers": 10,
+          "recurrent_layers": 30,
+          "kv_tensor_bytes": 5242880,
+          "indexer_tensor_bytes": 204800,
+          "recurrent_and_ple_tensor_bytes": 67141648
+        },
+        "bitwise_equal": false,
+        "argmax_matches": 8,
+        "relative_rmse": 9.008520185385504e-07,
+        "max_abs": 1.9550323486328125e-05,
+        "mean_kl_full_to_cached": 6.178924116774325e-12,
+        "full_tail_nll": 1.8493292253260734,
+        "cached_tail_nll": 1.8493282921699574
+      },
+      "placement": {
+        "resident_expert_banks": 16,
+        "offloaded_expert_banks": 24,
+        "host_expert_bytes": 6268144544,
+        "host_table_bytes": 5005112112,
+        "allocated_bytes_after_loading": 13020592128,
+        "triton_half_expert_banks": 0
+      },
+      "manifest_sha256": "8d924388f166bcc2fc558e608039a32e634f66cf5db74531eac1516c7cce26af",
+      "prompt_ids_sha256": "80b502aa301ab81cf3cc9424a7dab05f20458d74b47ed4e11a0100789f2dfb46",
+      "model": "Qwen/Qwen4-35B-A3B",
+      "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+      "dtype": "fp32",
+      "head": "w6",
+      "weights": "compressed",
+      "fresh_prepared_cache": false,
+      "device": "Tesla T4",
+      "torch": "2.14.1+cu130",
+      "cuda": "13.0",
+      "transformers": "5.27.1",
+      "same_sequence_as_compressed_control": true
+    },
+    "fp16_graphs": {
+      "timing": {
+        "scope": "Batch one, separate calibration prompt, fresh KV per request. Decode counts greedy argmax and a one-token forward per update, ignoring EOS.",
+        "prompt_tokens": 128,
+        "updates": 32,
+        "warmup_requests": 1,
+        "identical_tokens": true,
+        "rounds": [
+          {
+            "prefill_seconds": 1.773708054999588,
+            "decode_seconds": 6.048657108000043,
+            "prefill_tokens_per_second": 72.16520195598352,
+            "decode_tokens_per_second": 5.290430492030426,
+            "generated_ids": [
+              35006,
+              52254,
+              7062,
+              383,
+              279,
+              2981,
+              3242,
+              13,
+              198,
+              12,
+              220,
+              16,
+              13,
+              496,
+              55,
+              46,
+              7441,
+              60785,
+              1630,
+              220,
+              16,
+              16,
+              9023,
+              8835,
+              34489,
+              52254,
+              2488,
+              198,
+              12,
+              220,
+              17,
+              13
+            ],
+            "peak_allocated_bytes": 13620984320,
+            "cache": {
+              "length": 160,
+              "kv_layers": 10,
+              "recurrent_layers": 30,
+              "kv_tensor_bytes": 3276800,
+              "indexer_tensor_bytes": 122880,
+              "recurrent_and_ple_tensor_bytes": 65028112
+            }
+          },
+          {
+            "prefill_seconds": 1.7585122269993008,
+            "decode_seconds": 5.4822240380008225,
+            "prefill_tokens_per_second": 72.78880296352406,
+            "decode_tokens_per_second": 5.837047114125109,
+            "generated_ids": [
+              35006,
+              52254,
+              7062,
+              383,
+              279,
+              2981,
+              3242,
+              13,
+              198,
+              12,
+              220,
+              16,
+              13,
+              496,
+              55,
+              46,
+              7441,
+              60785,
+              1630,
+              220,
+              16,
+              16,
+              9023,
+              8835,
+              34489,
+              52254,
+              2488,
+              198,
+              12,
+              220,
+              17,
+              13
+            ],
+            "peak_allocated_bytes": 13620984320,
+            "cache": {
+              "length": 160,
+              "kv_layers": 10,
+              "recurrent_layers": 30,
+              "kv_tensor_bytes": 3276800,
+              "indexer_tensor_bytes": 122880,
+              "recurrent_and_ple_tensor_bytes": 65028112
+            }
+          },
+          {
+            "prefill_seconds": 1.805729120000251,
+            "decode_seconds": 5.5718372649998855,
+            "prefill_tokens_per_second": 70.88549361156795,
+            "decode_tokens_per_second": 5.743168451995458,
+            "generated_ids": [
+              35006,
+              52254,
+              7062,
+              383,
+              279,
+              2981,
+              3242,
+              13,
+              198,
+              12,
+              220,
+              16,
+              13,
+              496,
+              55,
+              46,
+              7441,
+              60785,
+              1630,
+              220,
+              16,
+              16,
+              9023,
+              8835,
+              34489,
+              52254,
+              2488,
+              198,
+              12,
+              220,
+              17,
+              13
+            ],
+            "peak_allocated_bytes": 13620984320,
+            "cache": {
+              "length": 160,
+              "kv_layers": 10,
+              "recurrent_layers": 30,
+              "kv_tensor_bytes": 3276800,
+              "indexer_tensor_bytes": 122880,
+              "recurrent_and_ple_tensor_bytes": 65028112
+            }
+          }
+        ],
+        "median_prefill_tokens_per_second": 72.16520195598352,
+        "median_decode_tokens_per_second": 5.743168451995458
+      },
+      "recurrent_dispatch": null,
+      "graphs": {
+        "installed": 27,
+        "captures": 27,
+        "replays": 3456,
+        "prefill": 108,
+        "fallbacks": 0
+      },
+      "table": {
+        "calls": 132,
+        "requested_rows": 10240,
+        "hits": 7728,
+        "misses": 2512,
+        "invalid_rows": 0,
+        "decoded_rows": 2472,
+        "packed_bytes_read": 77340,
+        "evictions": 0,
+        "cache_rows": 65536,
+        "cached_rows": 2472
+      },
+      "parity": {
+        "document": 0,
+        "prefix_tokens": 120,
+        "updates": 8,
+        "cache": {
+          "length": 128,
+          "kv_layers": 10,
+          "recurrent_layers": 30,
+          "kv_tensor_bytes": 2621440,
+          "indexer_tensor_bytes": 102400,
+          "recurrent_and_ple_tensor_bytes": 65028112
+        },
+        "bitwise_equal": false,
+        "argmax_matches": 8,
+        "relative_rmse": 0.03971386764409858,
+        "max_abs": 0.8125,
+        "mean_kl_full_to_cached": 0.0016214599225783744,
+        "full_tail_nll": 1.8319192410854157,
+        "cached_tail_nll": 1.799537232145667
+      },
+      "placement": {
+        "resident_expert_banks": 27,
+        "offloaded_expert_banks": 13,
+        "host_expert_bytes": 3358729804,
+        "host_table_bytes": 5005112112,
+        "allocated_bytes_after_loading": 13238611456,
+        "triton_half_expert_banks": 0
+      },
+      "manifest_sha256": "8d924388f166bcc2fc558e608039a32e634f66cf5db74531eac1516c7cce26af",
+      "prompt_ids_sha256": "80b502aa301ab81cf3cc9424a7dab05f20458d74b47ed4e11a0100789f2dfb46",
+      "model": "Qwen/Qwen4-35B-A3B",
+      "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+      "dtype": "fp16",
+      "head": "dense",
+      "weights": "compressed",
+      "fresh_prepared_cache": false,
+      "device": "Tesla T4",
+      "torch": "2.14.1+cu130",
+      "cuda": "13.0",
+      "transformers": "5.27.1",
+      "same_sequence_as_compressed_control": true
+    }
+  },
+  "prior_l4": {
+    "device": "NVIDIA L4",
+    "manifest_sha256": "8d924388f166bcc2fc558e608039a32e634f66cf5db74531eac1516c7cce26af",
+    "resident_bytes": 20942305792,
+    "offloaded_layers": 0,
+    "timing": {
+      "scope": "Batch one, separate calibration prompt, fresh KV per request. Decode counts greedy argmax and a one-token forward per update, ignoring EOS.",
+      "prompt_tokens": 128,
+      "updates": 32,
+      "warmup_requests": 1,
+      "identical_tokens": true,
+      "rounds": [
+        {
+          "prefill_seconds": 0.5646957750000183,
+          "decode_seconds": 4.60413611299964,
+          "prefill_tokens_per_second": 226.67072371844085,
+          "decode_tokens_per_second": 6.950272366980846,
+          "generated_ids": [
+            35006,
+            52254,
+            7062,
+            383,
+            279,
+            2981,
+            3242,
+            13,
+            198,
+            12,
+            220,
+            16,
+            13,
+            496,
+            55,
+            46,
+            7441,
+            60785,
+            1630,
+            220,
+            16,
+            16,
+            9023,
+            8835,
+            34489,
+            52254,
+            2488,
+            198,
+            12,
+            220,
+            17,
+            13
+          ],
+          "peak_allocated_bytes": 21153516544,
+          "cache": {
+            "length": 160,
+            "kv_layers": 10,
+            "recurrent_layers": 30,
+            "kv_tensor_bytes": 6553600,
+            "indexer_tensor_bytes": 245760,
+            "recurrent_and_ple_tensor_bytes": 67141648
+          }
+        },
+        {
+          "prefill_seconds": 0.563712391000081,
+          "decode_seconds": 4.673914404000243,
+          "prefill_tokens_per_second": 227.06614586370094,
+          "decode_tokens_per_second": 6.846509634967277,
+          "generated_ids": [
+            35006,
+            52254,
+            7062,
+            383,
+            279,
+            2981,
+            3242,
+            13,
+            198,
+            12,
+            220,
+            16,
+            13,
+            496,
+            55,
+            46,
+            7441,
+            60785,
+            1630,
+            220,
+            16,
+            16,
+            9023,
+            8835,
+            34489,
+            52254,
+            2488,
+            198,
+            12,
+            220,
+            17,
+            13
+          ],
+          "peak_allocated_bytes": 21153516544,
+          "cache": {
+            "length": 160,
+            "kv_layers": 10,
+            "recurrent_layers": 30,
+            "kv_tensor_bytes": 6553600,
+            "indexer_tensor_bytes": 245760,
+            "recurrent_and_ple_tensor_bytes": 67141648
+          }
+        },
+        {
+          "prefill_seconds": 0.565124194999953,
+          "decode_seconds": 4.543969743999696,
+          "prefill_tokens_per_second": 226.49888490442467,
+          "decode_tokens_per_second": 7.042300411937369,
+          "generated_ids": [
+            35006,
+            52254,
+            7062,
+            383,
+            279,
+            2981,
+            3242,
+            13,
+            198,
+            12,
+            220,
+            16,
+            13,
+            496,
+            55,
+            46,
+            7441,
+            60785,
+            1630,
+            220,
+            16,
+            16,
+            9023,
+            8835,
+            34489,
+            52254,
+            2488,
+            198,
+            12,
+            220,
+            17,
+            13
+          ],
+          "peak_allocated_bytes": 21153516544,
+          "cache": {
+            "length": 160,
+            "kv_layers": 10,
+            "recurrent_layers": 30,
+            "kv_tensor_bytes": 6553600,
+            "indexer_tensor_bytes": 245760,
+            "recurrent_and_ple_tensor_bytes": 67141648
+          }
+        }
+      ],
+      "median_prefill_tokens_per_second": 226.67072371844085,
+      "median_decode_tokens_per_second": 6.950272366980846
+    },
+    "report_sha256": "2f7e522e8d8de47c842731a144d5af631c7f9af21002986b18528507601f29dd"
+  }
+}

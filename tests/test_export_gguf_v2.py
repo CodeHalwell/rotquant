@@ -24,8 +24,12 @@ def test_preserve_explicit_hybrid_topology_instead_of_default_interval():
         recurrent_layer_map({"num_hidden_layers": 2, "layer_types": ["linear_attention", "unknown"]})
 
 
-@pytest.fixture(params=[(5, 128), (4, 128), (4, 64), (4, 32)])
+@pytest.fixture(params=[(5, 128), (4, 128), (4, 64), (4, 32), (3, 128)])
 def retained(tmp_path, request):
+    return make_retained(tmp_path, [request.param])
+
+
+def make_retained(tmp_path, formats):
     packed = {}
 
     def weight(name, rows, bits, scale_bits, group_size=128):
@@ -41,34 +45,37 @@ def retained(tmp_path, request):
                 "scales": name + ".scales", "scale_bits_main": scale_bits,
                 "scale_quant_group_size": 4, "group_size": group_size,
                 "in_features": 128, "out_features": rows,
-                "codebook": {"kind": "scalar", "dimension": 1, "centroids": name + ".centroids"}}
+                "codebook": {"kind": "scalar", "name": q.codebook.name, "dimension": 1,
+                             "centroids": name + ".centroids"}}
         if scale_bits == 8:
             for key, array in (("scale_offsets", native.offsets), ("scale_steps", native.steps)):
                 spec[key] = name + "." + key
                 packed[spec[key]] = torch.from_numpy(array.copy())
         return spec, native
 
-    bits, group_size = request.param
-    backbone, original = weight("backbone", 8, bits, 8, group_size)
+    modules, originals = [], []
+    for i, (bits, group_size) in enumerate(formats):
+        backbone, original = weight(f"backbone{i}", 8, bits, 8, group_size)
+        originals.append(original)
+        modules.append({"name": f"model.language_model.layers.{i}.mlp.down_proj", "has_bias": False,
+                        "in_features": 128, "out_features": 8, "rotation_id": f"r{i}", "lora_rank": 0,
+                        "activation_bits": None, "rotation": {"kind": "fwht", "block": 128, "dim": 128},
+                        "qweight": backbone})
     chunks = [weight("vocabulary0", 3, 6, 16), weight("vocabulary1", 2, 6, 16)]
-    module = {"name": "model.language_model.layers.0.mlp.down_proj", "has_bias": False,
-              "in_features": 128, "out_features": 8, "rotation_id": "r0", "lora_rank": 0,
-              "activation_bits": None, "rotation": {"kind": "fwht", "block": 128, "dim": 128},
-              "qweight": backbone}
     vocabulary = {"embedding": "model.language_model.embed_tokens", "head": "lm_head",
                   "config": {"bits": 6, "block": 128, "group_size": 128}, "shape": [5, 128],
                   "execution_dtype": "float16", "projection_mode": "dense_equivalent",
                   "chunks": [chunk[0] for chunk in chunks]}
-    manifest = {"torch_dtype": "float16", "quantized_modules": [module], "tied_vocabulary": vocabulary,
+    manifest = {"torch_dtype": "float16", "quantized_modules": modules, "tied_vocabulary": vocabulary,
                 "model_state": "model.safetensors", "packed_state": "packed.safetensors"}
     save_file(packed, tmp_path / manifest["packed_state"])
-    sign_key = module["name"] + ".act_rotation.signs"
-    state = {sign_key: torch.ones(128, dtype=torch.int8),
-             "lm_head.owner.rotation.signs": -torch.ones(128, dtype=torch.int8),
+    state = {"lm_head.owner.rotation.signs": -torch.ones(128, dtype=torch.int8),
              "model.language_model.norm.weight": torch.ones(128, dtype=torch.float16),
              "model.visual.patch_embed.weight": torch.ones(2, 2, dtype=torch.float16)}
+    for module in modules:
+        state[module["name"] + ".act_rotation.signs"] = torch.ones(128, dtype=torch.int8)
     save_file(state, tmp_path / manifest["model_state"])
-    return tmp_path, manifest, original, chunks
+    return tmp_path, manifest, originals, chunks
 
 
 class Writer:
@@ -101,11 +108,11 @@ class Converter:
         yield name, value
 
     def map_tensor_name(self, name):
-        return name.replace("model.layers.0.mlp.down_proj", "blk.0.ffn_down")
+        return name.replace("model.layers.", "blk.").replace(".mlp.down_proj", ".ffn_down")
 
 
 def test_export_preserves_payload_and_has_one_shared_vocabulary(retained):
-    path, manifest, original, chunks = retained
+    path, manifest, [original], chunks = retained
     audit = {}
     cls = make_converter(Converter, SimpleNamespace(), path, manifest, audit)
     converter = cls()
@@ -175,7 +182,22 @@ def test_export_rejects_unimplemented_semantics(retained, change):
         validate_recipe(manifest)
 
 
-@pytest.mark.parametrize("bits,group_size,scale_bits", [(3, 128, 8), (5, 32, 8),
+def test_export_mixed_backbone_keeps_each_matrix_and_one_w6_vocabulary(tmp_path):
+    path, manifest, originals, _ = make_retained(tmp_path, [(3, 128), (4, 128), (5, 128)])
+    audit = {}
+    converter = make_converter(Converter, SimpleNamespace(), path, manifest, audit)()
+    converter.hparams = {"tie_word_embeddings": True, "num_hidden_layers": 3}
+    converter.gguf_writer = Writer()
+    converter.prepare_tensors()
+    tensors = converter.gguf_writer.tensors
+    for i, original in enumerate(originals):
+        assert tensors[f"blk.{i}.ffn_down.rqv3"].tobytes() == original.to_bytes()
+    assert [(m["bits"], m["scale_bits"], m["vocabulary"]) for m in audit["matrices"]] == [
+        (3, 8, False), (4, 8, False), (5, 8, False), (6, 16, True),
+    ]
+
+
+@pytest.mark.parametrize("bits,group_size,scale_bits", [(3, 64, 8), (3, 128, 16), (5, 32, 8),
                                                         (4, 16, 8), (4, 256, 8), (4, 32, 16)])
 def test_export_rejects_backbone_formats_without_full_graph_support(retained, bits, group_size, scale_bits):
     _, saved, _, _ = retained

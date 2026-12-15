@@ -3100,7 +3100,7 @@ diff --git a/src/models/qwen35.cpp b/src/models/qwen35.cpp
 +        }
 +        auto u32 = [](const uint8_t * p) { return uint32_t(p[0]) | (uint32_t(p[1]) << 8) | (uint32_t(p[2]) << 16) | (uint32_t(p[3]) << 24); };
 +        const uint32_t bits = u32(data + 16), group = u32(data + 20), scale_bits = u32(data + 40);
-+        const bool backbone = (scale_bits == 8 && (((bits == 5 || bits == 6) && group == 128) ||
++        const bool backbone = (scale_bits == 8 && (((bits == 3 || bits == 5 || bits == 6) && group == 128) ||
 +            (bits == 4 && (group == 32 || group == 64 || group == 128)))) ||
 +            (bits == 2 && scale_bits == 16 && group == 128);
 +        if (bits == 2) {
@@ -3113,7 +3113,7 @@ diff --git a/src/models/qwen35.cpp b/src/models/qwen35.cpp
 +            }
 +        }
 +        if (vocabulary ? ((bits != 6 && bits != 8) || scale_bits != 16 || group != 128) : !backbone) {
-+            throw std::runtime_error("RotQuant v2 requires ternary/g128 scale16, W4/g32-64-128 or W5-W6/g128 scale8 and W6/W8 vocabulary");
++            throw std::runtime_error("RotQuant v2 requires ternary/g128 scale16, W4/g32-64-128 or W3/W5/W6/g128 scale8 and W6/W8 vocabulary");
 +        }
 +        auto small = [&](const char * suffix, int64_t count, bool optional) -> ggml_tensor * {
 +            const auto key = tn(tensor, suffix, il);

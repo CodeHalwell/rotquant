@@ -1,0 +1,86 @@
+{
+  "torch": "2.15.0",
+  "transformers": "5.27.1",
+  "device": "mps",
+  "device_check": {
+    "gaussian_grid_roundtrip": true,
+    "packed_words_device": "mps",
+    "integer_pack_unpack_device": "cpu",
+    "streamed_vs_dense_reconstructed_max_abs": 0.00012117624282836914
+  },
+  "checkpoint_manifest_sha256": "2f8ab4b674e5a30326525b7244715f937262a66e6a80fdbfacecfbe0c3da5623",
+  "model": "unsloth/Qwen3.5-4B",
+  "checkpoint": "w8mixed_1_step0",
+  "input": {
+    "split": "calibration",
+    "stitched": true,
+    "rows": [
+      15,
+      16,
+      19,
+      27,
+      30,
+      31,
+      43,
+      57,
+      59
+    ],
+    "token_ids_sha256": "7fa72f8964331c290305c215f8da8d0f2008eb1431cc08024d05cb58f2290c2d"
+  },
+  "prompt_tokens": 4096,
+  "fixed_decode_tokens": 4,
+  "layers": 32,
+  "full_attention": 8,
+  "recurrent": 24,
+  "prefill_identical": true,
+  "baseline": "same mixed FP16 execution with dense FP16 KV and native SDPA",
+  "candidate": "Gaussian K4/V4, group 64, FP16 scales, four sinks, 32 recent",
+  "rotation_block": 128,
+  "seed": 0,
+  "page_size": 256,
+  "measurement": "retained cache tensor storage only, excluding weights and temporaries",
+  "cache_bytes": {
+    "dense": {
+      "codes": 0,
+      "scales": 0,
+      "exact_tiers": 0,
+      "rotation_and_codebook": 0,
+      "kv": 134348800,
+      "non_kv": 51904704,
+      "total": 186253504
+    },
+    "packed": {
+      "codes": 33292288,
+      "scales": 2080768,
+      "exact_tiers": 1179648,
+      "rotation_and_codebook": 6080,
+      "kv": 36558784,
+      "non_kv": 51904704,
+      "total": 88463488
+    },
+    "kv_ratio": 3.674870586505284,
+    "total_ratio": 2.1054279930721247
+  },
+  "logits": {
+    "mean_teacher_kl": 0.001141579721953568,
+    "top1_agreement": 1.0,
+    "per_query_kl": [
+      0.0016341848690185799,
+      0.0002786599402092994,
+      0.000482541830654634,
+      0.002170932247931759
+    ],
+    "dense_top1": [
+      13,
+      198,
+      369,
+      279
+    ],
+    "packed_top1": [
+      13,
+      198,
+      369,
+      279
+    ]
+  }
+}

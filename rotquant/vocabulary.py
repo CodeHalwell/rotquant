@@ -26,6 +26,7 @@ from torch import nn
 from .pack import PackedTensor, unpack_indices
 from .quantize import QuantConfig, QuantizedWeight, Quantizer, _apply_scales, _decode_scalar
 from .rotate import RandomizedHadamard
+from .scalar_cuda import lookup_if_enabled, move_book, project_if_enabled
 from .utils import write_result
 
 VOCABULARY_PROTOCOL = "rotquant-tied-vocabulary-v1"
@@ -40,8 +41,8 @@ class VocabularyConfig:
     seed: int = 0
 
     def __post_init__(self):
-        if isinstance(self.bits, bool) or not isinstance(self.bits, int) or self.bits not in (6, 8):
-            raise ValueError("vocabulary bits must be 6 or 8")
+        if isinstance(self.bits, bool) or not isinstance(self.bits, int) or self.bits not in (4, 5, 6, 8):
+            raise ValueError("vocabulary bits must be 4, 5, 6 or 8")
         for name in ("group_size", "block", "chunk_rows"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
@@ -158,7 +159,9 @@ class PackedVocabulary(nn.Module):
         probe = fn(torch.empty(0, device=self.chunks[0].packed.data.device,
                                dtype=self.execution_dtype))
         self.execution_dtype = probe.dtype
+        book = move_book(self.chunks[0].codebook, probe.device)
         for chunk in self.chunks:
+            chunk.codebook = book
             chunk.packed.data = chunk.packed.data.to(probe.device)
             chunk.scales = chunk.scales.to(probe.device)  # storage dtype is invariant
         return self
@@ -181,6 +184,9 @@ class PackedVocabulary(nn.Module):
     def lookup(self, ids):
         if ids.dtype not in (torch.int32, torch.int64):
             raise TypeError("embedding ids must be int32 or int64")
+        fused = lookup_if_enabled(self, ids)
+        if fused is not None:
+            return fused
         # Transfer only token IDs once. A per-chunk nonzero() would synchronise
         # the device for every vocabulary chunk, even for one decode token.
         flat = ids.reshape(-1).tolist()
@@ -217,6 +223,9 @@ class PackedVocabulary(nn.Module):
         return _apply_scales(values, torch.stack(scales).float(), self.config.group_size)
 
     def project(self, x):
+        fused = project_if_enabled(self, x, head=True)
+        if fused is not None:
+            return fused
         if self.projection_mode == "dense_equivalent":
             # Match the screened FP16 reconstructed matrix, including its final
             # rounding, without keeping a full dense head. Rotating FP16 x and
@@ -318,7 +327,10 @@ def quantize_vocabulary(weight, config: VocabularyConfig, *, cache_dir=None,
             data = load_file(str(path))
             shape = (stop - start, weight.shape[1])
             qw = QuantizedWeight(
-                packed=PackedTensor(data["codes"], shape, config.bits, math.prod(shape)),
+                # Match the flat code stream produced by a fresh Quantizer.
+                # Changing this layout on resume also changes manifest bytes.
+                packed=PackedTensor(data["codes"], (math.prod(shape),), config.bits, math.prod(shape)),
+                scale_bits_main=config.quant_config().scale_bits,
                 scales=data["scales"], codebook=quantizer.codebook,
                 group_size=config.group_size, out_features=shape[0], in_features=shape[1],
                 scale_diagnostics=metadata.get("scale_diagnostics"))

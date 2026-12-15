@@ -14,7 +14,14 @@ if str(ROOT) not in sys.path:
 
 import torch
 
-from scripts.cached_decode_models import DecodeTrace, HFDecodeModel, greedy_trace
+from scripts.cached_decode_models import (
+    REFERENCE_POLICY,
+    REFERENCE_SCOPE,
+    DecodeTrace,
+    HFDecodeModel,
+    greedy_trace,
+    parity_reference,
+)
 from scripts.cached_decode_parity import capture_references, compare_native, distinct_histories
 from scripts.native_gpu_workflow import artifacts, fingerprint, write_json
 from scripts.ternary_inference import (
@@ -40,12 +47,14 @@ class V2Worker(TernaryWorker):
         model, tokenizer, _, _ = load_source(self.config)
         cap = self.config['v2']['cached_parity']['max_steps']
         stops, cases = stop_ids_for_source(tokenizer), []
-        for item in prompts:
-            ids = template_input_ids(tokenizer, [{'role': 'user', 'content': item['prompt']}])
-            teacher = greedy_trace(HFDecodeModel(model, self.config['device']), ids, set(stops), cap)
-            cases.append({'id': item['id'], 'prompt_ids': ids, 'teacher_ids': teacher.tokens,
-                          'teacher_complete': teacher.stopped, 'prompt_hash': prompt_identity(item)})
+        with parity_reference(model, self.config['device']):
+            for item in prompts:
+                ids = template_input_ids(tokenizer, [{'role': 'user', 'content': item['prompt']}])
+                teacher = greedy_trace(HFDecodeModel(model, self.config['device']), ids, set(stops), cap)
+                cases.append({'id': item['id'], 'prompt_ids': ids, 'teacher_ids': teacher.tokens,
+                              'teacher_complete': teacher.stopped, 'prompt_hash': prompt_identity(item)})
         result = {'protocol': 'cached-chat-source-diagnostics-v1', 'cases': cases,
+                  'reference_policy': REFERENCE_POLICY,
                   'stop_ids': list(stops), 'source_revision': self.config['model_revision'],
                   'template': fingerprint(tokenizer.chat_template), 'max_steps': cap}
         result['fingerprint'] = fingerprint(result)
@@ -61,7 +70,7 @@ class V2Worker(TernaryWorker):
         )
         from scripts.ternary_research_v2_training import teacher_calls
         from scripts.w4_research_model import load_source
-        diagnostics, settings = read(self.args.diagnostics), self.config['v2']['chat']
+        diagnostics, settings = self.bound_diagnostics(), self.config['v2']['chat']
         prompt_text = read_bound_prompts(self.args.root, self.args.identity, 'chat')
         prompts = parse_prompt_jsonl(prompt_text) if prompt_text is not None else None
         model, tokenizer, _, _ = load_source(self.config)
@@ -86,31 +95,73 @@ class V2Worker(TernaryWorker):
             raise ValueError('no FP16 source weights for cached parity')
         return {'identity': self.args.identity, 'checkpoint': artifacts(files),
                 'diagnostics': artifacts([self.args.diagnostics]), 'model': self.args.label,
-                'arithmetic': self.profile().arithmetic}
+                'diagnostics_fingerprint': self.args.diagnostics_fingerprint,
+                'arithmetic': self.profile().arithmetic, 'reference_policy': REFERENCE_POLICY}
+
+    def bound_diagnostics(self):
+        from scripts.cached_decode_parity import validate_cases
+        from scripts.ternary_chat_data import prompt_identity
+
+        diagnostic = read(self.args.diagnostics)
+        if diagnostic.get('reference_policy') != REFERENCE_POLICY:
+            raise ValueError('cached diagnostics differ from the current reference policy')
+        expected = self.args.diagnostics_fingerprint
+        if (not expected or diagnostic.get('fingerprint') != expected
+                or fingerprint({k: v for k, v in diagnostic.items() if k != 'fingerprint'}) != expected):
+            raise ValueError('cached diagnostics differ from the frozen fingerprint')
+        if (diagnostic.get('protocol') != 'cached-chat-source-diagnostics-v1'
+                or diagnostic.get('source_revision') != self.config['model_revision']
+                or diagnostic.get('max_steps') != self.config['v2']['cached_parity']['max_steps']):
+            raise ValueError('cached diagnostics differ from the configured source or step limit')
+        prompts = json.loads(read_bound_prompts(self.args.root, self.args.identity, 'cached_parity'))['cases']
+        cases = validate_cases(diagnostic['cases'], diagnostic['max_steps'], stop_ids=diagnostic['stop_ids'])
+        if ([(case['id'], case.get('prompt_hash')) for case in cases] !=
+                [(item['id'], prompt_identity(item)) for item in prompts]
+                or any('teacher_complete' not in case for case in cases)):
+            raise ValueError('cached diagnostics require all bound prompts and teacher decisions')
+        return diagnostic
 
     def cache_reference(self):
         from rotquant.checkpoint import load_packed_model, verify_checkpoint
+        from rotquant.ternary_w2a8 import grouped_w2a8_model
+        from scripts.cached_decode_parity import audit_default_hf
         from scripts.w4_research_model import load_source
+        diagnostic = self.bound_diagnostics()
+        device = self.config['device']
+        grouped = self.profile().arithmetic == 'w2a8'
         if self.args.checkpoint:
             verify_checkpoint(self.args.checkpoint)
-            model = load_packed_model(self.args.checkpoint, device=self.config['device'], dtype=torch.float16, fallback=True)
+            model = load_packed_model(self.args.checkpoint, device=device, dtype=torch.float16,
+                                      fallback=not grouped)
         else:
             model = load_source({**self.config, 'model': str(self.args.source), 'model_revision': None})[0]
-        diagnostic = read(self.args.diagnostics)
-        factory = lambda mode: HFDecodeModel(model, self.config['device'], cached=mode != 'recompute')
-        from rotquant.ternary_w2a8 import grouped_w2a8_model
-        oracle = grouped_w2a8_model(model) if self.profile().arithmetic == 'w2a8' else nullcontext()
-        with oracle:
-            record = capture_references(factory, diagnostic['cases'], diagnostic['stop_ids'], self.output,
-                                        self.cache_binding(), max_steps=diagnostic['max_steps'])
+        binding = self.cache_binding()
+        execution = {'binding': binding, 'scope': REFERENCE_SCOPE}
+        if self.args.label == 'fp16':
+            audit = audit_default_hf(model, device, diagnostic, binding)
+            write_json(self.output / 'hf-default-drift.json', audit)
+            execution['hf_default_drift'] = audit['summary']
+        factory = lambda mode: HFDecodeModel(model, device, cached=mode != 'recompute')
+        oracle = grouped_w2a8_model(model) if grouped else nullcontext()
+        with oracle as receipt:
+            sites = receipt['sites'] if receipt else ()
+            if grouped and self.args.label.startswith('ternary') and not sites:
+                raise ValueError('W2A8 requires grouped projections in a ternary checkpoint')
+            with parity_reference(model, device, grouped_sites=sites) as projections:
+                record = capture_references(factory, diagnostic['cases'], diagnostic['stop_ids'], self.output,
+                                            binding, max_steps=diagnostic['max_steps'])
+        execution.update(projections=projections, grouped_w2a8=receipt)
+        write_json(self.output / 'reference-execution.json', execution)
+        if receipt and not all(receipt['projection_calls'].values()):
+            raise ValueError('W2A8 reference did not exercise all grouped projections')
         if not record['passed']:
             raise ValueError('packed PyTorch cached/full/chunk parity failed; training is blocked')
         return {'references': str(self.output / 'references.json'), 'passed': True,
-                'binding': record['binding']}
+                'binding': record['binding'], 'execution': str(self.output / 'reference-execution.json')}
 
     def expected_binding(self, references):
         binding = self.cache_binding()
-        diagnostic = read(self.args.diagnostics)
+        diagnostic = self.bound_diagnostics()
         if (references.get('binding') != binding
                 or references.get('source_cases') != diagnostic['cases']
                 or references.get('stop_ids') != diagnostic['stop_ids']
@@ -134,12 +185,15 @@ class V2Worker(TernaryWorker):
             result['dispatch'] = require_dispatch(
                 dispatch.snapshot(), expected_model_dispatch(profile, self.args.label))
         result.update(inference=profile.identity(), runtime=artifacts([self.args.library]),
+                      reference_policy=REFERENCE_POLICY, reference_scope=REFERENCE_SCOPE,
                       runtime_files=runtime_identity(self.args.library),
                       native_artifacts=artifacts(self.args.native.glob('*.gguf')))
         write_json(self.output / 'parity.json', result)
         if not result['passed']:
             raise ValueError('native cached chat parity failed; candidate/profile is blocked')
         return {'passed': True, 'parity': str(self.output / 'parity.json'),
+                'reference_policy': REFERENCE_POLICY, 'reference_scope': REFERENCE_SCOPE,
+                'diagnostics_fingerprint': binding['diagnostics_fingerprint'],
                 'references': str(self.args.references), 'runtime_files': result['runtime_files'],
                 'native_artifacts': result['native_artifacts'],
                 'parity_artifacts': artifacts([self.output / 'parity.json']),
@@ -201,6 +255,8 @@ class V2Worker(TernaryWorker):
         os.environ['ROTQUANT_REQUIRE_GPU'] = '1'
         parity = read(self.args.parity)
         if (parity.get('passed') is not True or parity.get('inference') != profile.identity()
+                or parity.get('reference_policy') != REFERENCE_POLICY
+                or parity.get('binding', {}).get('reference_policy') != REFERENCE_POLICY
                 or parity.get('binding', {}).get('model') != self.args.label
                 or parity.get('binding', {}).get('identity') != self.args.identity):
             raise ValueError('fresh measurement requires this profile cached-parity receipt')
@@ -248,6 +304,7 @@ def main():
     for name in ('config', 'root', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--identity', required=True)
+    parser.add_argument('--diagnostics-fingerprint')
     for name in ('data', 'arm', 'teacher-dir', 'checkpoint', 'probes', 'llama-dir', 'source', 'quant-export',
                  'library', 'native', 'scorer-dir', 'parent', 'assets', 'reference-gguf', 'diagnostics',
                  'references', 'parity', 'chat', 'calls', 'parent-report'):

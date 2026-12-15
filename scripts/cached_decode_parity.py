@@ -37,6 +37,37 @@ def stop_metrics(logits, stop_ids):
                 'probability': float(np.exp(values[token]-logz))} for token in stop_ids}}
 
 
+def audit_default_hf(model, device, diagnostic, binding):
+    """Replay two identical cached inputs with default HF and the scoped FP16 reference."""
+    from scripts.cached_decode_models import HFDecodeModel, parity_reference
+
+    def replay(case):
+        trace = DecodeTrace(HFDecodeModel(model, device), case['prompt_ids'], 'cached')
+        return trace.logits, trace.advance(case['teacher_ids'][0])
+
+    stops = diagnostic['stop_ids']
+    rows = []
+    for case in diagnostic['cases']:
+        raw = replay(case)
+        with parity_reference(model, device):
+            reference = replay(case)
+        for step, (actual, expected) in enumerate(zip(raw, reference, strict=True)):
+            row = compare_step(actual, expected, stops, step)
+            row.update(id=case['id'], forced_token=case['teacher_ids'][0] if step else None,
+                       actual_stop=row['actual']['argmax'] in stops,
+                       reference_stop=row['reference']['argmax'] in stops)
+            rows.append(row)
+    return {'protocol': 'fp16-default-hf-drift-v1', 'binding': binding, 'rows': rows,
+            'scope': 'Diagnostic only. Actual is default cached HF. Reference is the scoped cached '
+                     'oracle. Step 1 forces the first teacher token even when it is a stop token.',
+            'summary': {'steps': len(rows), 'outside_tolerance': sum(not row['passed'] for row in rows),
+                        'top1_differences': sum(row['actual']['argmax'] != row['reference']['argmax']
+                                                for row in rows),
+                        'stop_differences': sum(row['actual_stop'] != row['reference_stop'] for row in rows),
+                        'worst_mean_abs_error': max(row['metrics']['mean_abs_error'] for row in rows),
+                        'worst_mean_kl': max(row['metrics']['mean_kl'] for row in rows)}}
+
+
 def compare_step(actual, reference, stop_ids, step):
     actual, reference = checked_logits(actual), checked_logits(reference)
     comparison = parity_row(actual[None], reference[None])
@@ -44,14 +75,27 @@ def compare_step(actual, reference, stop_ids, step):
             'reference': stop_metrics(reference, stop_ids)}
 
 
-def validate_cases(cases, max_steps=64):
-    if not cases or len(cases) > 32 or not 1 <= max_steps <= 64:
+def validate_termination(tokens, stop_ids, max_steps):
+    stopped = tokens[-1] in stop_ids
+    if any(token in stop_ids for token in tokens[:-1]) or (not stopped and len(tokens) != max_steps):
+        raise ValueError('cached-decode history must end at its first stop token or the step limit')
+    return stopped
+
+
+def validate_cases(cases, max_steps=64, *, stop_ids=None):
+    if not cases or len(cases) > 32 or type(max_steps) is not int or not 1 <= max_steps <= 64:
         raise ValueError('bounded nonempty chat parity cases required')
+    if stop_ids is not None and (not stop_ids or any(type(i) is not int or i < 0 for i in stop_ids)):
+        raise ValueError('cached-decode stop IDs must be nonempty nonnegative integers')
     names = [case['id'] for case in cases]
     if len(names) != len(set(names)):
         raise ValueError('duplicate cached-decode case IDs')
     for case in cases:
         validate_case(case, max_steps)
+        if stop_ids is not None:
+            stopped = validate_termination(case['teacher_ids'], stop_ids, max_steps)
+            if 'teacher_complete' in case and case['teacher_complete'] is not stopped:
+                raise ValueError('cached-decode teacher completion flag differs from the stop decision')
     return cases
 
 
@@ -108,7 +152,7 @@ def capture_history(factory, case, continuation, stop_ids, directory):
 
 
 def capture_references(factory, cases, stop_ids, directory, binding, max_steps=16):
-    cases = validate_cases(cases, max_steps)
+    cases = validate_cases(cases, max_steps, stop_ids=stop_ids)
     root, records = Path(directory), []
     root.mkdir(parents=True, exist_ok=True)
     for case in cases:
@@ -136,7 +180,7 @@ def verify_references(record, binding):
         raise ValueError('cached-decode references do not match checkpoint/data binding')
     if not record.get('passed') or not record.get('cases'):
         raise ValueError('packed PyTorch cached/no-cache parity did not pass')
-    cases = validate_cases(record['source_cases'], record['max_steps'])
+    cases = validate_cases(record['source_cases'], record['max_steps'], stop_ids=record['stop_ids'])
     if (record['cases_fingerprint'] != fingerprint(cases)
             or [c['id'] for c in cases] != [c['id'] for c in record['cases']]):
         raise ValueError('cached-decode prompt binding changed')
@@ -151,6 +195,12 @@ def verify_references(record, binding):
             validate_case({'id': case['id'], 'prompt_ids': case['prompt_ids'],
                            'teacher_ids': history['continuation_ids']}, record['max_steps'])
             verify_history(history)
+        candidate = case['histories']['candidate']
+        tokens = candidate['continuation_ids']
+        validate_termination(tokens, record['stop_ids'], record['max_steps'])
+        cached = candidate['hf_checks'][0]
+        if tokens != [row['actual']['argmax'] for row in cached['rows']]:
+            raise ValueError('cached-decode candidate trajectory differs from the cached greedy decisions')
 
 
 def distinct_histories(case):

@@ -40,7 +40,7 @@ class StudyProbe(V2Study):
         if self.fail:
             raise RuntimeError('cache divergence')
         self.gates['retained-cached-parity'] = {'passed': True}
-        self.diagnostics = {'diagnostics': 'frozen.json'}
+        self.diagnostics = {'diagnostics': 'frozen.json', 'fingerprint': 'frozen'}
 
     def worker(self, name, phase, **options):
         self.events.append(phase)
@@ -232,7 +232,7 @@ def test_completed_full_resume_requires_current_payloads_and_gate_receipts(tmp_p
         probe.events.append('verify-saved-receipts')
         probe.historical_rows = [{'label': 'fp16', 'status': 'measured'}]
         probe.gates['retained-cached-parity'] = {'passed': True}
-        probe.diagnostics = {'diagnostics': 'verified-diagnostics.json'}
+        probe.diagnostics = {'diagnostics': 'verified-diagnostics.json', 'fingerprint': 'verified'}
         runtime = {'libggml-cuda.so': 'verified-digest'}
         for label, profile in probe.expected_rows():
             key = label + '@' + profile
@@ -340,7 +340,7 @@ def test_native_gate_rechecks_hydrated_w2a8_reference_and_binds_the_current_inpu
     probe.preflight_profile = lambda profile: None
     probe.native_parity = {}
     probe.teacher, probe.runtime = {'source': 'source'}, {'library': 'runtime.so'}
-    probe.diagnostics = {'diagnostics': 'current.json'}
+    probe.diagnostics = {'diagnostics': 'current.json', 'fingerprint': 'current'}
     probe.prepared[label], probe.exported[label] = {'checkpoint': 'current'}, {'native': 'native'}
     probe.references = {label + '@w2a8': {'references': 'stale.json'}}
     calls = []
@@ -355,8 +355,12 @@ def test_native_gate_rechecks_hydrated_w2a8_reference_and_binds_the_current_inpu
     assert calls[1][1]['references'] == 'fresh.json'
     for _, options in calls:
         assert options['source'] == 'source' and options['diagnostics'] == 'current.json'
+        assert options['diagnostics_fingerprint'] == 'current'
         assert options.get('checkpoint') == (None if label == 'fp16' else 'current')
-    probe.diagnostics = {'diagnostics': 'replacement.json'}
+    probe.diagnostics = {'diagnostics': 'current.json', 'fingerprint': 'refrozen'}
+    probe.gate(label, 'w2a8')
+    assert calls[-2][0] == 'cache_reference' and calls[-1][1]['diagnostics_fingerprint'] == 'refrozen'
+    probe.diagnostics = {'diagnostics': 'replacement.json', 'fingerprint': 'refrozen'}
     probe.gate(label, 'w2a8')
     assert calls[-2][0] == 'cache_reference' and calls[-1][1]['diagnostics'] == 'replacement.json'
 

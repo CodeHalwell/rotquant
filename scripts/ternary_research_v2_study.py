@@ -121,8 +121,12 @@ class V2Study(TernaryStudy):
         self.bonsai_artifacts = assets['artifact_files']
         self.bonsai_export = next(row for row in self.historical_rows if row['label'] == 'bonsai2_4b')
 
+    def diagnostic_inputs(self):
+        return {'diagnostics': self.diagnostics['diagnostics'],
+                'diagnostics_fingerprint': self.diagnostics['fingerprint']}
+
     def cache_inputs(self, label):
-        inputs = {'source': self.teacher['source'], 'diagnostics': self.diagnostics['diagnostics']}
+        inputs = {'source': self.teacher['source'], **self.diagnostic_inputs()}
         if label != 'fp16':
             inputs['checkpoint'] = self.prepared[label]['checkpoint']
         return inputs
@@ -270,7 +274,7 @@ class V2Study(TernaryStudy):
                 if self.args.stage == 'parity':
                     return
                 self.chat = self.worker('freeze-complete-teacher-turns', 'freeze_chat',
-                                         diagnostics=self.diagnostics['diagnostics'], minutes=90)
+                                         minutes=90, **self.diagnostic_inputs())
                 for candidate in candidates():
                     active = candidate.name
                     self.train_candidate(candidate)

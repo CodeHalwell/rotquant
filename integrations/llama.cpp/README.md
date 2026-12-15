@@ -1,5 +1,58 @@
 # Native RotQuant GGUF for llama.cpp
 
+## Qwen4-35B-A3B hybrid chat on Apple Silicon
+
+The [12 GB](../../docs/qwen4_blind.md) and
+[15 GB](../../docs/qwen4_14998_report.md) text packages use a GGUF backbone
+and a separate compressed n-gram table. Keep the complete `model/` directory
+together. The [builder](../../scripts/build_qwen4_server.py) extracts a fresh
+archive of the pinned llama.cpp revision, verifies the v2 base, then applies
+the Qwen4 graph, hybrid Metal, output calibration, chat and reasoning patches.
+It copies the matching [native sources](../../native) into the build tree.
+Local edits to a llama.cpp checkout do not enter that archive.
+
+Run from the RotQuant repository root on a Mac with Xcode command-line tools,
+CMake and uv. This creates a separate checkout and build directory. To reuse a
+checkout containing the revision, set `CHECKOUT` to its path and omit the two
+Git commands.
+
+```bash
+set -eu
+uv sync --locked --python 3.12 --extra eval
+RUN=$(mktemp -d "$HOME/rotquant-qwen4.XXXXXXXX")
+CHECKOUT="$RUN/upstream"
+REV=17252c769a63c1cb650ce98ae309cf4de0da7778
+git init -q "$CHECKOUT"
+git -C "$CHECKOUT" fetch --depth 1 https://github.com/ggml-org/llama.cpp.git "$REV"
+.venv/bin/python -m scripts.build_qwen4_server \
+  --checkout "$CHECKOUT" --metal-chat-low --output "$RUN/runtime"
+SERVER="$RUN/runtime/build/bin/llama-server"
+```
+
+Set `MODEL_REPO`, `MODEL_REVISION` and `MANIFEST_SHA256` to the repository,
+revision and **top-level model manifest** digest from the same model release.
+Use the Hub CLI with a fresh local directory so download metadata stays outside
+the verified tree. The wrapper checks the complete file inventory, GGUF, table
+binding and runtime support before listening on loopback.
+
+```bash
+hf download "$MODEL_REPO" --revision "$MODEL_REVISION" \
+  --include 'model/*' --local-dir "$RUN/checkpoint"
+MODEL_DIR="$RUN/checkpoint/model"
+.venv/bin/python -m scripts.qwen4_hybrid serve \
+  --model "$MODEL_DIR" --digest "$MANIFEST_SHA256" --server "$SERVER" \
+  --alias rotquant-qwen4 --port 8125 --decode-threads 2 \
+  --reasoning-budget 512 --ctx-size 8192
+```
+
+The command starts the OpenAI-compatible API at `http://127.0.0.1:8125/v1`.
+For browser chat, follow the [Low reasoning UI build](../../docs/qwen4_chat_low.md#rebuild-from-pinned-source),
+substituting `"$CHECKOUT"` for `third_party/llama.cpp` in the archive command.
+Append `--chat-ui "$STAGE/tools/ui/dist"` to the server command and open
+`http://127.0.0.1:8125/`. Only serve the compiled UI directory. The default
+2,048-token setting and the optional 8,192-token setting each share one
+window across history, reasoning and the visible answer.
+
 ## Retained W5/scale8 models: use the new v2 integration
 
 The retained W5 backbone + shared W6/W8 vocabulary uses

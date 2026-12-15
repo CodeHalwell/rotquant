@@ -1,0 +1,472 @@
+{
+  "torch": "2.15.0",
+  "transformers": "5.27.1",
+  "device": "cpu",
+  "threads": 2,
+  "prompt_tokens": 4096,
+  "decode_tokens": 4,
+  "dtype": "torch.float16",
+  "page_size": 256,
+  "source": {
+    "split": "calibration",
+    "stitched": true,
+    "rows": [
+      15,
+      16,
+      19,
+      27,
+      30,
+      31,
+      43,
+      57,
+      59
+    ],
+    "token_ids_sha256": "7fa72f8964331c290305c215f8da8d0f2008eb1431cc08024d05cb58f2290c2d",
+    "model": "unsloth/Qwen3.5-4B",
+    "checkpoint": "w8mixed_1_step0",
+    "manifest_sha256": "2f8ab4b674e5a30326525b7244715f937262a66e6a80fdbfacecfbe0c3da5623",
+    "layer_index": 3,
+    "prefix_recurrent_bytes": 6488088
+  },
+  "scope": "One attention layer. Precomputed FP16 Q/K/V. Dense uses explicit GQA expansion and SDPA. Timed decode includes appends and attention, excludes projections, prefill attention and model layers. Retained cache tensor storage only.",
+  "timing": "One warm-up per policy, then alternating order and median wall time",
+  "results": {
+    "dense": {
+      "config": null,
+      "samples": [
+        {
+          "cache_write_seconds": 0.002480082999682054,
+          "decode_seconds": 0.11872258299263194
+        },
+        {
+          "cache_write_seconds": 0.0013765000039711595,
+          "decode_seconds": 0.13233458399190567
+        },
+        {
+          "cache_write_seconds": 0.014843834011116996,
+          "decode_seconds": 0.273990124987904
+        }
+      ],
+      "storage_bytes": {
+        "codes": 0,
+        "scales": 0,
+        "exact_tiers": 0,
+        "rotation_and_codebook": 0,
+        "kv": 16793600,
+        "non_kv": 0,
+        "total": 16793600
+      },
+      "precision": {
+        "key_layer_tokens": {},
+        "value_layer_tokens": {},
+        "code_bits_per_element": null,
+        "code_bytes": 0
+      },
+      "attention_relative_mse": 0.0,
+      "projected_relative_mse": 0.0,
+      "median_cache_write_seconds": 0.002480082999682054,
+      "decode_queries_per_second": 30.226414587472178
+    },
+    "k4v4": {
+      "config": {
+        "bits": 4,
+        "key_bits": null,
+        "value_bits": null,
+        "group_size": 64,
+        "scale_bits": 16.0,
+        "scale_quant_group_size": 256,
+        "codebook": "gaussian",
+        "rotation_block": 128,
+        "seed": 6,
+        "codebook_dim": null,
+        "bias_correction": "none",
+        "sink_tokens": 4,
+        "recent_window": 32
+      },
+      "samples": [
+        {
+          "cache_write_seconds": 0.3405848749971483,
+          "decode_seconds": 0.12658250000094995
+        },
+        {
+          "cache_write_seconds": 0.39424362499266863,
+          "decode_seconds": 0.15480304200900719
+        },
+        {
+          "cache_write_seconds": 1.655116584006464,
+          "decode_seconds": 1.0675921659858432
+        }
+      ],
+      "storage_bytes": {
+        "codes": 4161536,
+        "scales": 260096,
+        "exact_tiers": 147456,
+        "rotation_and_codebook": 636,
+        "kv": 4569724,
+        "non_kv": 0,
+        "total": 4569724
+      },
+      "precision": {
+        "key_layer_tokens": {
+          "4": 4064
+        },
+        "value_layer_tokens": {
+          "4": 4064
+        },
+        "code_bits_per_element": 4.0,
+        "code_bytes": 4161536
+      },
+      "attention_relative_mse": 0.0011369086569175124,
+      "projected_relative_mse": 0.0003859683929476887,
+      "median_cache_write_seconds": 0.39424362499266863,
+      "decode_queries_per_second": 25.839285508144346
+    },
+    "k3v3": {
+      "config": {
+        "bits": 3,
+        "key_bits": null,
+        "value_bits": null,
+        "group_size": 64,
+        "scale_bits": 16.0,
+        "scale_quant_group_size": 256,
+        "codebook": "gaussian",
+        "rotation_block": 128,
+        "seed": 6,
+        "codebook_dim": null,
+        "bias_correction": "none",
+        "sink_tokens": 4,
+        "recent_window": 32
+      },
+      "samples": [
+        {
+          "cache_write_seconds": 0.6698969589779153,
+          "decode_seconds": 0.17940704102511518
+        },
+        {
+          "cache_write_seconds": 1.2104516249964945,
+          "decode_seconds": 0.37874762501451187
+        },
+        {
+          "cache_write_seconds": 3.2835075830225833,
+          "decode_seconds": 0.8063235839945264
+        }
+      ],
+      "storage_bytes": {
+        "codes": 3121152,
+        "scales": 260096,
+        "exact_tiers": 147456,
+        "rotation_and_codebook": 572,
+        "kv": 3529276,
+        "non_kv": 0,
+        "total": 3529276
+      },
+      "precision": {
+        "key_layer_tokens": {
+          "3": 4064
+        },
+        "value_layer_tokens": {
+          "3": 4064
+        },
+        "code_bits_per_element": 3.0,
+        "code_bytes": 3121152
+      },
+      "attention_relative_mse": 0.006418772507458925,
+      "projected_relative_mse": 0.00216689077205956,
+      "median_cache_write_seconds": 1.2104516249964945,
+      "decode_queries_per_second": 10.561122330065405
+    },
+    "k2v2": {
+      "config": {
+        "bits": 2,
+        "key_bits": null,
+        "value_bits": null,
+        "group_size": 64,
+        "scale_bits": 16.0,
+        "scale_quant_group_size": 256,
+        "codebook": "gaussian",
+        "rotation_block": 128,
+        "seed": 6,
+        "codebook_dim": null,
+        "bias_correction": "none",
+        "sink_tokens": 4,
+        "recent_window": 32
+      },
+      "samples": [
+        {
+          "cache_write_seconds": 0.36017525001079775,
+          "decode_seconds": 0.11717370798578486
+        },
+        {
+          "cache_write_seconds": 1.6824499999929685,
+          "decode_seconds": 0.680372292001266
+        },
+        {
+          "cache_write_seconds": 1.586389500007499,
+          "decode_seconds": 1.7326541249931324
+        }
+      ],
+      "storage_bytes": {
+        "codes": 2080768,
+        "scales": 260096,
+        "exact_tiers": 147456,
+        "rotation_and_codebook": 540,
+        "kv": 2488860,
+        "non_kv": 0,
+        "total": 2488860
+      },
+      "precision": {
+        "key_layer_tokens": {
+          "2": 4064
+        },
+        "value_layer_tokens": {
+          "2": 4064
+        },
+        "code_bits_per_element": 2.0,
+        "code_bytes": 2080768
+      },
+      "attention_relative_mse": 0.031140288338065147,
+      "projected_relative_mse": 0.01688265986740589,
+      "median_cache_write_seconds": 1.586389500007499,
+      "decode_queries_per_second": 5.879134184365869
+    },
+    "content_3.0": {
+      "config": {
+        "bits": 4,
+        "key_bits": null,
+        "value_bits": null,
+        "group_size": 64,
+        "scale_bits": 16.0,
+        "scale_quant_group_size": 256,
+        "codebook": "gaussian",
+        "rotation_block": 128,
+        "seed": 6,
+        "codebook_dim": null,
+        "bias_correction": "none",
+        "sink_tokens": 4,
+        "recent_window": 32,
+        "target_bits": 3,
+        "sample_tokens": 32,
+        "probe_queries": 0
+      },
+      "samples": [
+        {
+          "cache_write_seconds": 1.800287958001718,
+          "decode_seconds": 0.2598012920061592
+        },
+        {
+          "cache_write_seconds": 2.0622931249963585,
+          "decode_seconds": 0.833944124984555
+        },
+        {
+          "cache_write_seconds": 1.7146814159932546,
+          "decode_seconds": 0.7433468750095926
+        }
+      ],
+      "storage_bytes": {
+        "codes": 3121152,
+        "scales": 260096,
+        "exact_tiers": 147456,
+        "rotation_and_codebook": 724,
+        "kv": 3529428,
+        "non_kv": 0,
+        "total": 3529428
+      },
+      "precision": {
+        "key_layer_tokens": {
+          "3": 4064
+        },
+        "value_layer_tokens": {
+          "3": 4064
+        },
+        "code_bits_per_element": 3.0,
+        "code_bytes": 3121152
+      },
+      "attention_relative_mse": 0.006418772507458925,
+      "projected_relative_mse": 0.00216689077205956,
+      "median_cache_write_seconds": 1.800287958001718,
+      "decode_queries_per_second": 5.381067889669115
+    },
+    "adaptive_3.5": {
+      "config": {
+        "bits": 4,
+        "key_bits": null,
+        "value_bits": null,
+        "group_size": 64,
+        "scale_bits": 16.0,
+        "scale_quant_group_size": 256,
+        "codebook": "gaussian",
+        "rotation_block": 128,
+        "seed": 6,
+        "codebook_dim": null,
+        "bias_correction": "none",
+        "sink_tokens": 4,
+        "recent_window": 32,
+        "target_bits": 3.5,
+        "sample_tokens": 32,
+        "probe_queries": 16
+      },
+      "samples": [
+        {
+          "cache_write_seconds": 0.6664637500070967,
+          "decode_seconds": 0.7098844579886645
+        },
+        {
+          "cache_write_seconds": 1.9057043750071898,
+          "decode_seconds": 0.4467361659917515
+        },
+        {
+          "cache_write_seconds": 2.445014083990827,
+          "decode_seconds": 1.0664106660115067
+        }
+      ],
+      "storage_bytes": {
+        "codes": 3641344,
+        "scales": 260096,
+        "exact_tiers": 147456,
+        "rotation_and_codebook": 724,
+        "kv": 4049620,
+        "non_kv": 0,
+        "total": 4049620
+      },
+      "precision": {
+        "key_layer_tokens": {
+          "4": 3296,
+          "3": 768
+        },
+        "value_layer_tokens": {
+          "4": 1024,
+          "3": 2784,
+          "2": 256
+        },
+        "code_bits_per_element": 3.5,
+        "code_bytes": 3641344
+      },
+      "attention_relative_mse": 0.0024147063959389925,
+      "projected_relative_mse": 0.0009074489353224635,
+      "median_cache_write_seconds": 1.9057043750071898,
+      "decode_queries_per_second": 5.6347197843059025
+    },
+    "adaptive_3.0": {
+      "config": {
+        "bits": 4,
+        "key_bits": null,
+        "value_bits": null,
+        "group_size": 64,
+        "scale_bits": 16.0,
+        "scale_quant_group_size": 256,
+        "codebook": "gaussian",
+        "rotation_block": 128,
+        "seed": 6,
+        "codebook_dim": null,
+        "bias_correction": "none",
+        "sink_tokens": 4,
+        "recent_window": 32,
+        "target_bits": 3.0,
+        "sample_tokens": 32,
+        "probe_queries": 16
+      },
+      "samples": [
+        {
+          "cache_write_seconds": 0.5241858329973184,
+          "decode_seconds": 0.1355665840092115
+        },
+        {
+          "cache_write_seconds": 1.228838042006828,
+          "decode_seconds": 0.29297095799120143
+        },
+        {
+          "cache_write_seconds": 1.0229957090050448,
+          "decode_seconds": 0.7895431659999304
+        }
+      ],
+      "storage_bytes": {
+        "codes": 3121152,
+        "scales": 260096,
+        "exact_tiers": 147456,
+        "rotation_and_codebook": 724,
+        "kv": 3529428,
+        "non_kv": 0,
+        "total": 3529428
+      },
+      "precision": {
+        "key_layer_tokens": {
+          "4": 768,
+          "3": 3040,
+          "2": 256
+        },
+        "value_layer_tokens": {
+          "4": 512,
+          "3": 2528,
+          "2": 1024
+        },
+        "code_bits_per_element": 3.0,
+        "code_bytes": 3121152
+      },
+      "attention_relative_mse": 0.0063957213424146175,
+      "projected_relative_mse": 0.0022944635711610317,
+      "median_cache_write_seconds": 1.0229957090050448,
+      "decode_queries_per_second": 13.653230434260752
+    },
+    "adaptive_2.75": {
+      "config": {
+        "bits": 4,
+        "key_bits": null,
+        "value_bits": null,
+        "group_size": 64,
+        "scale_bits": 16.0,
+        "scale_quant_group_size": 256,
+        "codebook": "gaussian",
+        "rotation_block": 128,
+        "seed": 6,
+        "codebook_dim": null,
+        "bias_correction": "none",
+        "sink_tokens": 4,
+        "recent_window": 32,
+        "target_bits": 2.75,
+        "sample_tokens": 32,
+        "probe_queries": 16
+      },
+      "samples": [
+        {
+          "cache_write_seconds": 0.3408294999971986,
+          "decode_seconds": 0.1299962500052061
+        },
+        {
+          "cache_write_seconds": 1.0633527919999324,
+          "decode_seconds": 0.1522686669777613
+        },
+        {
+          "cache_write_seconds": 0.8938758340082131,
+          "decode_seconds": 0.15307912501157261
+        }
+      ],
+      "storage_bytes": {
+        "codes": 2830336,
+        "scales": 260096,
+        "exact_tiers": 147456,
+        "rotation_and_codebook": 724,
+        "kv": 3238612,
+        "non_kv": 0,
+        "total": 3238612
+      },
+      "precision": {
+        "key_layer_tokens": {
+          "4": 768,
+          "3": 2784,
+          "2": 512
+        },
+        "value_layer_tokens": {
+          "3": 1024,
+          "2": 2784,
+          "4": 256
+        },
+        "code_bits_per_element": 2.720472440944882,
+        "code_bytes": 2830336
+      },
+      "attention_relative_mse": 0.01156624872237444,
+      "projected_relative_mse": 0.00535829970613122,
+      "median_cache_write_seconds": 0.8938758340082131,
+      "decode_queries_per_second": 26.2693571789408
+    }
+  }
+}

@@ -97,6 +97,22 @@ def test_hf_adapter_passes_full_attention_history_and_resets():
     assert adapter.evaluate([4], reset=True).argmax() == 4
 
 
+@pytest.mark.parametrize('tokens,reason', [
+    ([6], 'first stop token'), ([6, 10, 2], 'first stop token'), ([10], 'greedy decisions'),
+])
+def test_candidate_needs_its_real_greedy_history_to_stop_or_cap(tmp_path, tokens, reason):
+    record = capture_references(lambda mode: DriftModel(), cases(), [10], tmp_path, {}, 3)
+    candidate = record['cases'][0]['histories']['candidate']
+    assert candidate['continuation_ids'] == [6, 1, 2]
+    candidate['continuation_ids'] = tokens
+    for key in ('reference_paths', 'reference_sha256'):
+        candidate[key] = candidate[key][:len(tokens) + 1]
+    for check in candidate['hf_checks']:
+        check['rows'] = check['rows'][:len(tokens)]
+    with pytest.raises(ValueError, match=reason):
+        verify_references(record, {})
+
+
 def test_invalid_nonfinite_or_out_of_vocabulary_stops():
     with pytest.raises(ValueError, match='finite'):
         stop_metrics([float('nan'), 0], [1])

@@ -336,3 +336,24 @@ def test_dense_audit_cannot_select_weights_or_exhaust_patience(with_audit):
         return source_state_digest(model), report["selected_validation_loss"]
 
     assert run(2) == run(500)
+
+
+def test_entropy_global_checkpoint_isolated_and_hard_counts_verified(tmp_path):
+    model, config, train, validation = fixture(tmp_path, steps=2)
+    fresh = copy.deepcopy(model)
+    with pytest.raises(ValueError, match="finite"):
+        replace(config, entropy_beta=float("nan"))
+    with pytest.raises(ValueError, match="trainable"):
+        replace(config, entropy_beta=.1, learn_assignments=False)
+    stats = {}
+    train_global_ternary(model, train, validation, replace(config, entropy_beta=.1),
+                         behavioural_evaluator=behaviour, stats_out=stats)
+    result = stats["ternary_global"]
+    assert result["entropy_beta"] == .1
+    for name in ("initial", "selected"):
+        symbols = result["assignments"][name]
+        assert sum(symbols["counts_minus_zero_plus"]) == result["assignments"]["total"]
+        assert 0 <= symbols["entropy_bits_per_trit"] <= math.log2(3)
+    with pytest.raises(ValueError, match="identity mismatch"):
+        train_global_ternary(fresh, train, validation, replace(config, resume=True),
+                             behavioural_evaluator=behaviour)

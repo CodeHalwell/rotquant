@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen4-35B-A3B · File size and perplexity</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#162e3c;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1000px;margin:auto;padding:32px 26px 48px}
+header{border-top:4px solid #122e3b;padding-top:15px}
+h1{font:normal clamp(30px,5vw,52px)/1.1 Georgia,serif;letter-spacing:-.025em;margin:9px 0}
+h2{font-size:1.18rem;margin:22px 0 8px}
+p{font-size:14px;color:#465c6a;max-width:90ch;margin:10px 0}
+header p{font-size:16px}header b{letter-spacing:.1em;text-transform:uppercase;font-size:12px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);margin-top:23px}
+input{position:absolute;opacity:0;width:1px;height:1px}
+label{grid-row:1;background:#eef3f5;text-align:center;color:#364e5e;padding:12px 0;cursor:pointer;font-weight:600}
+label:hover{background:#dce8ee}
+input:checked+label{background:#163c50;color:#fff}
+input:focus-visible+label{outline:3px solid #dc942c;outline-offset:2px;z-index:1}
+section,.compact{display:none}
+input:checked+label+section{display:block;grid-column:1/-1;min-width:0}
+.summary,.legend{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.summary{font-size:14px;padding:15px 0;border-bottom:1px solid #ccd7dc}
+.legend{justify-content:flex-start;gap:6px 22px;font-size:13px}
+.rot{color:#006c69}.gg{color:#5e46ae}.limit{color:#995126}
+.lowest{font-weight:750}.lowest.rot{background:#e2f4f0}.lowest.gg{background:#f1eefd}
+svg{width:100%;font:13px system-ui,sans-serif;fill:#40596a}
+.pt{stroke:currentColor;cursor:help}.pt text{stroke:none;fill:currentColor;font-weight:700}
+.ci{stroke-width:2;fill:none}.dot{fill:currentColor;stroke:white;stroke-width:1.4}
+.threshold{stroke:#995126;stroke-width:1.5;stroke-dasharray:7 5}
+.pt:is(:focus,:hover) .ci{stroke-width:4}.pt:is(:focus,:hover) .dot{stroke:#102532}
+table{border-collapse:collapse;width:100%;font-size:14px;border-top:1px solid #aac0ca}
+th,td{text-align:right;border-bottom:1px solid #dce5e9;padding:10px 8px;white-space:nowrap}
+th:first-child{text-align:left}thead{background:#f3f6f8;color:#465c6a;font-size:13px}
+small{font-weight:400;display:block;color:#465c6a}
+tbody tr:hover{background:#f0f6f8}
+footer{margin-top:24px;border-top:1px solid #aac0ca;padding-top:6px}
+@media(max-width:670px){
+main{padding:16px 12px 32px}.wide{display:none}.compact{display:block;font-size:11px}
+label,.summary{font-size:13px}.legend{gap:5px 10px;font-size:12px}
+h2{font-size:17px}.tabs{margin-top:16px}header p,p{font-size:14px}
+table,tbody{display:block}thead{position:absolute;clip-path:inset(50%);height:1px;overflow:hidden}
+tbody tr{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid #dce5e9;padding:9px 0}
+th,td{border:0;text-align:left;font-size:13px;padding:2px 0}
+th:first-child{grid-column:1/-1}small{display:inline;margin-left:8px}
+td:before{display:block;font-size:11px;color:#526778}
+td:nth-child(2):before{content:"GB"}td:nth-child(3):before{content:"PPL"}
+td:nth-child(4):before{content:"Change"}td:nth-child(5):before{content:"95% interval"}
+table:not(.speed) tr{grid-template-columns:1fr 1fr 1.2fr 2fr}
+.speed td:nth-child(2):before{content:"Prefill"}.speed td:nth-child(3):before{content:"Decode"}
+.speed td:nth-child(4):before{content:"Top 1"}.speed td:nth-child(5):before{content:"Top 8"}
+}
+@media(max-width:390px){table:not(.speed) tr{grid-template-columns:repeat(3,1fr)}
+table:not(.speed) td:last-child{grid-column:1/-1}td:last-child:before{display:inline;margin-right:6px}
+.speed td:last-child:before{display:block}}
+</style></head>
+<body><main><header><b>Qwen4-35B-A3B · C4 text evaluation</b>
+<h1>File size and perplexity</h1>
+<p>Lower perplexity (PPL) means better next-token predictions. Negative changes indicate
+lower perplexity than the original model. Smaller files appear further left.</p></header>
+<div class="tabs" role="group" aria-label="Document set"><input type="radio" name="windows" id="extra16" checked>
+<label for="extra16">Additional 16</label>
+<section aria-label="Additional 16 documents">
+<div class="summary"><span>16 C4 documents · 2,032 targets</span>
+<strong>Teacher PPL 14.951</strong></div>
+<h2>Perplexity change from the teacher</h2>
+<p class="legend"><b class="rot">● RotQuant</b><b class="gg">◆ Unsloth</b>
+<span>Whiskers show 95% intervals</span><span class="limit">– – +2% target</span></p>
+<svg class="wide" viewBox="0 0 940 314" role="group" aria-label="Checkpoint GB against perplexity change with 95% intervals"><path stroke="#dce5e9" d="M43 263.0H910"/><text x="37" y="267.0" text-anchor="end">-20%</text><path stroke="#dce5e9" d="M43 218.2H910"/><text x="37" y="222.2" text-anchor="end">-10%</text><path stroke="#90a5ae" d="M43 173.4H910"/><text x="37" y="177.4" text-anchor="end">0%</text><path stroke="#dce5e9" d="M43 128.6H910"/><text x="37" y="132.6" text-anchor="end">10%</text><path stroke="#dce5e9" d="M43 83.8H910"/><text x="37" y="87.8" text-anchor="end">20%</text><path stroke="#dce5e9" d="M43 39.0H910"/><text x="37" y="43.0" text-anchor="end">30%</text><text x="97.19" y="285" text-anchor="middle">14</text><text x="205.56" y="285" text-anchor="middle">16</text><text x="313.94" y="285" text-anchor="middle">18</text><text x="422.31" y="285" text-anchor="middle">20</text><text x="530.69" y="285" text-anchor="middle">22</text><text x="639.06" y="285" text-anchor="middle">24</text><text x="747.44" y="285" text-anchor="middle">26</text><text x="855.81" y="285" text-anchor="middle">28</text><text x="470.0" y="309" text-anchor="middle">File size (GB)</text><path class="threshold" d="M43 164.44H910"/><text x="913" y="168.44" fill="#995126">+2%</text><g class="pt rot E15" tabindex="0" role="img" aria-label="e15 · 14,999,356,542 bytes · PPL 16.5518 · +10.71% · 95% CI +2.67% to +22.43%"
+    transform="translate(151.34 0)"><title>e15 · 14,999,356,542 bytes · PPL 16.5518 · +10.71% · 95% CI +2.67% to +22.43%</title>
+    <text y="17" text-anchor="middle">E15</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V72.91"/>
+    <path class="ci" d="M0 72.91V161.42M-5 72.91h10M-5 161.42h10"/>
+    <g class="dot" transform="translate(0 125.42)"><circle r="5.5"/></g></g><g class="pt rot E18" tabindex="0" role="img" aria-label="e18 · 17,999,333,092 bytes · PPL 15.9228 · +6.50% · 95% CI +1.27% to +13.15%"
+    transform="translate(313.9 0)"><title>e18 · 17,999,333,092 bytes · PPL 15.9228 · +6.50% · 95% CI +1.27% to +13.15%</title>
+    <text y="17" text-anchor="middle">E18</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V114.5"/>
+    <path class="ci" d="M0 114.5V167.7M-5 114.5h10M-5 167.7h10"/>
+    <g class="dot" transform="translate(0 144.27)"><circle r="5.5"/></g></g><g class="pt rot E20" tabindex="0" role="img" aria-label="E20 · 20.75 GB trial · 20,749,338,581 bytes · PPL 15.6473 · +4.66% · 95% CI +0.11% to +10.56%"
+    transform="translate(462.92 0)"><title>E20 · 20.75 GB trial · 20,749,338,581 bytes · PPL 15.6473 · +4.66% · 95% CI +0.11% to +10.56%</title>
+    <text y="17" text-anchor="end">E20</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V126.09"/>
+    <path class="ci" d="M0 126.09V172.91M-5 126.09h10M-5 172.91h10"/>
+    <g class="dot" transform="translate(0 152.53)"><circle r="5.5"/></g></g><g class="pt gg IQ1_S" tabindex="0" role="img" aria-label="UD-IQ1_S · 21,272,334,624 bytes · PPL 14.9839 · +0.22% · 95% CI -3.19% to +3.67%"
+    transform="translate(491.26 0)"><title>UD-IQ1_S · 21,272,334,624 bytes · PPL 14.9839 · +0.22% · 95% CI -3.19% to +3.67%</title>
+    <text y="17" text-anchor="start">IQ1_S</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V156.98"/>
+    <path class="ci" d="M0 156.98V187.69M-5 156.98h10M-5 187.69h10"/>
+    <g class="dot" transform="translate(0 172.41)"><path d="M0 -7L7 0L0 7L-7 0Z"/></g></g><g class="pt gg Q2_K_XL" tabindex="0" role="img" aria-label="UD-Q2_K_XL · 27,681,796,384 bytes · PPL 14.3021 · -4.34% · 95% CI -6.52% to -2.35%"
+    transform="translate(838.57 0)"><title>UD-Q2_K_XL · 27,681,796,384 bytes · PPL 14.3021 · -4.34% · 95% CI -6.52% to -2.35%</title>
+    <text y="17" text-anchor="end">Q2_K_XL</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V183.92"/>
+    <path class="ci" d="M0 183.92V202.61M-5 183.92h10M-5 202.61h10"/>
+    <g class="dot" transform="translate(0 192.84)"><path d="M0 -7L7 0L0 7L-7 0Z"/></g></g></svg><svg class="compact" viewBox="0 0 340 285" role="group" aria-label="Checkpoint GB against perplexity change with 95% intervals"><path stroke="#dce5e9" d="M43 234.0H310"/><text x="37" y="238.0" text-anchor="end">-20%</text><path stroke="#dce5e9" d="M43 195.0H310"/><text x="37" y="199.0" text-anchor="end">-10%</text><path stroke="#90a5ae" d="M43 156.0H310"/><text x="37" y="160.0" text-anchor="end">0%</text><path stroke="#dce5e9" d="M43 117.0H310"/><text x="37" y="121.0" text-anchor="end">10%</text><path stroke="#dce5e9" d="M43 78.0H310"/><text x="37" y="82.0" text-anchor="end">20%</text><path stroke="#dce5e9" d="M43 39.0H310"/><text x="37" y="43.0" text-anchor="end">30%</text><text x="59.69" y="256" text-anchor="middle">14</text><text x="109.75" y="256" text-anchor="middle">17</text><text x="159.81" y="256" text-anchor="middle">20</text><text x="209.88" y="256" text-anchor="middle">23</text><text x="259.94" y="256" text-anchor="middle">26</text><text x="170.0" y="280" text-anchor="middle">File size (GB)</text><path class="threshold" d="M43 148.2H310"/><text x="313" y="152.2" fill="#995126">+2%</text><g class="pt rot E15" tabindex="0" role="img" aria-label="e15 · 14,999,356,542 bytes · PPL 16.5518 · +10.71% · 95% CI +2.67% to +22.43%"
+    transform="translate(76.36 0)"><title>e15 · 14,999,356,542 bytes · PPL 16.5518 · +10.71% · 95% CI +2.67% to +22.43%</title>
+    <text y="17" text-anchor="middle">E15</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V68.52"/>
+    <path class="ci" d="M0 68.52V145.57M-5 68.52h10M-5 145.57h10"/>
+    <g class="dot" transform="translate(0 114.24)"><circle r="5.5"/></g></g><g class="pt rot E18" tabindex="0" role="img" aria-label="e18 · 17,999,333,092 bytes · PPL 15.9228 · +6.50% · 95% CI +1.27% to +13.15%"
+    transform="translate(126.43 0)"><title>e18 · 17,999,333,092 bytes · PPL 15.9228 · +6.50% · 95% CI +1.27% to +13.15%</title>
+    <text y="17" text-anchor="middle">E18</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V104.73"/>
+    <path class="ci" d="M0 104.73V151.03M-5 104.73h10M-5 151.03h10"/>
+    <g class="dot" transform="translate(0 130.64)"><circle r="5.5"/></g></g><g class="pt rot E20" tabindex="0" role="img" aria-label="E20 · 20.75 GB trial · 20,749,338,581 bytes · PPL 15.6473 · +4.66% · 95% CI +0.11% to +10.56%"
+    transform="translate(172.32 0)"><title>E20 · 20.75 GB trial · 20,749,338,581 bytes · PPL 15.6473 · +4.66% · 95% CI +0.11% to +10.56%</title>
+    <text y="17" text-anchor="end">E20</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V114.82"/>
+    <path class="ci" d="M0 114.82V155.58M-5 114.82h10M-5 155.58h10"/>
+    <g class="dot" transform="translate(0 137.83)"><circle r="5.5"/></g></g><g class="pt gg IQ1_S" tabindex="0" role="img" aria-label="UD-IQ1_S · 21,272,334,624 bytes · PPL 14.9839 · +0.22% · 95% CI -3.19% to +3.67%"
+    transform="translate(181.04 0)"><title>UD-IQ1_S · 21,272,334,624 bytes · PPL 14.9839 · +0.22% · 95% CI -3.19% to +3.67%</title>
+    <text y="17" text-anchor="start">IQ1_S</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V141.71"/>
+    <path class="ci" d="M0 141.71V168.44M-5 141.71h10M-5 168.44h10"/>
+    <g class="dot" transform="translate(0 155.14)"><path d="M0 -7L7 0L0 7L-7 0Z"/></g></g><g class="pt gg Q2_K_XL" tabindex="0" role="img" aria-label="UD-Q2_K_XL · 27,681,796,384 bytes · PPL 14.3021 · -4.34% · 95% CI -6.52% to -2.35%"
+    transform="translate(288.0 0)"><title>UD-Q2_K_XL · 27,681,796,384 bytes · PPL 14.3021 · -4.34% · 95% CI -6.52% to -2.35%</title>
+    <text y="17" text-anchor="end">Q2_K_XL</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V165.16"/>
+    <path class="ci" d="M0 165.16V181.42M-5 165.16h10M-5 181.42h10"/>
+    <g class="dot" transform="translate(0 172.92)"><path d="M0 -7L7 0L0 7L-7 0Z"/></g></g></svg>
+<p>The chart shows the original five checkpoints. Both tables include the follow-ups. B18 keeps E18’s expert choices. It fits a 6-bit body into the 18 GB budget by using ternary weights for more n-gram shards.</p>
+<p>Bold PPL marks the lowest measured value within each family on these windows.</p>
+<table aria-label="Measured size and perplexity">
+<thead><tr><th>Checkpoint</th><th>GB</th><th>PPL</th><th>Change</th><th>95% interval</th></tr></thead>
+<tbody><tr class="E15"><th class="rot" scope="row">RotQuant E15</th>
+            <td title="14,999,356,542 bytes">14.999</td><td>16.552</td>
+            <td>+10.71%</td><td>+2.67% to +22.43%</td></tr><tr class="B18"><th class="rot" scope="row">RotQuant B18</th>
+            <td title="17,998,100,510 bytes">17.998</td><td>15.786</td>
+            <td>+5.59%</td><td>+0.74% to +11.72%</td></tr><tr class="E18"><th class="rot" scope="row">RotQuant E18</th>
+            <td title="17,999,333,092 bytes">17.999</td><td>15.923</td>
+            <td>+6.50%</td><td>+1.27% to +13.15%</td></tr><tr class="E20"><th class="rot" scope="row">RotQuant E20<small>20.75 GB trial</small></th>
+            <td title="20,749,338,581 bytes">20.749</td><td><strong class="lowest rot">15.647</strong></td>
+            <td>+4.66%</td><td>+0.11% to +10.56%</td></tr><tr class="IQ1_S"><th class="gg" scope="row">Unsloth UD-IQ1_S</th>
+            <td title="21,272,334,624 bytes">21.272</td><td>14.984</td>
+            <td>+0.22%</td><td>-3.19% to +3.67%</td></tr><tr class="Q2_K_XL"><th class="gg" scope="row">Unsloth UD-Q2_K_XL</th>
+            <td title="27,681,796,384 bytes">27.682</td><td><strong class="lowest gg">14.302</strong></td>
+            <td>-4.34%</td><td>-6.52% to -2.35%</td></tr></tbody></table>
+<p>File sizes use decimal GB. Each Unsloth GGUF includes 0.487 GB of multi-token prediction
+weights, disabled during scoring. The RotQuant text checkpoints omit these weights.</p>
+<h2>RotQuant speed and routing</h2>
+<table class="speed" aria-label="RotQuant throughput and routing agreement">
+<thead><tr><th>CUDA run</th><th>Prefill</th><th>Decode</th><th>Top 1</th><th>Top 8</th></tr></thead>
+<tbody><tr class="E15"><th scope="row">E15<small>NVIDIA L4</small></th>
+            <td>216.07</td><td>6.97</td><td>75.6%</td><td>81.1%</td></tr><tr class="B18"><th scope="row">B18<small>NVIDIA L4</small></th>
+            <td>228.17</td><td>7.31</td><td>82.1%</td><td>85.7%</td></tr><tr class="E18"><th scope="row">E18<small>NVIDIA L4</small></th>
+            <td>227.11</td><td>6.72</td><td>81.5%</td><td>85.3%</td></tr><tr class="E20"><th scope="row">E20<small>NVIDIA L4</small></th>
+            <td>123.32</td><td>6.46</td><td>84.7%</td><td>87.5%</td></tr></tbody></table>
+<p>Speed is the median tokens per second over three batch-one runs with a warm n-gram cache.
+Each run uses a separate 128-token prompt and 32 greedy updates. The GGUFs ran on
+llama.cpp with Metal. Timings are not compared across runtimes.</p>
+<p>Top 1 measures agreement with the teacher’s first expert. Top 8 measures the fraction
+of the teacher’s eight selected experts retained across tokens and layers.</p>
+</section><input type="radio" name="windows" id="original8">
+<label for="original8">Original 8</label>
+<section aria-label="Original 8 documents">
+<div class="summary"><span>8 C4 documents · 1,016 targets</span>
+<strong>Teacher PPL 31.643</strong></div>
+<h2>Perplexity change from the teacher</h2>
+<p class="legend"><b class="rot">● RotQuant</b><b class="gg">◆ Unsloth</b>
+<span>Whiskers show 95% intervals</span><span class="limit">– – +2% target</span></p>
+<svg class="wide" viewBox="0 0 940 314" role="group" aria-label="Checkpoint GB against perplexity change with 95% intervals"><path stroke="#dce5e9" d="M43 263.0H910"/><text x="37" y="267.0" text-anchor="end">-20%</text><path stroke="#dce5e9" d="M43 218.2H910"/><text x="37" y="222.2" text-anchor="end">-10%</text><path stroke="#90a5ae" d="M43 173.4H910"/><text x="37" y="177.4" text-anchor="end">0%</text><path stroke="#dce5e9" d="M43 128.6H910"/><text x="37" y="132.6" text-anchor="end">10%</text><path stroke="#dce5e9" d="M43 83.8H910"/><text x="37" y="87.8" text-anchor="end">20%</text><path stroke="#dce5e9" d="M43 39.0H910"/><text x="37" y="43.0" text-anchor="end">30%</text><text x="97.19" y="285" text-anchor="middle">14</text><text x="205.56" y="285" text-anchor="middle">16</text><text x="313.94" y="285" text-anchor="middle">18</text><text x="422.31" y="285" text-anchor="middle">20</text><text x="530.69" y="285" text-anchor="middle">22</text><text x="639.06" y="285" text-anchor="middle">24</text><text x="747.44" y="285" text-anchor="middle">26</text><text x="855.81" y="285" text-anchor="middle">28</text><text x="470.0" y="309" text-anchor="middle">File size (GB)</text><path class="threshold" d="M43 164.44H910"/><text x="913" y="168.44" fill="#995126">+2%</text><g class="pt rot E15" tabindex="0" role="img" aria-label="e15 · 14,999,356,542 bytes · PPL 32.3297 · +2.17% · 95% CI -2.62% to +6.41%"
+    transform="translate(151.34 0)"><title>e15 · 14,999,356,542 bytes · PPL 32.3297 · +2.17% · 95% CI -2.62% to +6.41%</title>
+    <text y="17" text-anchor="middle">E15</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V144.67"/>
+    <path class="ci" d="M0 144.67V185.16M-5 144.67h10M-5 185.16h10"/>
+    <g class="dot" transform="translate(0 163.67)"><circle r="5.5"/></g></g><g class="pt rot E18" tabindex="0" role="img" aria-label="e18 · 17,999,333,092 bytes · PPL 32.3308 · +2.17% · 95% CI -4.46% to +8.70%"
+    transform="translate(313.9 0)"><title>e18 · 17,999,333,092 bytes · PPL 32.3308 · +2.17% · 95% CI -4.46% to +8.70%</title>
+    <text y="17" text-anchor="middle">E18</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V134.4"/>
+    <path class="ci" d="M0 134.4V193.4M-5 134.4h10M-5 193.4h10"/>
+    <g class="dot" transform="translate(0 163.66)"><circle r="5.5"/></g></g><g class="pt rot E20" tabindex="0" role="img" aria-label="E20 · 20.75 GB trial · 20,749,338,581 bytes · PPL 31.5619 · -0.26% · 95% CI -7.47% to +6.50%"
+    transform="translate(462.92 0)"><title>E20 · 20.75 GB trial · 20,749,338,581 bytes · PPL 31.5619 · -0.26% · 95% CI -7.47% to +6.50%</title>
+    <text y="17" text-anchor="end">E20</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V144.28"/>
+    <path class="ci" d="M0 144.28V206.86M-5 144.28h10M-5 206.86h10"/>
+    <g class="dot" transform="translate(0 174.54)"><circle r="5.5"/></g></g><g class="pt gg IQ1_S" tabindex="0" role="img" aria-label="UD-IQ1_S · 21,272,334,624 bytes · PPL 30.5621 · -3.41% · 95% CI -13.17% to +5.96%"
+    transform="translate(491.26 0)"><title>UD-IQ1_S · 21,272,334,624 bytes · PPL 30.5621 · -3.41% · 95% CI -13.17% to +5.96%</title>
+    <text y="17" text-anchor="start">IQ1_S</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V146.72"/>
+    <path class="ci" d="M0 146.72V232.39M-5 146.72h10M-5 232.39h10"/>
+    <g class="dot" transform="translate(0 188.7)"><path d="M0 -7L7 0L0 7L-7 0Z"/></g></g><g class="pt gg Q2_K_XL" tabindex="0" role="img" aria-label="UD-Q2_K_XL · 27,681,796,384 bytes · PPL 29.8519 · -5.66% · 95% CI -9.33% to -2.00%"
+    transform="translate(838.57 0)"><title>UD-Q2_K_XL · 27,681,796,384 bytes · PPL 29.8519 · -5.66% · 95% CI -9.33% to -2.00%</title>
+    <text y="17" text-anchor="end">Q2_K_XL</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V182.34"/>
+    <path class="ci" d="M0 182.34V215.19M-5 182.34h10M-5 215.19h10"/>
+    <g class="dot" transform="translate(0 198.75)"><path d="M0 -7L7 0L0 7L-7 0Z"/></g></g></svg><svg class="compact" viewBox="0 0 340 285" role="group" aria-label="Checkpoint GB against perplexity change with 95% intervals"><path stroke="#dce5e9" d="M43 234.0H310"/><text x="37" y="238.0" text-anchor="end">-20%</text><path stroke="#dce5e9" d="M43 195.0H310"/><text x="37" y="199.0" text-anchor="end">-10%</text><path stroke="#90a5ae" d="M43 156.0H310"/><text x="37" y="160.0" text-anchor="end">0%</text><path stroke="#dce5e9" d="M43 117.0H310"/><text x="37" y="121.0" text-anchor="end">10%</text><path stroke="#dce5e9" d="M43 78.0H310"/><text x="37" y="82.0" text-anchor="end">20%</text><path stroke="#dce5e9" d="M43 39.0H310"/><text x="37" y="43.0" text-anchor="end">30%</text><text x="59.69" y="256" text-anchor="middle">14</text><text x="109.75" y="256" text-anchor="middle">17</text><text x="159.81" y="256" text-anchor="middle">20</text><text x="209.88" y="256" text-anchor="middle">23</text><text x="259.94" y="256" text-anchor="middle">26</text><text x="170.0" y="280" text-anchor="middle">File size (GB)</text><path class="threshold" d="M43 148.2H310"/><text x="313" y="152.2" fill="#995126">+2%</text><g class="pt rot E15" tabindex="0" role="img" aria-label="e15 · 14,999,356,542 bytes · PPL 32.3297 · +2.17% · 95% CI -2.62% to +6.41%"
+    transform="translate(76.36 0)"><title>e15 · 14,999,356,542 bytes · PPL 32.3297 · +2.17% · 95% CI -2.62% to +6.41%</title>
+    <text y="17" text-anchor="middle">E15</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V130.99"/>
+    <path class="ci" d="M0 130.99V166.24M-5 130.99h10M-5 166.24h10"/>
+    <g class="dot" transform="translate(0 147.53)"><circle r="5.5"/></g></g><g class="pt rot E18" tabindex="0" role="img" aria-label="e18 · 17,999,333,092 bytes · PPL 32.3308 · +2.17% · 95% CI -4.46% to +8.70%"
+    transform="translate(126.43 0)"><title>e18 · 17,999,333,092 bytes · PPL 32.3308 · +2.17% · 95% CI -4.46% to +8.70%</title>
+    <text y="17" text-anchor="middle">E18</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V122.05"/>
+    <path class="ci" d="M0 122.05V173.41M-5 122.05h10M-5 173.41h10"/>
+    <g class="dot" transform="translate(0 147.52)"><circle r="5.5"/></g></g><g class="pt rot E20" tabindex="0" role="img" aria-label="E20 · 20.75 GB trial · 20,749,338,581 bytes · PPL 31.5619 · -0.26% · 95% CI -7.47% to +6.50%"
+    transform="translate(172.32 0)"><title>E20 · 20.75 GB trial · 20,749,338,581 bytes · PPL 31.5619 · -0.26% · 95% CI -7.47% to +6.50%</title>
+    <text y="17" text-anchor="end">E20</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V130.65"/>
+    <path class="ci" d="M0 130.65V185.13M-5 130.65h10M-5 185.13h10"/>
+    <g class="dot" transform="translate(0 156.99)"><circle r="5.5"/></g></g><g class="pt gg IQ1_S" tabindex="0" role="img" aria-label="UD-IQ1_S · 21,272,334,624 bytes · PPL 30.5621 · -3.41% · 95% CI -13.17% to +5.96%"
+    transform="translate(181.04 0)"><title>UD-IQ1_S · 21,272,334,624 bytes · PPL 30.5621 · -3.41% · 95% CI -13.17% to +5.96%</title>
+    <text y="17" text-anchor="start">IQ1_S</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V132.77"/>
+    <path class="ci" d="M0 132.77V207.35M-5 132.77h10M-5 207.35h10"/>
+    <g class="dot" transform="translate(0 169.32)"><path d="M0 -7L7 0L0 7L-7 0Z"/></g></g><g class="pt gg Q2_K_XL" tabindex="0" role="img" aria-label="UD-Q2_K_XL · 27,681,796,384 bytes · PPL 29.8519 · -5.66% · 95% CI -9.33% to -2.00%"
+    transform="translate(288.0 0)"><title>UD-Q2_K_XL · 27,681,796,384 bytes · PPL 29.8519 · -5.66% · 95% CI -9.33% to -2.00%</title>
+    <text y="17" text-anchor="end">Q2_K_XL</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V163.78"/>
+    <path class="ci" d="M0 163.78V192.38M-5 163.78h10M-5 192.38h10"/>
+    <g class="dot" transform="translate(0 178.07)"><path d="M0 -7L7 0L0 7L-7 0Z"/></g></g></svg>
+<p>The chart shows the original five checkpoints. Both tables include the follow-ups. B18 keeps E18’s expert choices. It fits a 6-bit body into the 18 GB budget by using ternary weights for more n-gram shards.</p>
+<p>Bold PPL marks the lowest measured value within each family on these windows.</p>
+<table aria-label="Measured size and perplexity">
+<thead><tr><th>Checkpoint</th><th>GB</th><th>PPL</th><th>Change</th><th>95% interval</th></tr></thead>
+<tbody><tr class="E15"><th class="rot" scope="row">RotQuant E15</th>
+            <td title="14,999,356,542 bytes">14.999</td><td>32.330</td>
+            <td>+2.17%</td><td>-2.62% to +6.41%</td></tr><tr class="B18"><th class="rot" scope="row">RotQuant B18</th>
+            <td title="17,998,100,510 bytes">17.998</td><td>31.961</td>
+            <td>+1.01%</td><td>-4.99% to +6.52%</td></tr><tr class="E18"><th class="rot" scope="row">RotQuant E18</th>
+            <td title="17,999,333,092 bytes">17.999</td><td>32.331</td>
+            <td>+2.17%</td><td>-4.46% to +8.70%</td></tr><tr class="E20"><th class="rot" scope="row">RotQuant E20<small>20.75 GB trial</small></th>
+            <td title="20,749,338,581 bytes">20.749</td><td><strong class="lowest rot">31.562</strong></td>
+            <td>-0.26%</td><td>-7.47% to +6.50%</td></tr><tr class="IQ1_S"><th class="gg" scope="row">Unsloth UD-IQ1_S</th>
+            <td title="21,272,334,624 bytes">21.272</td><td>30.562</td>
+            <td>-3.41%</td><td>-13.17% to +5.96%</td></tr><tr class="Q2_K_XL"><th class="gg" scope="row">Unsloth UD-Q2_K_XL</th>
+            <td title="27,681,796,384 bytes">27.682</td><td><strong class="lowest gg">29.852</strong></td>
+            <td>-5.66%</td><td>-9.33% to -2.00%</td></tr></tbody></table>
+<p>File sizes use decimal GB. Each Unsloth GGUF includes 0.487 GB of multi-token prediction
+weights, disabled during scoring. The RotQuant text checkpoints omit these weights.</p>
+<h2>RotQuant speed and routing</h2>
+<table class="speed" aria-label="RotQuant throughput and routing agreement">
+<thead><tr><th>CUDA run</th><th>Prefill</th><th>Decode</th><th>Top 1</th><th>Top 8</th></tr></thead>
+<tbody><tr class="E15"><th scope="row">E15<small>NVIDIA L4</small></th>
+            <td>216.07</td><td>6.97</td><td>77.3%</td><td>82.1%</td></tr><tr class="B18"><th scope="row">B18<small>NVIDIA L4</small></th>
+            <td>228.17</td><td>7.31</td><td>82.8%</td><td>86.2%</td></tr><tr class="E18"><th scope="row">E18<small>NVIDIA L4</small></th>
+            <td>227.11</td><td>6.72</td><td>82.3%</td><td>85.8%</td></tr><tr class="E20"><th scope="row">E20<small>NVIDIA L4</small></th>
+            <td>123.32</td><td>6.46</td><td>85.2%</td><td>88.0%</td></tr></tbody></table>
+<p>Speed is the median tokens per second over three batch-one runs with a warm n-gram cache.
+Each run uses a separate 128-token prompt and 32 greedy updates. The GGUFs ran on
+llama.cpp with Metal. Timings are not compared across runtimes.</p>
+<p>Top 1 measures agreement with the teacher’s first expert. Top 8 measures the fraction
+of the teacher’s eight selected experts retained across tokens and layers.</p>
+</section><input type="radio" name="windows" id="pooled24">
+<label for="pooled24">Pooled 24</label>
+<section aria-label="Pooled 24 documents">
+<div class="summary"><span>24 C4 documents · 3,048 targets</span>
+<strong>Teacher PPL 19.196</strong></div>
+<h2>Perplexity change from the teacher</h2>
+<p class="legend"><b class="rot">● RotQuant</b><b class="gg">◆ Unsloth</b>
+<span>Whiskers show 95% intervals</span><span class="limit">– – +2% target</span></p>
+<svg class="wide" viewBox="0 0 940 314" role="group" aria-label="Checkpoint GB against perplexity change with 95% intervals"><path stroke="#dce5e9" d="M43 263.0H910"/><text x="37" y="267.0" text-anchor="end">-20%</text><path stroke="#dce5e9" d="M43 218.2H910"/><text x="37" y="222.2" text-anchor="end">-10%</text><path stroke="#90a5ae" d="M43 173.4H910"/><text x="37" y="177.4" text-anchor="end">0%</text><path stroke="#dce5e9" d="M43 128.6H910"/><text x="37" y="132.6" text-anchor="end">10%</text><path stroke="#dce5e9" d="M43 83.8H910"/><text x="37" y="87.8" text-anchor="end">20%</text><path stroke="#dce5e9" d="M43 39.0H910"/><text x="37" y="43.0" text-anchor="end">30%</text><text x="97.19" y="285" text-anchor="middle">14</text><text x="205.56" y="285" text-anchor="middle">16</text><text x="313.94" y="285" text-anchor="middle">18</text><text x="422.31" y="285" text-anchor="middle">20</text><text x="530.69" y="285" text-anchor="middle">22</text><text x="639.06" y="285" text-anchor="middle">24</text><text x="747.44" y="285" text-anchor="middle">26</text><text x="855.81" y="285" text-anchor="middle">28</text><text x="470.0" y="309" text-anchor="middle">File size (GB)</text><path class="threshold" d="M43 164.44H910"/><text x="913" y="168.44" fill="#995126">+2%</text><g class="pt rot E15" tabindex="0" role="img" aria-label="e15 · 14,999,356,542 bytes · PPL 20.6902 · +7.79% · 95% CI +2.09% to +15.84%"
+    transform="translate(151.34 0)"><title>e15 · 14,999,356,542 bytes · PPL 20.6902 · +7.79% · 95% CI +2.09% to +15.84%</title>
+    <text y="17" text-anchor="middle">E15</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V102.45"/>
+    <path class="ci" d="M0 102.45V164.03M-5 102.45h10M-5 164.03h10"/>
+    <g class="dot" transform="translate(0 138.52)"><circle r="5.5"/></g></g><g class="pt rot E18" tabindex="0" role="img" aria-label="e18 · 17,999,333,092 bytes · PPL 20.1628 · +5.04% · 95% CI +0.68% to +10.26%"
+    transform="translate(313.9 0)"><title>e18 · 17,999,333,092 bytes · PPL 20.1628 · +5.04% · 95% CI +0.68% to +10.26%</title>
+    <text y="17" text-anchor="middle">E18</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V127.42"/>
+    <path class="ci" d="M0 127.42V170.37M-5 127.42h10M-5 170.37h10"/>
+    <g class="dot" transform="translate(0 150.82)"><circle r="5.5"/></g></g><g class="pt rot E20" tabindex="0" role="img" aria-label="E20 · 20.75 GB trial · 20,749,338,581 bytes · PPL 19.7703 · +2.99% · 95% CI -1.07% to +7.77%"
+    transform="translate(462.92 0)"><title>E20 · 20.75 GB trial · 20,749,338,581 bytes · PPL 19.7703 · +2.99% · 95% CI -1.07% to +7.77%</title>
+    <text y="17" text-anchor="end">E20</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V138.61"/>
+    <path class="ci" d="M0 138.61V178.18M-5 138.61h10M-5 178.18h10"/>
+    <g class="dot" transform="translate(0 159.98)"><circle r="5.5"/></g></g><g class="pt gg IQ1_S" tabindex="0" role="img" aria-label="UD-IQ1_S · 21,272,334,624 bytes · PPL 19.0025 · -1.01% · 95% CI -5.13% to +2.69%"
+    transform="translate(491.26 0)"><title>UD-IQ1_S · 21,272,334,624 bytes · PPL 19.0025 · -1.01% · 95% CI -5.13% to +2.69%</title>
+    <text y="17" text-anchor="start">IQ1_S</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V161.34"/>
+    <path class="ci" d="M0 161.34V196.37M-5 161.34h10M-5 196.37h10"/>
+    <g class="dot" transform="translate(0 177.9)"><path d="M0 -7L7 0L0 7L-7 0Z"/></g></g><g class="pt gg Q2_K_XL" tabindex="0" role="img" aria-label="UD-Q2_K_XL · 27,681,796,384 bytes · PPL 18.2778 · -4.78% · 95% CI -6.66% to -2.98%"
+    transform="translate(838.57 0)"><title>UD-Q2_K_XL · 27,681,796,384 bytes · PPL 18.2778 · -4.78% · 95% CI -6.66% to -2.98%</title>
+    <text y="17" text-anchor="end">Q2_K_XL</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V186.77"/>
+    <path class="ci" d="M0 186.77V203.24M-5 186.77h10M-5 203.24h10"/>
+    <g class="dot" transform="translate(0 194.82)"><path d="M0 -7L7 0L0 7L-7 0Z"/></g></g></svg><svg class="compact" viewBox="0 0 340 285" role="group" aria-label="Checkpoint GB against perplexity change with 95% intervals"><path stroke="#dce5e9" d="M43 234.0H310"/><text x="37" y="238.0" text-anchor="end">-20%</text><path stroke="#dce5e9" d="M43 195.0H310"/><text x="37" y="199.0" text-anchor="end">-10%</text><path stroke="#90a5ae" d="M43 156.0H310"/><text x="37" y="160.0" text-anchor="end">0%</text><path stroke="#dce5e9" d="M43 117.0H310"/><text x="37" y="121.0" text-anchor="end">10%</text><path stroke="#dce5e9" d="M43 78.0H310"/><text x="37" y="82.0" text-anchor="end">20%</text><path stroke="#dce5e9" d="M43 39.0H310"/><text x="37" y="43.0" text-anchor="end">30%</text><text x="59.69" y="256" text-anchor="middle">14</text><text x="109.75" y="256" text-anchor="middle">17</text><text x="159.81" y="256" text-anchor="middle">20</text><text x="209.88" y="256" text-anchor="middle">23</text><text x="259.94" y="256" text-anchor="middle">26</text><text x="170.0" y="280" text-anchor="middle">File size (GB)</text><path class="threshold" d="M43 148.2H310"/><text x="313" y="152.2" fill="#995126">+2%</text><g class="pt rot E15" tabindex="0" role="img" aria-label="e15 · 14,999,356,542 bytes · PPL 20.6902 · +7.79% · 95% CI +2.09% to +15.84%"
+    transform="translate(76.36 0)"><title>e15 · 14,999,356,542 bytes · PPL 20.6902 · +7.79% · 95% CI +2.09% to +15.84%</title>
+    <text y="17" text-anchor="middle">E15</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V94.24"/>
+    <path class="ci" d="M0 94.24V147.85M-5 94.24h10M-5 147.85h10"/>
+    <g class="dot" transform="translate(0 125.63)"><circle r="5.5"/></g></g><g class="pt rot E18" tabindex="0" role="img" aria-label="e18 · 17,999,333,092 bytes · PPL 20.1628 · +5.04% · 95% CI +0.68% to +10.26%"
+    transform="translate(126.43 0)"><title>e18 · 17,999,333,092 bytes · PPL 20.1628 · +5.04% · 95% CI +0.68% to +10.26%</title>
+    <text y="17" text-anchor="middle">E18</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V115.97"/>
+    <path class="ci" d="M0 115.97V153.36M-5 115.97h10M-5 153.36h10"/>
+    <g class="dot" transform="translate(0 136.35)"><circle r="5.5"/></g></g><g class="pt rot E20" tabindex="0" role="img" aria-label="E20 · 20.75 GB trial · 20,749,338,581 bytes · PPL 19.7703 · +2.99% · 95% CI -1.07% to +7.77%"
+    transform="translate(172.32 0)"><title>E20 · 20.75 GB trial · 20,749,338,581 bytes · PPL 19.7703 · +2.99% · 95% CI -1.07% to +7.77%</title>
+    <text y="17" text-anchor="end">E20</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V125.72"/>
+    <path class="ci" d="M0 125.72V160.16M-5 125.72h10M-5 160.16h10"/>
+    <g class="dot" transform="translate(0 144.32)"><circle r="5.5"/></g></g><g class="pt gg IQ1_S" tabindex="0" role="img" aria-label="UD-IQ1_S · 21,272,334,624 bytes · PPL 19.0025 · -1.01% · 95% CI -5.13% to +2.69%"
+    transform="translate(181.04 0)"><title>UD-IQ1_S · 21,272,334,624 bytes · PPL 19.0025 · -1.01% · 95% CI -5.13% to +2.69%</title>
+    <text y="17" text-anchor="start">IQ1_S</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V145.5"/>
+    <path class="ci" d="M0 145.5V175.99M-5 145.5h10M-5 175.99h10"/>
+    <g class="dot" transform="translate(0 159.92)"><path d="M0 -7L7 0L0 7L-7 0Z"/></g></g><g class="pt gg Q2_K_XL" tabindex="0" role="img" aria-label="UD-Q2_K_XL · 27,681,796,384 bytes · PPL 18.2778 · -4.78% · 95% CI -6.66% to -2.98%"
+    transform="translate(288.0 0)"><title>UD-Q2_K_XL · 27,681,796,384 bytes · PPL 18.2778 · -4.78% · 95% CI -6.66% to -2.98%</title>
+    <text y="17" text-anchor="end">Q2_K_XL</text>
+    <path opacity=".35" stroke-dasharray="2 4" d="M0 23V167.64"/>
+    <path class="ci" d="M0 167.64V181.98M-5 167.64h10M-5 181.98h10"/>
+    <g class="dot" transform="translate(0 174.65)"><path d="M0 -7L7 0L0 7L-7 0Z"/></g></g></svg>
+<p>The chart shows the original five checkpoints. Both tables include the follow-ups. B18 keeps E18’s expert choices. It fits a 6-bit body into the 18 GB budget by using ternary weights for more n-gram shards.</p>
+<p>Bold PPL marks the lowest measured value within each family on these windows.</p>
+<table aria-label="Measured size and perplexity">
+<thead><tr><th>Checkpoint</th><th>GB</th><th>PPL</th><th>Change</th><th>95% interval</th></tr></thead>
+<tbody><tr class="E15"><th class="rot" scope="row">RotQuant E15</th>
+            <td title="14,999,356,542 bytes">14.999</td><td>20.690</td>
+            <td>+7.79%</td><td>+2.09% to +15.84%</td></tr><tr class="B18"><th class="rot" scope="row">RotQuant B18</th>
+            <td title="17,998,100,510 bytes">17.998</td><td>19.971</td>
+            <td>+4.04%</td><td>-0.03% to +8.73%</td></tr><tr class="E18"><th class="rot" scope="row">RotQuant E18</th>
+            <td title="17,999,333,092 bytes">17.999</td><td>20.163</td>
+            <td>+5.04%</td><td>+0.68% to +10.26%</td></tr><tr class="E20"><th class="rot" scope="row">RotQuant E20<small>20.75 GB trial</small></th>
+            <td title="20,749,338,581 bytes">20.749</td><td><strong class="lowest rot">19.770</strong></td>
+            <td>+2.99%</td><td>-1.07% to +7.77%</td></tr><tr class="IQ1_S"><th class="gg" scope="row">Unsloth UD-IQ1_S</th>
+            <td title="21,272,334,624 bytes">21.272</td><td>19.003</td>
+            <td>-1.01%</td><td>-5.13% to +2.69%</td></tr><tr class="Q2_K_XL"><th class="gg" scope="row">Unsloth UD-Q2_K_XL</th>
+            <td title="27,681,796,384 bytes">27.682</td><td><strong class="lowest gg">18.278</strong></td>
+            <td>-4.78%</td><td>-6.66% to -2.98%</td></tr></tbody></table>
+<p>File sizes use decimal GB. Each Unsloth GGUF includes 0.487 GB of multi-token prediction
+weights, disabled during scoring. The RotQuant text checkpoints omit these weights.</p>
+<h2>RotQuant speed and routing</h2>
+<table class="speed" aria-label="RotQuant throughput and routing agreement">
+<thead><tr><th>CUDA run</th><th>Prefill</th><th>Decode</th><th>Top 1</th><th>Top 8</th></tr></thead>
+<tbody><tr class="E15"><th scope="row">E15<small>NVIDIA L4</small></th>
+            <td>216.07</td><td>6.97</td><td>76.2%</td><td>81.4%</td></tr><tr class="B18"><th scope="row">B18<small>NVIDIA L4</small></th>
+            <td>228.17</td><td>7.31</td><td>82.3%</td><td>85.9%</td></tr><tr class="E18"><th scope="row">E18<small>NVIDIA L4</small></th>
+            <td>227.11</td><td>6.72</td><td>81.8%</td><td>85.5%</td></tr><tr class="E20"><th scope="row">E20<small>NVIDIA L4</small></th>
+            <td>123.32</td><td>6.46</td><td>84.8%</td><td>87.7%</td></tr></tbody></table>
+<p>Speed is the median tokens per second over three batch-one runs with a warm n-gram cache.
+Each run uses a separate 128-token prompt and 32 greedy updates. The GGUFs ran on
+llama.cpp with Metal. Timings are not compared across runtimes.</p>
+<p>Top 1 measures agreement with the teacher’s first expert. Top 8 measures the fraction
+of the teacher’s eight selected experts retained across tokens and layers.</p>
+</section></div>
+<footer><strong>How to read the intervals</strong>
+<p>Every model received identical 128-token windows. Each window provides 127 next-token
+predictions. Intervals use 2,000 paired bootstrap resamples of whole documents.
+If an interval crosses +2%, these documents do not resolve whether the model meets the target.</p>
+<p>The pooled estimate combines all 24 windows and reuses the original eight.
+These short samples measure next-token prediction on C4 only.</p></footer></main></body></html>

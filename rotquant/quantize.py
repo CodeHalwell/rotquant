@@ -986,6 +986,11 @@ class Quantizer:
     # ------------------------------------------------------------------ #
     # GPTQ error feedback
     # ------------------------------------------------------------------ #
+    def _gptq_penalty(self, scales: torch.Tensor, inverse_factor: torch.Tensor
+                      ) -> torch.Tensor | None:
+        """Optional per-centroid cost, in the same units as squared GPTQ error."""
+        return None
+
     def _gptq(self, w: torch.Tensor, scales: torch.Tensor,
               H: torch.Tensor | None,
               ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
@@ -1074,13 +1079,16 @@ class Quantizer:
             grid_codes = codes.to(device=W.device, dtype=torch.float32)
             working_scales = grid_offsets + grid_codes * grid_steps
 
+        penalty = self._gptq_penalty(working_scales, Hinv)
+        # Copy once, avoiding a device synchronisation for every GPTQ column.
+        group_order = original_groups.tolist()
         for i1 in range(0, inf, bs):
             i2 = min(i1 + bs, inf)
             Err = torch.zeros(out, i2 - i1, device=W.device, dtype=W.dtype)
             for i in range(i1, i2):
                 d = Hinv[i, i]
                 col = W[:, i]
-                group = int(original_groups[i].item())
+                group = group_order[i]
                 if self.cfg.gptq_recompute_scales and not scale_ready[group]:
                     group_positions = torch.nonzero(
                         original_groups == group, as_tuple=False
@@ -1115,7 +1123,13 @@ class Quantizer:
                         )[:, 0]
                     scale_ready[group] = True
                 sc = working_scales[:, group].clamp_min(1e-12)
-                idx = torch.bucketize(col / sc, bounds)
+                if penalty is None:
+                    idx = torch.bucketize(col / sc, bounds)
+                else:
+                    # Minimise ((w - scale*c) / d)^2 + cost(c). Multiplying
+                    # through by d^2 keeps the search in weight units.
+                    loss = (col[:, None] - sc[:, None] * centroids).square()
+                    idx = (loss + d.square() * penalty).argmin(dim=1)
                 q = centroids[idx] * sc
                 Q[:, i] = q
                 Idx[:, i] = idx

@@ -32,6 +32,7 @@ from .codebooks import VectorCodebook
 from .pack import packed_bytes, unpack_indices
 from .quantize import QuantConfig, QuantizedWeight, Quantizer
 from .rotate import Identity, Rotation
+from .scalar_cuda import move_book, project_if_enabled
 from .utils import get_logger
 
 logger = get_logger(__name__)
@@ -130,6 +131,7 @@ class QuantLinear(nn.Module):
                 parameter.grad = gradient.to(device=parameter.device)
         qw = self.qweight
         qw.packed.data = fn(qw.packed.data)
+        qw.codebook = move_book(qw.codebook, qw.packed.data.device)
         def stored(tensor):
             # Infer the requested device without rounding the stored values.
             # Casting to BF16 and then back to FP16 would already lose bits.
@@ -240,6 +242,9 @@ class QuantLinear(nn.Module):
                 self._fp_cache = self._fp_cache.to(self._fallback_dtype)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        fused = project_if_enabled(self, x)
+        if fused is not None:
+            return fused
         xr = self.act_rotation.cached_rotate_activation(x)
         xr = self._quantize_activation(xr)
         base_out = F.linear(xr, self._weight().to(xr.dtype), self.bias)

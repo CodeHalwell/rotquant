@@ -1,0 +1,289 @@
+diff --git a/tools/ui/src/lib/stores/conversations/preferences.svelte.ts b/tools/ui/src/lib/stores/conversations/preferences.svelte.ts
+--- a/tools/ui/src/lib/stores/conversations/preferences.svelte.ts
++++ b/tools/ui/src/lib/stores/conversations/preferences.svelte.ts
+@@ -19,16 +19,14 @@
+ import { toolsStore } from '$lib/stores/tools.svelte';
+ import type { DatabaseConversation, ToolEntry, ToolGroup } from '$lib/types';
+ 
+-/** Load reasoning effort default from localStorage, DEFAULT defers to the server */
++/** Low for unconfigured profiles. An explicit Default still defers to the server. */
+ function loadReasoningEffortDefault(): ReasoningEffort {
+-	if (typeof globalThis.localStorage === 'undefined') return ReasoningEffort.DEFAULT;
+-
+ 	try {
+-		const raw = localStorage.getItem(REASONING_EFFORT_DEFAULT_LOCALSTORAGE_KEY);
+-
+-		return (raw as ReasoningEffort) || ReasoningEffort.DEFAULT;
++		const raw = globalThis.localStorage?.getItem(REASONING_EFFORT_DEFAULT_LOCALSTORAGE_KEY);
++
++		return Object.values(ReasoningEffort).find((effort) => effort === raw) ?? ReasoningEffort.LOW;
+ 	} catch {
+-		return ReasoningEffort.DEFAULT;
++		return ReasoningEffort.LOW;
+ 	}
+ }
+ 
+diff --git a/tools/ui/src/lib/services/chat.service.ts b/tools/ui/src/lib/services/chat.service.ts
+--- a/tools/ui/src/lib/services/chat.service.ts
++++ b/tools/ui/src/lib/services/chat.service.ts
+@@ -29,6 +29,7 @@
+ 	AttachmentType,
+ 	ContentPartType,
+ 	MessageRole,
++	ReasoningEffort,
+ 	ReasoningFormat,
+ 	StreamConnectionState
+ } from '$lib/enums';
+@@ -1145,7 +1146,8 @@
+ 			};
+ 		}
+ 
+-		if (reasoningBudgetTokens >= 0) {
++		// Omitting the budget inherits the server cap. Only Max asks to remove it.
++		if (reasoningBudgetTokens >= 0 || (enableThinking && reasoningEffort === ReasoningEffort.MAX)) {
+ 			requestBody.thinking_budget_tokens = reasoningBudgetTokens;
+ 		}
+ 
+diff --git a/tools/ui/src/lib/hooks/use-reasoning-menu.svelte.ts b/tools/ui/src/lib/hooks/use-reasoning-menu.svelte.ts
+--- a/tools/ui/src/lib/hooks/use-reasoning-menu.svelte.ts
++++ b/tools/ui/src/lib/hooks/use-reasoning-menu.svelte.ts
+@@ -11,6 +11,7 @@
+ 	readonly isReasoningActive: boolean;
+ 	readonly isOff: boolean;
+ 	readonly currentEffort: ReasoningEffort;
++	readonly currentEffortLabel: string;
+ 	readonly levels: ReasoningEffortLevel[];
+ 	isSelected(level: ReasoningEffortLevel): boolean;
+ 	tokenLabel(level: ReasoningEffortLevel): string | null;
+@@ -57,6 +58,10 @@
+ 		return modelsStore.props.supportsThinking || modelSupportsThinkingFromMessages;
+ 	});
+ 	const currentEffort = $derived(conversationsStore.preferences.getReasoningEffort());
++	const lowDefault = $derived(
++		serverStore.defaultParams?.reasoning_budget_tokens ===
++			REASONING_EFFORT_TOKENS[ReasoningEffort.LOW]
++	);
+ 	const thinkingEnabled = $derived(
+ 		currentEffort !== ReasoningEffort.OFF && currentEffort !== ReasoningEffort.DEFAULT
+ 	);
+@@ -70,6 +75,11 @@
+ 	return {
+ 		get currentEffort() {
+ 			return currentEffort;
++		},
++		get currentEffortLabel() {
++			return currentEffort === ReasoningEffort.DEFAULT && lowDefault
++				? 'Default (Low)'
++				: currentEffort;
+ 		},
+ 		get isOff() {
+ 			return currentEffort === ReasoningEffort.OFF;
+@@ -93,7 +103,9 @@
+ 			return thinkingEnabled;
+ 		},
+ 		tokenLabel(level: ReasoningEffortLevel): string | null {
+-			if (level.value === ReasoningEffort.DEFAULT) return 'Model default';
++			if (level.value === ReasoningEffort.DEFAULT) {
++				return lowDefault ? 'Low' : 'Model default';
++			}
+ 
+ 			const tokens = REASONING_EFFORT_TOKENS[level.value];
+ 
+diff --git a/tools/ui/src/lib/types/api.d.ts b/tools/ui/src/lib/types/api.d.ts
+--- a/tools/ui/src/lib/types/api.d.ts
++++ b/tools/ui/src/lib/types/api.d.ts
+@@ -188,6 +188,7 @@
+ 		speculative: boolean;
+ 		is_processing: boolean;
+ 		params: {
++			reasoning_budget_tokens?: number;
+ 			n_predict: number;
+ 			seed: number;
+ 			temperature: number;
+diff --git a/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddReasoningSubmenu.svelte b/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddReasoningSubmenu.svelte
+--- a/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddReasoningSubmenu.svelte
++++ b/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddReasoningSubmenu.svelte
+@@ -26,7 +26,7 @@
+ 			Reasoning
+ 
+ 			<span class="capitalize text-muted-foreground">
+-				{reasoning.currentEffort}
++				{reasoning.currentEffortLabel}
+ 			</span>
+ 		</span>
+ 	</DropdownMenu.SubTrigger>
+diff --git a/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddSheet.svelte b/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddSheet.svelte
+--- a/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddSheet.svelte
++++ b/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddSheet.svelte
+@@ -103,7 +103,7 @@
+ 							<span class="flex-1">Reasoning</span>
+ 
+ 							<span class="text-xs capitalize text-muted-foreground">
+-								{reasoning.currentEffort}
++								{reasoning.currentEffortLabel}
+ 							</span>
+ 						</Collapsible.Trigger>
+ 
+diff --git a/tools/ui/tests/unit/rotquant-low.test.ts b/tools/ui/tests/unit/rotquant-low.test.ts
+new file mode 100644
+--- /dev/null
++++ b/tools/ui/tests/unit/rotquant-low.test.ts
+@@ -0,0 +1,114 @@
++import { afterEach, beforeEach, expect, it, vi } from 'vitest';
++
++const prefs = vi.hoisted(() => ({
++	getReasoningEffort: vi.fn(),
++	setReasoningEffort: vi.fn()
++}));
++const server = vi.hoisted(() => ({
++	isRouterMode: false,
++	defaultParams: { reasoning_budget_tokens: 512 } as { reasoning_budget_tokens?: number }
++}));
++
++vi.mock('$lib/stores', () => ({
++	conversationsStore: { activeMessages: [], preferences: prefs },
++	modelsStore: { props: { supportsThinking: true } },
++	serverStore: server
++}));
++vi.mock('$lib/stores/mcp/index.svelte', () => ({ mcpStore: {} }));
++vi.mock('$lib/stores/models/index.svelte', () => ({ modelsStore: {} }));
++vi.mock('$lib/stores/settings/index.svelte', () => ({ settingsStore: { config: {} } }));
++vi.mock('$lib/stores/tools.svelte', () => ({ toolsStore: {} }));
++vi.mock('$lib/services/database.service', () => ({
++	DatabaseService: { updateConversation: vi.fn() }
++}));
++vi.mock('$lib/utils', () => ({ getConversationModel: () => null }));
++
++import { REASONING_EFFORT_DEFAULT_LOCALSTORAGE_KEY as key } from '$lib/constants';
++import { ReasoningEffort as Effort } from '$lib/enums';
++import { useReasoningMenu } from '$lib/hooks/use-reasoning-menu.svelte';
++import { ChatService } from '$lib/services/chat.service';
++import { ConversationPreferences } from '$lib/stores/conversations/preferences.svelte';
++import type { DatabaseConversation } from '$lib/types';
++
++const storage = new Map<string, string>();
++
++function preferences(chat?: Partial<DatabaseConversation>) {
++	return new ConversationPreferences({
++		activeConversation: chat
++			? { id: 'saved', name: 'test', currNode: null, lastModified: 0, ...chat }
++			: null,
++		conversations: [],
++		applyConversationUpdate: vi.fn()
++	});
++}
++
++beforeEach(() => {
++	storage.clear();
++	vi.stubGlobal('localStorage', {
++		getItem: (k: string) => storage.get(k) ?? null,
++		setItem: (k: string, value: string) => storage.set(k, value)
++	});
++	server.defaultParams = { reasoning_budget_tokens: 512 };
++});
++
++afterEach(() => {
++	vi.unstubAllGlobals();
++});
++
++it('uses Low on new and returning profiles without writing over preferences', async () => {
++	expect(preferences().pendingReasoningEffort).toBe(Effort.LOW);
++	storage.set('LlamaUi.config', '{}');
++	const current = preferences();
++	expect(current.getReasoningEffort()).toBe(Effort.LOW);
++	expect(storage.has(key)).toBe(false);
++	await current.setReasoningEffort(Effort.HIGH);
++	expect(preferences().pendingReasoningEffort).toBe(Effort.HIGH);
++	expect(preferences({ thinkingEnabled: false }).getReasoningEffort()).toBe(Effort.OFF);
++});
++
++it.each(Object.values(Effort))('preserves saved %s in a chat and on a profile', (level) => {
++	expect(preferences({ reasoningEffort: level }).getReasoningEffort()).toBe(level);
++	storage.set(key, level);
++	expect(preferences().getReasoningEffort()).toBe(level);
++});
++
++it('checks Low in the shared menu and keeps explicit Max selectable', () => {
++	prefs.getReasoningEffort.mockReturnValue(preferences().getReasoningEffort());
++	const menu = useReasoningMenu();
++	const low = menu.levels.find((row) => row.value === Effort.LOW)!;
++	expect(menu.currentEffortLabel).toBe('low');
++	expect(menu.isSelected(low)).toBe(true);
++	expect(menu.tokenLabel(low)).toBe('Max 512 tokens');
++	expect(menu.isReasoningActive).toBe(true);
++	menu.select(menu.levels.find((row) => row.value === Effort.MAX)!);
++	expect(prefs.setReasoningEffort).toHaveBeenCalledWith(Effort.MAX);
++});
++
++it('shows the server default on old chats only when confirmed by props', () => {
++	prefs.getReasoningEffort.mockReturnValue(Effort.DEFAULT);
++	expect(useReasoningMenu().currentEffortLabel).toBe('Default (Low)');
++	server.defaultParams = {};
++	expect(useReasoningMenu().currentEffortLabel).toBe('default');
++});
++
++it.each([
++	[Effort.LOW, true, 512],
++	[Effort.MEDIUM, true, 2048],
++	[Effort.HIGH, true, 8192],
++	[Effort.MAX, true, -1],
++	[undefined, false, undefined],
++	[undefined, undefined, undefined]
++] as const)(
++	'serializes %s with enableThinking=%s',
++	async (reasoningEffort, enableThinking, budget) => {
++		const fetcher = vi.fn(async (_url: string, _init: RequestInit) =>
++			Response.json({ choices: [{ message: { content: 'ok' } }] })
++		);
++		vi.stubGlobal('fetch', fetcher);
++		await ChatService.sendMessage([], { stream: false, enableThinking, reasoningEffort });
++		const body = JSON.parse(String(fetcher.mock.calls[0][1].body));
++		expect(body.thinking_budget_tokens).toBe(budget);
++		expect(body.chat_template_kwargs?.enable_thinking).toBe(enableThinking);
++		expect(body.reasoning_control).toBe(true);
++	}
++);
+diff --git a/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddDropdown.svelte b/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddDropdown.svelte
+--- a/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddDropdown.svelte
++++ b/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddDropdown.svelte
+@@ -1,6 +1,10 @@
+ <script lang="ts">
+ 	import { File, Image, MessageSquare, Mic, Plus, Video } from '@lucide/svelte';
+-	import { ChatFormActionAddToolsSubmenu, McpLogo } from '$lib/components/app';
++	import {
++		ChatFormActionAddReasoningSubmenu,
++		ChatFormActionAddToolsSubmenu,
++		McpLogo
++	} from '$lib/components/app';
+ 	import { buttonVariants } from '$lib/components/ui/button';
+ 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+ 	import * as Tooltip from '$lib/components/ui/tooltip';
+@@ -13,6 +17,8 @@
+ 	import { getChatFormActionsContext } from '$lib/contexts';
+ 	import { AttachmentAction, AttachmentItemEnabledWhen } from '$lib/enums';
+ 	import { useAttachmentMenu } from '$lib/hooks/use-attachment-menu.svelte';
++	import { useReasoningMenu } from '$lib/hooks/use-reasoning-menu.svelte';
++	import { serverStore } from '$lib/stores';
+ 
+ 	interface Props {
+ 		class?: string;
+@@ -21,6 +27,7 @@
+ 	let { class: className = '' }: Props = $props();
+ 
+ 	const chatFormActions = getChatFormActionsContext();
++	const reasoning = useReasoningMenu();
+ 
+ 	let dropdownOpen = $state(false);
+ 	// The system message action moves focus to the message editor, so the menu
+@@ -131,6 +138,11 @@
+ 				<span>System Message</span>
+ 			</DropdownMenu.Item>
+ 
++			<!-- Router mode already offers this in the model selector. -->
++			{#if !serverStore.isRouterMode && reasoning.modelSupportsThinking}
++				<ChatFormActionAddReasoningSubmenu />
++			{/if}
++
+ 			<ChatFormActionAddToolsSubmenu />
+ 
+ 			<DropdownMenu.Item

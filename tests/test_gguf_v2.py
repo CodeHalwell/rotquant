@@ -20,7 +20,7 @@ def matrix(bits=5, rows=7, cols=256, scale_bits=8, group_size=128):
     return encode_native_v3(q)
 
 
-@pytest.mark.parametrize("bits,group_size", [(5, 128), (4, 128), (4, 64), (4, 32)])
+@pytest.mark.parametrize("bits,group_size", [(5, 128), (4, 128), (4, 64), (4, 32), (3, 128)])
 def test_projection_permutations_do_not_reencode_scale8_blocks(bits, group_size):
     original = matrix(bits=bits, group_size=group_size)
     rows = np.arange(6, -1, -1, dtype=np.int32)
@@ -30,6 +30,13 @@ def test_projection_permutations_do_not_reencode_scale8_blocks(bits, group_size)
     loaded = NativeV3Matrix.from_bytes(tensors["blk.0.attn_output.rqv3"].tobytes())
     assert loaded.to_bytes() == original.to_bytes()
     np.testing.assert_array_equal(tensors["blk.0.attn_output.rqcol"], columns)
+
+
+@pytest.mark.parametrize("group_size,scale_bits", [(32, 8), (64, 8), (128, 16)])
+def test_w3_projection_requires_group128_with_affine_scales(group_size, scale_bits):
+    with pytest.raises(ValueError, match="backbone format"):
+        NativeProjection(matrix(bits=3, scale_bits=scale_bits, group_size=group_size),
+                         np.ones(256, dtype=np.int8))
 
 
 def test_vocabulary_still_requires_group128():

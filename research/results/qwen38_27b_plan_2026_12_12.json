@@ -1,0 +1,156 @@
+{
+  "protocol": "rotquant-compress-v1",
+  "model": "Qwen/Qwen3.8-27B",
+  "requested_revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+  "settings": {
+    "max_ppl_increase": 0.02,
+    "max_bytes": null,
+    "max_vram": 15032385536,
+    "workspace_bytes": 268435456,
+    "target_device": "cuda",
+    "dtype": "float16",
+    "context_length": 32768,
+    "kv_cache": "auto",
+    "compute_budget": 3600.0,
+    "bits": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "method": "rtn",
+    "vocabulary": "auto",
+    "seed": 0,
+    "group_size": 128,
+    "calibration_tokens": 128,
+    "eval_length": 512,
+    "max_trials": 8,
+    "rotation_trials": 2,
+    "refine_sites": 4,
+    "refit": false,
+    "history": true,
+    "prefix_cache_bytes": 268435456
+  },
+  "objective": "smallest",
+  "smoke": false,
+  "status": "planned",
+  "qualified": false,
+  "last_step": "Reading model configuration",
+  "seconds": 5.532437375019072,
+  "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+  "plan": {
+    "mode": "metadata_only",
+    "architecture": "Qwen3_5ForConditionalGeneration",
+    "dtype": "float16",
+    "parameters": 27356728560,
+    "dense_bytes": 54713457120,
+    "dense_bytes_by_dtype": {
+      "float16": 54713457120
+    },
+    "source_bytes": 55562855904,
+    "source_parameters": 27781427952,
+    "source_parameter_delta": 424699392,
+    "ignored_source_key_patterns": [
+      "^mtp.*"
+    ],
+    "projection_count": 400,
+    "projection_parameters": 24326963200,
+    "projection_fraction": 0.8892497195578417,
+    "exclusion_counts": {
+      "non-text or routing/state control": 206,
+      "vocabulary": 1
+    },
+    "dense_remainder_bytes": 6059530720,
+    "vocabulary": {
+      "mode": "keep",
+      "replaced_bytes": 0,
+      "packed_bytes": 0,
+      "cache_bytes": 0,
+      "reason": "input embedding and output head must share one Parameter"
+    },
+    "group_size": 128,
+    "per_bit": {
+      "3": {
+        "code_bytes": 9122611200,
+        "scale_bytes": 190054400,
+        "scale_metadata_bytes": 2969600,
+        "codebook_bytes": 12800,
+        "rotation_bytes": 2899968,
+        "bias_bytes": 0,
+        "projection_bytes": 9318547968,
+        "tensor_bytes": 15378078688,
+        "tensor_cache_workspace_bytes": 16373611744
+      },
+      "4": {
+        "code_bytes": 12163481600,
+        "scale_bytes": 190054400,
+        "scale_metadata_bytes": 2969600,
+        "codebook_bytes": 25600,
+        "rotation_bytes": 2899968,
+        "bias_bytes": 0,
+        "projection_bytes": 12359431168,
+        "tensor_bytes": 18418961888,
+        "tensor_cache_workspace_bytes": 19414494944
+      },
+      "5": {
+        "code_bytes": 15204352000,
+        "scale_bytes": 190054400,
+        "scale_metadata_bytes": 2969600,
+        "codebook_bytes": 51200,
+        "rotation_bytes": 2899968,
+        "bias_bytes": 0,
+        "projection_bytes": 15400327168,
+        "tensor_bytes": 21459857888,
+        "tensor_cache_workspace_bytes": 22455390944
+      },
+      "6": {
+        "code_bytes": 18245222400,
+        "scale_bytes": 190054400,
+        "scale_metadata_bytes": 2969600,
+        "codebook_bytes": 102400,
+        "rotation_bytes": 2899968,
+        "bias_bytes": 0,
+        "projection_bytes": 18441248768,
+        "tensor_bytes": 24500779488,
+        "tensor_cache_workspace_bytes": 25496312544
+      }
+    },
+    "minimum_tensor_bytes": 15378078688,
+    "minimum_serving_bytes": 16373611744,
+    "payload_floor_bytes": 15375165920,
+    "budget_conflicts": [
+      "Estimated minimum model, cache and workspace exceed --max-vram"
+    ],
+    "bank_bytes": 55519555072,
+    "estimate_min_disk_bytes": 126460489664,
+    "additional_cache_estimates": {
+      "vocabulary_bytes": 0,
+      "refinement_upper_bytes": 813756288,
+      "activation_upper_bytes": 742391808
+    },
+    "runtime": {
+      "policy": "k4v4",
+      "estimated": true,
+      "context_length": 32768,
+      "cache_bytes": 727097600,
+      "kv_bytes": 572170112,
+      "recurrent_bytes": 154927488,
+      "fp16_cache_bytes": 2302411136,
+      "k4v4_cache_bytes": 727097600,
+      "caveats": [
+        "Retained batch-one cache only. Excludes model, activations and allocator overhead."
+      ],
+      "capacity_known": true,
+      "reason": "Smaller estimated cache",
+      "dense_scalar_bytes": 2,
+      "kv_layers": 16,
+      "recurrent_layers": 48
+    },
+    "notes": [
+      "Estimates assume calibration exercises every eligible projection. No quality or speed measurements.",
+      "Minimum disk counts source tensors, the initial projection bank and one minimum export. It excludes supplemental caches, file headers, tokenizer files, temporary storage and logs.",
+      "Runtime estimates add the requested workspace allowance. Peak memory is unmeasured.",
+      "The source declares multi-token prediction layers. The HF loader ignores mtp weights, so these are excluded from modeled dense and packed tensors."
+    ]
+  }
+}

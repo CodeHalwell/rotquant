@@ -1,6 +1,6 @@
 {
   "base_revision": "17252c769a63c1cb650ce98ae309cf4de0da7778",
-  "patch_sha256": "2b4698e66239976c29843ae3d55c4d3db8e51df8814c77781bc95583b78d3ca1",
+  "patch_sha256": "6725ffb93caa1aa2f26fdb89563b9b9240e3c6e3cbf95d5da20d2d4687370a93",
   "files_sha256": {
     "ggml/src/ggml-backend.cpp": "8197d695b87077912739324f414859f6db7e606ac12798e84924e94844addfd0",
     "ggml/src/ggml-cuda/CMakeLists.txt": "029b62d2189ea25962fdd1a2064aa699c010481081c7d68ec9f3aeaab5198939",
@@ -29,7 +29,7 @@
     "src/llama-rq3.cpp": "abebfca60c13f9524503ccbb722ba2b10fda5ba5637a66e8f8dd8a3379ab29cf",
     "src/llama-rq3.h": "2894787b136d0f52dfca784eed977809e8483e1ba5870d858d4f95e302f93c45",
     "src/models/models.h": "7cfd965a1d8504e521a25c5f5f79a480bdb2d7cfafe511e3af336801af7d3f41",
-    "src/models/qwen35.cpp": "85a9f3fdc1a627edbc95d962ca1f8949f0d14289e518b6582e954ea49a1d62a5",
+    "src/models/qwen35.cpp": "bd94ae396fe5ac2b4461018954a3feedd94f52f5fedc6ac1366a9e9bc8551c62",
     "ggml/src/ggml-cuda/rq3-experiment.cuh": "a09de01a751d517b77afff1167e7019718aad0e753150df8f63a21a48ae1da58",
     "ggml/src/ggml-cuda/rq3-w2a8.cuh": "905e5f4cd94f18092d391855a811c7fcdd502184389e2d246538c169ceb39dba",
     "ggml/src/ggml-cuda/rq3-tensorcore.cuh": "5f2f5221811ae93cca14a1141c8dd38dca6abbc518ec6df0516ec60259f4eda8"

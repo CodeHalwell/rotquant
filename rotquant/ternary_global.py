@@ -120,6 +120,9 @@ class GlobalTernaryTrainer:
             if not torch.isfinite(loss):
                 raise FloatingPointError("global ternary training loss is nonfinite")
             loss.backward()
+        if self.config.entropy_beta:
+            from .entropy_qat import backward_entropy
+            backward_entropy(self.model, self.config.entropy_beta)
         parameters = [p for p in self.model.parameters() if p.requires_grad]
         norm = torch.nn.utils.clip_grad_norm_(parameters, self.config.max_grad_norm or math.inf)
         if not torch.isfinite(norm):
@@ -185,13 +188,19 @@ def parameter_digest(parameters):
 
 
 def assignment_changes(current, initial):
+    from .entropy_qat import symbol_stats
     from .pack import unpack_indices
     changed, total = 0, 0
+    before = torch.zeros(3, dtype=torch.long)
+    after = torch.zeros_like(before)
     for name, module in current.items():
         left = unpack_indices(module.to_quant_linear().qweight.packed)
         right = unpack_indices(initial[name].qweight.packed).to(left.device)
         changed, total = changed + int((left != right).sum()), total + left.numel()
-    return {"changed": changed, "total": total, "rate": changed / total}
+        for hist, values in ((before, right), (after, left)):
+            hist += torch.stack([(values == i).sum() for i in range(3)]).cpu()
+    return {"changed": changed, "total": total, "rate": changed / total,
+            "initial": symbol_stats(before), "selected": symbol_stats(after)}
 
 
 def commit_packed(model, trainable, validation, config, device):
@@ -270,6 +279,7 @@ def run_global(model, sites, latents, train, validation, config, evaluator, path
     model.eval()
     stats["gradient_checkpointing"] = checkpointing
     stats["assignments"] = assignment_changes(trainable, sites)
+    stats["entropy_beta"] = config.entropy_beta
     stats["learn_assignments"] = config.learn_assignments
     stats["initialisation"] = {name: "retained_selected_latent" if name in latents
                                else "packed_reconstruction" for name in sites}
