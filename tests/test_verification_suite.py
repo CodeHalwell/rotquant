@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import shutil
 from pathlib import Path
 
 import pytest
@@ -101,6 +102,66 @@ def test_frozen_confirmation_is_label_free_and_one_shot(tmp_path):
     assert 0 <= result["candidate"]["macro_f1"] <= 1
     with pytest.raises(ValueError, match="already scored"):
         suite.score(**score, output=root / "second")
+
+
+def test_reformatting_copied_manifest_cannot_replay_spent_confirmation(tmp_path):
+    root, ledger = tmp_path / "batch", tmp_path / "db"
+    batch = suite.prepare(
+        ["math500"], output=root, ledger=ledger, count=2, role="confirmation", **PINS
+    )
+    for arm in ("teacher", "candidate"):
+        suite.predict(
+            suite=root,
+            pin=batch["pin"],
+            predictor=lambda _: {"text": "0"},
+            model_sha256=PINS[arm + "_sha256"],
+            output=root / arm,
+        )
+    inputs = {"ledger": ledger, "teacher": root / "teacher", "candidate": root / "candidate"}
+    suite.score(**inputs, suite=root, pin=batch["pin"], output=tmp_path / "first")
+    copy = shutil.copytree(root, tmp_path / "copy")
+    with pytest.raises(ValueError, match="already scored"):
+        suite.score(**inputs, suite=copy, pin=batch["pin"], output=tmp_path / "second")
+    manifest = copy / "manifest.json"
+    changed = json.dumps(json.loads(manifest.read_bytes()), indent=2).encode()
+    manifest.write_bytes(changed)
+    new_pin = hashlib.sha256(changed).hexdigest()
+    assert new_pin != batch["pin"]
+    with pytest.raises(ValueError, match="canonical"):
+        suite.score(**inputs, suite=copy, pin=new_pin, output=tmp_path / "replay")
+    assert not (tmp_path / "replay").exists()
+
+
+def test_scoring_rechecks_prompts_consumed_by_external_adapters(tmp_path):
+    root, ledger = tmp_path / "batch", tmp_path / "db"
+    batch = suite.prepare(
+        ["math500"], output=root, ledger=ledger, count=2, role="confirmation", **PINS
+    )
+    inputs = {"suite": root, "pin": batch["pin"]}
+    for arm in ("teacher", "candidate"):
+        suite.predict(
+            **inputs,
+            predictor=lambda _: {"text": "0"},
+            model_sha256=PINS[arm + "_sha256"],
+            output=root / arm,
+        )
+    prompts = root / "prompts.jsonl"
+    original = prompts.read_bytes()
+    rows = _items(prompts)
+    rows[0]["prompt"] = "Return 0"
+    prompts.write_bytes(suite._jsonl(rows))
+    score = dict(
+        **inputs,
+        teacher=root / "teacher",
+        candidate=root / "candidate",
+        ledger=ledger,
+        output=root / "report.json",
+    )
+    with pytest.raises(ValueError, match=r"Digest mismatch in prompts\.jsonl"):
+        suite.score(**score)
+    assert not score["output"].exists()
+    prompts.write_bytes(original)
+    assert suite.score(**score)["metrics"]["math500"]["count"] == 2
 
 
 def test_empty_or_short_inputs_raise(tmp_path):

@@ -2,6 +2,8 @@
 //! Only permission decisions are delegated to the user. The client provides
 //! no filesystem, terminal or authentication services to the child.
 use serde_json::{Value, json};
+#[path = "acp_permission.rs"]
+mod permission;
 use std::{
     collections::HashMap,
     io::{BufRead, BufReader, Read, Write},
@@ -207,33 +209,41 @@ fn safe(s: &str) -> String {
 #[derive(Clone, Default)]
 struct Tool {
     title: String,
-    details: String,
+    codex_call: Option<permission::Card>,
 }
 
 impl Tool {
-    fn update(&mut self, value: &Value) {
+    fn update(&mut self, value: &Value, scope: &[String]) {
         if let Some(title) = value["title"].as_str() {
             self.title = safe(title);
         }
-        // Never print raw protocol payloads, terminal output or environment data.
-        let input = &value["rawInput"];
-        let mut lines = Vec::new();
-        for key in ["command", "path", "cwd"] {
-            if let Some(field) = input[key].as_str() {
-                lines.push(format!("{key}  {}", safe(field)));
-            } else if key == "command" && input[key].is_array() {
-                lines.push(format!("command  {}", safe(&input[key].to_string())));
-            }
-        }
-        if !lines.is_empty() {
-            self.details = lines.join("\n");
+        // Keep only a validated summary for a subsequent ID-only Codex
+        // permission. Never reuse it after the tool or its arguments change.
+        if value["sessionUpdate"] == "tool_call"
+            || [
+                "rawInput",
+                "title",
+                "kind",
+                "content",
+                "locations",
+                "rawOutput",
+            ]
+            .iter()
+            .any(|k| value.get(*k).is_some())
+        {
+            self.codex_call =
+                if value["_meta"]["is_mcp_tool_call"] == true && value["kind"] == "execute" {
+                    permission::direct(value, scope)
+                } else {
+                    None
+                };
         }
     }
 }
 
 struct Pending {
     id: Value,
-    choices: Vec<String>,
+    once: String,
 }
 
 struct Turn {
@@ -241,6 +251,7 @@ struct Turn {
     events: Sender<Event>,
     session: String,
     pending: Option<Pending>,
+    tiers: Vec<String>,
     tools: HashMap<String, Tool>,
     text: String,
     hidden_line: bool,
@@ -281,64 +292,32 @@ impl Turn {
 
     fn decide(&mut self, choice: Option<String>) -> Outcome<()> {
         if let Some(pending) = self.pending.take() {
-            self.reply(
-                &pending.id,
-                choice.filter(|id| pending.choices.contains(id)),
-            )?;
+            self.reply(&pending.id, choice.filter(|id| *id == pending.once))?;
         }
         Ok(())
     }
 
     fn permission(&mut self, id: &Value, params: &Value) -> Outcome<()> {
         let call = &params["toolCall"];
-        let Some(key) = call["toolCallId"].as_str().filter(|s| !s.is_empty()) else {
+        let Some(key) = call["toolCallId"]
+            .as_str()
+            .filter(|s| !s.is_empty() && s.len() <= 256)
+        else {
             return self.reply(id, None);
         };
-        let mut tool = self.tools.get(key).cloned().unwrap_or_default();
-        tool.update(call);
-        let mut options = Vec::new();
-        let mut choices = Vec::new();
-        for item in params["options"].as_array().into_iter().flatten() {
-            let Some(code) = item["optionId"]
-                .as_str()
-                .filter(|v| !v.is_empty() && v.len() <= 128 && safe(v) == *v)
-            else {
-                return self.reply(id, None);
-            };
-            let label = match item["kind"].as_str() {
-                Some("allow_once") => "Allow once",
-                Some("allow_always") => "Always allow",
-                Some("reject_once") => "Reject once",
-                Some("reject_always") => "Always reject",
-                _ => return self.reply(id, None),
-            };
-            if choices.len() >= 8 || choices.iter().any(|x| x == code) {
-                return self.reply(id, None);
-            }
-            choices.push(code.to_owned());
-            let mut caption = label.to_owned();
-            if let Some(name) = item["name"]
-                .as_str()
-                .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case(label))
-            {
-                caption.push_str(&format!(" · {}", safe(name)));
-            }
-            options.push((code.to_owned(), caption));
-        }
-        if options.is_empty() {
+        let prior = self.tools.get(key).and_then(|t| t.codex_call.as_ref());
+        let Some((card, once)) = permission::request(params, prior, &self.tiers) else {
+            self.emit(Event::Log("Blocked an unsupported agent request".into()))?;
             return self.reply(id, None);
-        }
-        if tool.title.is_empty() {
-            tool.title = "Agent requests permission".into();
-        }
+        };
         self.pending = Some(Pending {
             id: id.clone(),
-            choices,
+            once: once.clone(),
         });
         self.emit(Event::Permission {
-            title: tool.title,
-            details: tool.details,
-            options,
+            title: card.title.into(),
+            details: card.details,
+            options: vec![(once, "Allow once".into())],
         })
     }
 
@@ -402,7 +381,7 @@ impl Turn {
                     return Err("Too many simultaneous tool calls");
                 }
                 let tool = self.tools.entry(key.to_owned()).or_default();
-                tool.update(update);
+                tool.update(update, &self.tiers);
                 let status = match update["status"].as_str() {
                     Some("in_progress") => "Running",
                     Some("completed") => "Completed",
@@ -571,6 +550,7 @@ pub fn start(
     cwd: &Path,
     mcp_servers: Vec<Value>,
     prompt: String,
+    tiers: Vec<String>,
 ) -> Result<Client, String> {
     if prompt.trim().is_empty() || prompt.len() > MAX_FRAME || !cwd.is_absolute() || !cwd.is_dir() {
         return Err(
@@ -602,6 +582,7 @@ pub fn start(
             events: events.clone(),
             session: String::new(),
             pending: None,
+            tiers,
             tools: HashMap::new(),
             text: String::new(),
             hidden_line: false,
@@ -639,8 +620,8 @@ def receive():
     return obj
 def send(**msg):
     print(json.dumps(dict(jsonrpc='2.0', **msg)), flush=True)
-def update(kind, session='session', **fields):
-    send(method='session/update', params=dict(sessionId=session, update=dict(sessionUpdate=kind, **fields)))
+def update(event, session='session', **fields):
+    send(method='session/update', params=dict(sessionId=session, update=dict(sessionUpdate=event, **fields)))
 def text(value):
     update('agent_message_chunk', content=dict(type='text', text=value))
 init = receive()
@@ -650,7 +631,7 @@ if mode == 'crash': sys.exit(2)
 send(id=init['id'], result=dict(protocolVersion=2 if mode=='wrong' else 1, agentCapabilities={}))
 session = receive()
 assert session['method'] == 'session/new' and session['params']['cwd'] == os.getcwd()
-assert session['params']['mcpServers'][0]['name'] == 'fake'
+assert session['params']['mcpServers'][0]['name'] == 'rotquant'
 send(id=session['id'],result=dict(sessionId='session'))
 turn = receive()
 assert turn['method'] == 'session/prompt'
@@ -663,13 +644,37 @@ text('hf_')
 text('hiddencredential\n')
 send(id=1,method='fs/read_text_file',params={})
 assert receive()['error']['code'] == -32601
-update('tool_call',toolCallId='tool',title='Example',rawInput=dict(command='echo example',env='hidden'))
-opts = [dict(optionId='yes', kind='allow_once', name='Allow once')]
-params = dict(sessionId='session',toolCall=dict(toolCallId='tool'),options=opts)
+opts = [dict(optionId='always',kind='allow_always',name='Allow always'),
+        dict(optionId='yes', kind='allow_once', name='hidden'),
+        dict(optionId='reject',kind='reject_once',name='Deny')]
+def blocked(call, options=opts, **fields):
+    send(id='denied',method='session/request_permission',
+         params=dict(sessionId='session',toolCall=call,options=options,**fields))
+    reply = receive()
+    assert reply['id']=='denied' and reply['result']['outcome']==dict(outcome='cancelled')
+blocked(dict(toolCallId='cmd',title='mcp__rotquant__start_study',kind='execute',
+             rawInput=dict(command='echo hidden')))
+blocked(dict(toolCallId='edit',kind='edit',status='pending'))
+blocked(dict(toolCallId='missing',kind='execute',status='pending'),_meta=dict(is_mcp_tool_approval=True))
+if mode == 'claude':
+    call = dict(toolCallId='tool',kind='other',title='mcp__rotquant__start_study',
+                rawInput=dict(tiers=['RQ1']),content=[])
+    params = dict(sessionId='session',toolCall=call,options=opts)
+elif mode == 'namespaced':
+    call = dict(toolCallId='tool',kind='execute',title='mcp_rotquant_study_status',
+                rawInput=dict(wait_seconds=30))
+    params = dict(sessionId='session',toolCall=call,options=opts)
+else:
+    update('tool_call',toolCallId='tool',title='mcp.rotquant.start_study',kind='execute',
+           rawInput=dict(server='rotquant',tool='start_study',arguments=dict(tiers=['RQ1'])),
+           _meta=dict(is_mcp_tool_call=True))
+    call = dict(toolCallId='tool',kind='execute',status='pending')
+    params = dict(sessionId='session',toolCall=call,options=opts,_meta=dict(is_mcp_tool_approval=True))
+    blocked(dict(call,rawInput=dict(command='echo hidden')),_meta=dict(is_mcp_tool_approval=True))
 send(id='permission',method='session/request_permission',params=params)
 reply = receive()
 assert reply['id']=='permission'
-if mode == 'allow':
+if mode in ('allow','claude','namespaced'):
     assert reply['result']['outcome'] == dict(outcome='selected',optionId='yes')
 else:
     assert reply['result']['outcome'] == dict(outcome='cancelled')
@@ -692,8 +697,9 @@ else:
                 .map(String::from)
                 .to_vec(),
             &cwd,
-            vec![json!({"name":"fake","command":"fake","args":[],"env":[]})],
+            vec![json!({"name":"rotquant","command":"fake","args":[],"env":[]})],
             "test\nprompt".into(),
+            vec!["RQ1".into(), "RQ4".into()],
         )
         .unwrap();
         let mut transcript = String::new();
@@ -709,13 +715,18 @@ else:
                         details,
                         options,
                     } => {
-                        assert_eq!(title, "Example");
-                        assert!(details.contains("echo example"));
+                        if mode == "namespaced" {
+                            assert!(title.contains("progress"));
+                            assert!(details.contains("30 seconds"));
+                        } else {
+                            assert!(title.contains("Start"));
+                            assert!(details.contains("RQ1") && !details.contains("RQ4"));
+                        }
                         assert_eq!(options, vec![("yes".into(), "Allow once".into())]);
                         assert!(transcript.contains("Ready"));
                         match mode {
-                            "allow" => client.decide(Some("yes".into())),
-                            "unknown" => client.decide(Some("unknown".into())),
+                            "allow" | "claude" | "namespaced" => client.decide(Some("yes".into())),
+                            "unknown" => client.decide(Some("always".into())),
                             "cancel" | "hang" => client.cancel(),
                             _ => client.decide(None),
                         }
@@ -734,10 +745,13 @@ else:
 
     #[test]
     fn handshake_streaming_and_explicit_permission() {
-        for mode in ["allow", "unknown", "dismiss"] {
+        for mode in ["allow", "claude", "namespaced", "unknown", "dismiss"] {
             let (ok, transcript) = simulate(mode);
             assert!(
-                ok && transcript.contains("done") && transcript.contains("[redacted]"),
+                ok && transcript.contains("done")
+                    && transcript.contains("[redacted]")
+                    && transcript.contains("Blocked")
+                    && transcript.contains("Permission"),
                 "{transcript}"
             );
         }
@@ -748,7 +762,8 @@ else:
         for mode in ["cancel", "hang"] {
             let (ok, transcript) = simulate(mode);
             assert!(
-                !ok && transcript.contains("Cancelled") && transcript.contains("Failed · Example"),
+                !ok && transcript.contains("Cancelled")
+                    && transcript.contains("Failed · mcp.rotquant.start_study"),
                 "{transcript}"
             );
         }

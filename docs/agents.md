@@ -23,6 +23,12 @@ Discovery searches absolute `PATH` entries, Cargo's bin directory, `~/.local/bin
 3. Click **Assign study**. Review permission requests in **Agents**. The provider receives the brief, study scope and development feedback. Its own account and tool permissions apply.
 4. Follow progress in **Activity** and inspect the study in **Results**. **Cancel agent** ends the agent turn. Use **Stop study** separately for a running local study. **Detach** leaves a Colab job running.
 
+For ACP permission requests, Studio offers **Allow once** and **Deny** for
+recognised RotQuant calls. Check the proposed tiers or status wait time
+before granting access. Studio declines opaque requests, persistent grants
+and unrelated tools. This applies to requests sent through ACP. Review the
+provider's own permissions for tools it can run independently.
+
 Studio starts the [MCP tool server](../rotquant/assignment.py) through `uv` with `mcp==2.3.0`. Its first run can download that dependency. Each assignment gets its own directory in `runs/assignments/`.
 
 - `start_study(tiers)` accepts the approved tiers or a nonempty subset once. Studio validates the request against its saved configuration.

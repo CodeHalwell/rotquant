@@ -132,6 +132,25 @@ def _inkling_score(model, inputs, reference=None):
     return nll, ref if reference is None else ref.metrics([row])
 
 
+def _inkling_prediction(model, processor, inputs, limit):
+    generated = model.generate(**inputs, do_sample=False, max_new_tokens=limit)
+    suffix = generated[0, inputs["input_ids"].size(1) :]
+    # Check token IDs before decoding strips the EOS. A natural stop is valid
+    # even when it lands on the last permitted token.
+    eos = getattr(getattr(model, "generation_config", None), "eos_token_id", None)
+    if eos is None:
+        eos = getattr(model.config, "eos_token_id", None)
+    if eos is None:
+        eos = getattr(getattr(model.config, "text_config", None), "eos_token_id", None)
+    if isinstance(eos, torch.Tensor):
+        eos = eos.flatten().tolist()
+    stops = (eos,) if isinstance(eos, int) else eos or ()
+    return {
+        "text": processor.decode(suffix, skip_special_tokens=True),
+        "truncated": suffix.numel() >= limit and suffix[-1].item() not in stops,
+    }
+
+
 def _fingerprint(ids, media):
     return hashlib.sha256(json.dumps([ids, media]).encode()).hexdigest()
 
@@ -175,11 +194,7 @@ def evaluate(runtime, layers, recipe, layout, rows, media_root, prior=None):
         else:
             if previous:
                 comparisons.append(value)
-            generated = model.generate(
-                **inputs, do_sample=False, max_new_tokens=recipe["max_new_tokens"]
-            )
-            suffix = generated[0, inputs["input_ids"].size(1) :]
-            prediction = {"text": processor.decode(suffix, skip_special_tokens=True)}
+            prediction = _inkling_prediction(model, processor, inputs, recipe["max_new_tokens"])
         predictions.append({"id": row["id"], **prediction})
         traces.append(trace)
         measurements.append((key, value))

@@ -117,6 +117,7 @@ impl Assignment {
             &session,
             vec![tools],
             prompt,
+            run.tiers.clone(),
         )?);
         self.task = Some(Task {
             dir,

@@ -8,7 +8,7 @@ import pytest
 import torch
 from torch import nn
 
-from rotquant.special_eval import _images, _question
+from rotquant.special_eval import _images, _inkling_prediction, _question
 from rotquant.special_experts import (
     pack_experts,
     restore_experts,
@@ -166,7 +166,7 @@ def test_selection_media_is_pinned_without_access_to_labels(tmp_path):
         "files": {"prompts.jsonl": digest(prompt), "frame.png": digest(image)},
     }
     spec["reservation"] = suite._sha(suite._canonical(spec))
-    (tmp_path / "manifest.json").write_text(json.dumps(spec))
+    (tmp_path / "manifest.json").write_bytes(suite._canonical(spec) + b"\n")
     assert cli._records(prompt) == [row]
     image.write_bytes(b"tampered")
     with pytest.raises(ValueError, match="Digest"):
@@ -187,6 +187,40 @@ def test_source_pins_and_fresh_output(tmp_path):
     with pytest.raises(FileExistsError):
         cli.run_recipe(recipe, source=root, output=out)
     assert (out / "report.json").read_bytes() == receipt
+
+
+@pytest.mark.parametrize(
+    ("eos", "suffix", "truncated"),
+    [
+        (2, [21, 22], True),
+        (2, [21, 2], False),
+        ([2, 5], [21, 5], False),
+        ([2, 5], [21, 7], True),
+        (torch.tensor([2, 5]), [21, 2], False),
+        (None, [21, 7], False),
+        (2, [21], False),
+    ],
+)
+def test_inkling_generation_cap_is_scored_before_decoding(eos, suffix, truncated):
+    from rotquant.eval.suite_metrics import _grade
+
+    def generate(input_ids, do_sample, max_new_tokens):
+        assert do_sample is False and max_new_tokens == 2
+        return torch.cat((input_ids, torch.tensor([suffix])), dim=1)
+
+    def decode(tokens, skip_special_tokens):
+        assert tokens.tolist() == suffix and skip_special_tokens
+        return "#### 42"
+
+    model = SimpleNamespace(
+        generate=generate,
+        generation_config=SimpleNamespace(eos_token_id=eos),
+        config=SimpleNamespace(text_config=SimpleNamespace(eos_token_id=7)),
+    )
+    inputs = {"input_ids": torch.tensor([[1, 2, 5, 7]])}
+    result = _inkling_prediction(model, SimpleNamespace(decode=decode), inputs, 2)
+    assert result["truncated"] is truncated
+    assert _grade("gsm8k", {"answer": "42"}, result)[0] == float(not truncated)
 
 
 def _inkling():
@@ -315,6 +349,8 @@ def test_development_run_uses_true_decoder_blocks_and_logs_advice(loop, tmp_path
     if loop:
         assert "core_pass_3" in report["routing"]
         assert "text" in outputs
+        assert isinstance(outputs["truncated"], bool)
+        assert isinstance(json.loads((dest / "teacher.jsonl").read_text())["truncated"], bool)
         assert report["quality"]["tokens"] == 3
     else:
         assert report["quality"]["decision_kl"] >= 0

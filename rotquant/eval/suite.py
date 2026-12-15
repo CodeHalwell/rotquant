@@ -253,12 +253,17 @@ def _read(root, name, digest):
 
 def _load(suite, pin, *, labels):
     root = Path(suite)
-    manifest = json.loads(_read(root, "manifest.json", pin))
+    raw = _read(root, "manifest.json", pin)
+    manifest = json.loads(raw)
     if manifest["format"] != "rotquant-task-suite-v1":
         raise ValueError("Invalid verification manifest")
     frozen = {k: v for k, v in manifest.items() if k != "reservation"}
     if _sha(_canonical(frozen)) != manifest["reservation"]:
         raise ValueError("Changed verification reservation")
+    # The ledger's score marker uses the manifest file digest. Accept exactly
+    # the bytes emitted by _finish so a reservation has only one possible pin.
+    if raw != _canonical(manifest) + b"\n":
+        raise ValueError("Expected a canonical verification manifest")
     for name, value in manifest["sources"].items():
         if asdict(SOURCES[name]) != value:
             raise ValueError(f"Changed source for {name}")
@@ -266,6 +271,10 @@ def _load(suite, pin, *, labels):
     rows = [
         json.loads(line) for line in _read(root, filename, manifest["files"][filename]).splitlines()
     ]
+    if labels:
+        prompts = _read(root, "prompts.jsonl", manifest["files"]["prompts.jsonl"])
+        if prompts != _jsonl(_public(case) for case in rows):
+            raise ValueError("Verification prompts differ from the frozen cases")
     for item in rows:
         for path in item.get("images", []):
             _read(root, path, manifest["files"][path])
