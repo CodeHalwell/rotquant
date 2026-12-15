@@ -321,6 +321,10 @@ def _identity(model, settings, source_hash, dataset):
             "fp16_accumulation",
         ):
             environment[flag] = getattr(torch.backends.cuda.matmul, "allow_" + flag, None)
+    # Only biased projections need fresh scores. Keep the old identity for
+    # bias-free models so their existing calibration banks remain reusable.
+    if any(isinstance(m, torch.nn.Linear) and m.bias is not None for m in model.modules()):
+        environment["projection_metric"] = "bias-free-energy-v1"
     base = fingerprint([_PROTOCOL, environment, source_hash])
     key = fingerprint(
         [

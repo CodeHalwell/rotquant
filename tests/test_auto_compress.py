@@ -473,3 +473,18 @@ def test_diagnostic_artifact_cannot_be_promoted_on_failure(case, tmp_path, monke
         tmp_path / "attempt" / "rejected_model",
         expected_manifest_sha256=report["export"]["manifest_sha256"],
     )
+
+
+def test_biased_banks_require_bias_free_energy_identity(case):
+    """A pre-merge calibration cache must not supply bias-normalised scores."""
+    from types import SimpleNamespace
+
+    _, _, settings, _ = case
+    data = {"splits": {"calibration": {"digest": "calibration-sample"}}}
+    model = torch.nn.Linear(8, 4)
+    model.config = SimpleNamespace()
+    environment, _, key = auto._identity(model, settings, "same-source", data)
+    assert environment["projection_metric"] == "bias-free-energy-v1"
+    model.bias = None
+    previous, _, old_key = auto._identity(model, settings, "same-source", data)
+    assert "projection_metric" not in previous and key != old_key

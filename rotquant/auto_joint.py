@@ -7,7 +7,7 @@ import torch.nn.functional as F
 
 from . import checkpoint
 from ._internal import cpu_staging_linear
-from .auto_bank import _output_energy, _score
+from .auto_bank import _reference, _score
 from .entropy_linear import EntropyLinear, dump_entropy
 from .entropy_qat import fit_entropy_qat
 from .rate_gptq import fit_rate_gptq
@@ -33,8 +33,8 @@ def _learn(bank, request, source, x, check):
         # same activation rows even when more than 128 were collected.
         inputs = x.reshape(-1, work.in_features).to(device=work.weight.device, dtype=torch.float32)
         bias = work.bias.float() if work.bias is not None else None
-        reference = F.linear(inputs, work.weight.float(), bias)
-        score = _score(layer(inputs), reference, _output_energy(reference))
+        reference, energy = _reference(inputs, work.weight.float(), bias)
+        score = _score(layer(inputs), reference, energy)
     else:
         layer = fit_rate_gptq(
             work,
@@ -48,10 +48,10 @@ def _learn(bank, request, source, x, check):
         rotation = layer.act_rotation
         inputs = x.reshape(-1, work.in_features).to(device=work.weight.device, dtype=torch.float32)
         bias = work.bias.float() if work.bias is not None else None
-        reference = F.linear(inputs, work.weight.float(), bias)
+        reference, energy = _reference(inputs, work.weight.float(), bias)
         weight = layer.qweight
         predicted = F.linear(rotation.rotate_activation(inputs), weight.dequantize().float(), bias)
-        score = _score(predicted, reference, _output_energy(reference))
+        score = _score(predicted, reference, energy)
         initial = RandomizedHadamard(work.in_features, block=rotation.block, seed=seed)
         diagnostic = {"sign_changes": int((initial.signs != rotation.signs.cpu()).sum())}
     return bank._publish(request, source, layer.act_rotation, weight, score, diagnostic)

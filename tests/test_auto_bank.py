@@ -287,7 +287,8 @@ def test_ternary_packed_cost_forward_and_restart(tmp_path, bias, block):
     assert torch.equal(restored(x.half()), direct(x.half()))
     reference = source.float()(x)
     predicted = restored(x)
-    relative_error = (predicted - reference).square().sum() / reference.square().sum()
+    signal = torch.nn.functional.linear(x, source.weight)
+    relative_error = (predicted - reference).square().sum() / signal.square().sum()
     assert variant.score == pytest.approx(relative_error.item())
     with pytest.raises(ValueError, match="does not match"):
         restarted.load(replace(variant, format="scalar"))

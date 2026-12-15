@@ -93,11 +93,13 @@ def _ternary_request(name: str, seed: int, block: int) -> dict:
     return {"name": name, "seed": seed, "block": block, "format": "ptq1_0", "bits": 2}
 
 
-def _output_energy(output: torch.Tensor) -> float:
+def _reference(inputs, weight, bias):
+    """Match dynamic._local_error by normalising with bias-free output energy."""
+    output = F.linear(inputs, weight)
     energy = output.square().sum(dim=-1).mean().item()
     if not math.isfinite(energy):
         raise ValueError("nonfinite reference output energy")
-    return max(energy, 1e-30)
+    return (output if bias is None else output + bias), max(energy, 1e-30)
 
 
 def _score(predicted: torch.Tensor, reference: torch.Tensor, energy: float) -> float:
@@ -294,14 +296,14 @@ class VariantBank:
                 activations.reshape(-1, source.in_features).to(weight)
             )
             bias = work.bias.float() if work.bias is not None else None
-            reference = F.linear(inputs, weight, bias)
-            # Same per-token, summed-output squared error as dynamic._local_error.
-            energy = _output_energy(reference)
+            reference, energy = _reference(inputs, weight, bias)
             for i, request in enumerate(missing):
                 if i:
                     check_budget()
                 packed = Quantizer(_config(request)).quantize_weight(weight, H=rotated_hessian)
-                predicted = F.linear(inputs, packed.dequantize().float(), bias)
+                predicted = F.linear(inputs, packed.dequantize().float())
+                if bias is not None:
+                    predicted = predicted + bias
                 score = _score(predicted, reference, energy)
                 fitted[request["bits"]] = self._publish(
                     request, source, act_rotation, packed, score
@@ -333,8 +335,7 @@ class VariantBank:
             device=work.weight.device, dtype=torch.float32
         )
         bias = work.bias.float() if work.bias is not None else None
-        reference = F.linear(inputs, work.weight.float(), bias)
-        energy = _output_energy(reference)
+        reference, energy = _reference(inputs, work.weight.float(), bias)
         layer = TritLinear.from_linear(work, block=block, seed=seed, check_budget=check_budget)
         check_budget()
         score = _score(layer(inputs), reference, energy)

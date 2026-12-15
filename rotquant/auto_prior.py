@@ -9,7 +9,7 @@ import torch.nn.functional as F
 from torch import nn
 
 from . import checkpoint
-from .auto_bank import Variant, VariantBank, _output_energy, _score
+from .auto_bank import Variant, VariantBank, _reference, _score
 from .linear import QuantLinear
 from .vocabulary import (
     PackedVocabulary,
@@ -130,11 +130,13 @@ def _score_prior(bank, request, source, spec, sample, state, packed, signs_key):
         QuantLinear(qweight, rotation).to(device)
     inputs = rotation.rotate_activation(x.reshape(-1, source.in_features).to(device, torch.float32))
     bias = source.bias.to(device, torch.float32) if source.bias is not None else None
-    reference = F.linear(
+    reference, energy = _reference(
         inputs, rotation.rotate_weight(source.weight.to(device, torch.float32)), bias
     )
-    predicted = F.linear(inputs, qweight.dequantize().float(), bias)
-    score = _score(predicted, reference, _output_energy(reference))
+    predicted = F.linear(inputs, qweight.dequantize().float())
+    if bias is not None:
+        predicted = predicted + bias
+    score = _score(predicted, reference, energy)
     return bank._publish(request, source, rotation, qweight, score)
 
 
