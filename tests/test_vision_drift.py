@@ -32,17 +32,21 @@ def test_tiny_vision_drift_reloads_complete_tower_and_merger(tmp_path, monkeypat
     config.write_text(json.dumps({"vision_config": cfg.to_dict()}))
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(82)
-        model = probe.qwen.Qwen3_5VisionModel(cfg).half().eval()
+        model = probe.qwen.Qwen3_5VisionModel(cfg).eval()
     source = tmp_path / "vision.safetensors"
     packed = tmp_path / "packed.safetensors"
-    weights = {probe.PREFIX + key: value for key, value in model.state_dict().items()}
+    # Convert only the saved weights. Keep the reference model's original
+    # nonpersistent FP32 rotary buffers, independently of their module name.
+    state = {key: value.half() for key, value in model.state_dict().items()}
+    model.load_state_dict(state, strict=True, assign=True)
+    weights = {probe.PREFIX + key: value for key, value in state.items()}
     save_file(weights, source)
     inputs = probe._inputs(cfg)
     assert torch.equal(inputs[0], probe._inputs(cfg)[0])
     result, count = probe._forward(source, cfg, inputs)
     assert count == len(weights)
-    model.rotary_emb = probe.qwen.Qwen3_5VisionRotaryEmbedding(cfg)
     expected = model(*inputs, return_dict=True)
+    assert torch.equal(result["before_merger"].flatten(0, 1), expected.last_hidden_state)
     assert torch.equal(result["merged"].flatten(0, 1), expected.pooler_output)
     pack_vision(source, packed, bits=4)
     with pytest.raises(ValueError, match="retained FP16"):

@@ -103,7 +103,12 @@ def _cache(cache, config, length, device):
         raise ValueError("Wrong final cache length or layer count")
     kv, recurrent = [], []
     for layer, kind in zip(cache.layers, config.layer_types, strict=True):
-        if int(layer.get_seq_length()) != length:
+        if kind == "linear_attention" and not hasattr(layer, "get_seq_length"):
+            # Older Transformers tracks recurrent state without a token counter.
+            # The full-attention KV layers below still verify the exact length.
+            if not layer.has_previous_state[0]:
+                raise ValueError("Missing recurrent cache state")
+        elif int(layer.get_seq_length()) != length:
             raise ValueError("Cache failed to advance")
         if kind == "linear_attention":
             recurrent.extend((layer.conv_states[0], layer.recurrent_states[0]))
@@ -122,32 +127,37 @@ def _cache(cache, config, length, device):
     }
 
 
-def _forward(model, ids, cache=None):
-    out = model(input_ids=ids[None], cache=cache, use_cache=True, logits_to_keep=0)
-    if out.cache is None or (cache is not None and out.cache is not cache):
+def _forward(model, ids, cache=None, *, cache_argument="cache"):
+    out = model(input_ids=ids[None], use_cache=True, logits_to_keep=0, **{cache_argument: cache})
+    updated = getattr(out, cache_argument, None)
+    if updated is None or (cache is not None and updated is not cache):
         raise RuntimeError("Missing or replaced decoder cache")
     if (
         out.logits.shape != (1, len(ids), model.config.vocab_size)
         or out.logits.device != ids.device
     ):
         raise RuntimeError("Expected resident full-vocabulary logits")
-    return out.logits[0].float(), out.cache
+    return out.logits[0].float(), updated
 
 
 def _generate(model, prompt):
+    from rotquant.eval.kv_cache import _decode_parameters
+
+    # Resolve Transformers' cache keyword outside both timed regions.
+    cache_argument, _ = _decode_parameters(model)
     # Same timed boundaries as qwen4_full_metrics._generate. Keep predictions
     # for finite checks after timing, without a host sync on every token.
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
     start = time.perf_counter()
-    logits, cache = _forward(model, prompt)
+    logits, cache = _forward(model, prompt, cache_argument=cache_argument)
     torch.cuda.synchronize()
     split = time.perf_counter()
     tokens, predictions = [], [logits]
     for _ in range(UPDATES):
         token = logits[-1].argmax().reshape(1)
         tokens.append(token)
-        logits, cache = _forward(model, token, cache)
+        logits, cache = _forward(model, token, cache, cache_argument=cache_argument)
         predictions.append(logits)
     torch.cuda.synchronize()
     end = time.perf_counter()

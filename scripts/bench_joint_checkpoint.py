@@ -65,7 +65,11 @@ def _state(layer):
     """Storage updated in place by a single-token Qwen3.5 linear-attention step."""
     if layer.record_past or layer.number_of_states != 1 or not layer.has_previous_state[0]:
         raise RuntimeError("expected one live recurrent state after prefill")
-    return layer.conv_states[0], layer.recurrent_states[0], layer.cumulative_length_linear
+    tensors = layer.conv_states[0], layer.recurrent_states[0]
+    # Transformers 5.20 tracks length on the full-attention cache only.
+    if hasattr(layer, "cumulative_length_linear"):
+        return (*tensors, layer.cumulative_length_linear)
+    return tensors
 
 
 class _GraphPart:
@@ -75,13 +79,16 @@ class _GraphPart:
         self.module = module
         self.eager = module.forward
         self.index = recurrent_index
+        self.cache_keyword = _decode_parameters(module)[0] if recurrent_index is not None else None
+        self.request_cache = None
         self.graph = self.state = None
         self.replays = 0
 
     def _bind(self, cache):
-        # Prefill creates a fresh cache. Copy the three live state tensors once
+        # Prefill creates a fresh cache. Copy the live state tensors once
         # per request and give the cache the storage updated by the graph.
         layer = cache.layers[self.index]
+        self.request_cache = cache
         if self.state is None:
             self.state = layer
             self.storage = _state(layer)
@@ -92,16 +99,18 @@ class _GraphPart:
                 dst.copy_(src)
             cache.layers[self.index] = self.state
 
+    def _forward(self, x, cache):
+        if self.index is None:
+            return self.eager(x)
+        # Linear attention never consumes rotary positions or a growing
+        # attention mask. Do not capture any ephemeral request tensors.
+        return self.eager(x, position_embeddings=None, **{self.cache_keyword: cache})
+
     def _capture(self, x, cache):
         self.input = x.clone()
         self.graph = torch.cuda.CUDAGraph()
         with torch.cuda.graph(self.graph, stream=torch.cuda.current_stream()):
-            if self.index is None:
-                self.output = self.eager(self.input)
-            else:
-                # Linear attention never consumes rotary positions or a growing
-                # attention mask. Do not capture any ephemeral request tensors.
-                self.output = self.eager(self.input, position_embeddings=None, cache=cache)
+            self.output = self._forward(self.input, cache)
         if self.state is not None and any(
             a is not b for a, b in zip(self.storage, _state(self.state), strict=True)
         ):
@@ -110,8 +119,9 @@ class _GraphPart:
     def __call__(self, x, **kwargs):
         if x.shape[:2] != (1, 1):
             return self.eager(x, **kwargs)
-        cache = kwargs.get("cache")
+        cache = None
         if self.index is not None:
+            cache = kwargs.get(self.cache_keyword)
             if cache is None or kwargs.get("attention_mask") is not None:
                 raise RuntimeError("graph replay requires unmasked cached single-token decode")
             self._bind(cache)
@@ -159,12 +169,21 @@ class _DecoderGraphs:
                     stack.callback(delattr, module, "forward")
                 module.forward = part
                 part.replays = 0
+                if part.index is not None:
+                    stack.callback(setattr, part, "request_cache", None)
             yield
 
     def check(self, prompt=PROMPT, updates=UPDATES):
         if any(part.replays != updates for part in self.parts):
             raise RuntimeError("incomplete CUDA graph replay")
-        lengths = [part.storage[-1] for part in self.parts if part.state is not None]
+        lengths = []
+        for part in self.parts:
+            if part.state is None:
+                continue
+            if len(part.storage) == 3:
+                lengths.append(part.storage[-1])
+            elif part.request_cache is None or part.request_cache.get_seq_length() != prompt + updates:
+                raise RuntimeError("hybrid cache did not advance through every token")
         if lengths and not (torch.stack(lengths) == prompt + updates).all():
             raise RuntimeError("recurrent cache did not advance through every token")
         return sum(part.replays for part in self.parts)

@@ -44,11 +44,7 @@ def _cpu_capture(part, x, cache):
     part.input = x.clone()
 
     def replay():
-        part.output = (
-            part.eager(part.input)
-            if cache is None
-            else part.eager(part.input, position_embeddings=None, cache=cache)
-        )
+        part.output = part._forward(part.input, cache)
 
     part.graph = SimpleNamespace(replay=replay)
 
@@ -70,9 +66,27 @@ def test_graph_cross_request_cache_rebinding_and_cleanup(monkeypatch):
         assert bench._difference(values, reference)["bitwise_equal"]
         assert stats["graph_replays"] == len(graphs.parts) * bench.UPDATES
         assert all(part.module.forward == part.eager for part in graphs.parts)
+        assert all(part.request_cache is None for part in graphs.parts)
     with pytest.raises(RuntimeError, match="test failure"), graphs.active():
         raise RuntimeError("test failure")
     assert all(part.module.forward == part.eager for part in graphs.parts)
+
+
+def test_graph_checks_legacy_recurrent_length_via_current_hybrid_cache():
+    graphs = bench._DecoderGraphs(_hybrid())
+    layer = SimpleNamespace(
+        record_past=False, number_of_states=1, has_previous_state={0: True},
+        conv_states={0: torch.ones(1)}, recurrent_states={0: torch.ones(1)},
+    )
+    cache = SimpleNamespace(layers=[layer], get_seq_length=lambda: 7)
+    with graphs.active():
+        for part in graphs.parts:
+            if part.index is not None:
+                part._bind(cache)
+            part.replays = 1
+        assert graphs.check(prompt=6, updates=1) == len(graphs.parts)
+        with pytest.raises(RuntimeError, match="cache did not advance"):
+            graphs.check(prompt=7, updates=1)
 
 
 def test_optional_comparisons_and_unchanged_defaults(monkeypatch):

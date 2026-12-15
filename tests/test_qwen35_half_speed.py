@@ -169,3 +169,11 @@ def test_paired_order_uses_all_rounds_and_surfaces_divergence(monkeypatch):
     assert calls == [0, 1, 1, 0]
     assert report["median_tokens_per_second"]["reference"] == {"prefill": 53, "decode": 26.5}
     assert not report["all_tokens_equal"]
+
+
+def test_recurrent_cache_without_a_token_counter_requires_live_state():
+    layer = SimpleNamespace(has_previous_state=[False])
+    cache = SimpleNamespace(layers=[layer], get_seq_length=lambda: 10)
+    config = SimpleNamespace(num_hidden_layers=1, layer_types=["linear_attention"])
+    with pytest.raises(ValueError, match="recurrent cache state"):
+        speed._cache(cache, config, 10, torch.device("cpu"))

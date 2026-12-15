@@ -66,7 +66,10 @@ def _forward(path, cfg, inputs):
     # rotary buffer outside the meta-device context.
     with torch.device("meta"):
         model = qwen.Qwen3_5VisionModel(cfg)
-    model.rotary_emb = qwen.Qwen3_5VisionRotaryEmbedding(cfg)
+    # Transformers 5.20 registers rotary_pos_emb and 5.27 uses rotary_emb.
+    # Replace the actual child so forward() reads the new FP32 frequencies.
+    rotary_name = "rotary_pos_emb" if hasattr(model, "rotary_pos_emb") else "rotary_emb"
+    setattr(model, rotary_name, qwen.Qwen3_5VisionRotaryEmbedding(cfg))
     with safe_open(path, framework="pt", device="cpu") as source:
         names = source.keys()
         if not all(k.startswith(PREFIX) for k in names):
