@@ -1,5 +1,27 @@
 # rotquant-eval
 
+## Quick start — Qwen4 chat on Apple Silicon
+
+Use an Apple Silicon Mac with the Xcode command-line tools, Git, CMake, uv
+and Node.js with npm. [Check prerequisites and disk space](docs/qwen4_quickstart.md#before-you-start)
+before the first download. Both text models are public on Hugging Face.
+
+```bash
+git clone https://github.com/CodeHalwell/rotquant.git
+cd rotquant
+./run.sh --model 12gb
+```
+
+The launcher downloads and verifies the [12 GB model](https://huggingface.co/HallD/Qwen4-35B-A3B-RotQuant-12GB),
+builds the patched Metal server and opens [local chat](http://127.0.0.1:8125/).
+Keep the terminal open. To switch models, press **Ctrl+C** and run
+`./run.sh --model 15gb` for the [15 GB model](https://huggingface.co/HallD/Qwen4-35B-A3B-RotQuant-15GB).
+Later launches reuse the downloads and build.
+
+[Setup and troubleshooting](docs/qwen4_quickstart.md) ·
+[OpenAI-compatible API examples](docs/qwen4_quickstart.md#use-the-local-api) ·
+[Manual build and pinned models](integrations/llama.cpp/README.md#qwen4-35b-a3b-hybrid-chat-on-apple-silicon)
+
 ## Recent checkpoints
 
 | Model | Complete size | Text perplexity change | Evaluation |
@@ -11,11 +33,6 @@
 
 The Qwen4 runs use different samples. The 12 GB result has a paired 95%
 interval of +0.96% to +3.05%. Qwen3.5 text scores do not measure vision quality.
-
-For [Qwen4 chat on Apple Silicon](integrations/llama.cpp/README.md#qwen4-35b-a3b-hybrid-chat-on-apple-silicon),
-build the pinned llama.cpp fork with the Metal patches and keep the GGUF
-backbone together with its n-gram table. The server supports a configurable
-context window and [Low reasoning](docs/qwen4_chat_low.md) by default.
 
 ## Compression workflow
 

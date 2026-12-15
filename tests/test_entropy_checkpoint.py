@@ -538,3 +538,23 @@ def test_chunked_decode_repacks_exactly_like_pack_indices(bits):
         assert restored.shape == packed.shape
     with pytest.raises(ValueError, match="code width"):
         decompress_codes(coded, bits + 1, packed.shape)
+
+
+def test_rans_is_checked_alongside_trits_and_addressable_projections(encoded_dir):
+    """Both v4 extensions may coexist, including inside a v5 release."""
+    manifest = checkpoint_manifest(encoded_dir[0])
+    manifest["trits"] = {
+        "encoding": "ptq1_0", "group_size": 128, "bytes_per_group": 28, "vocabulary": None,
+        "modules": [{"name": "ternary", "in_features": 128, "out_features": 8,
+                     "block": 128, "aliases": [], "has_bias": False}],
+    }
+    format_module.validate_checkpoint_manifest(manifest)
+    manifest["format_version"] = 5
+    manifest["entropy_modules"] = [
+        {"name": "huffman", "in_features": 128, "out_features": 8, "aliases": [],
+         "layout": {}, "tensors": ["symbols"], "has_bias": False}
+    ]
+    format_module.validate_checkpoint_manifest(manifest)
+    del manifest["code_encoding"]
+    with pytest.raises(FormatValidationError, match="code_encoding"):
+        format_module.validate_checkpoint_manifest(manifest)
