@@ -21,7 +21,7 @@ def _sample():
 
 def _reference(p, errors, rank, ridge):
     # Solve the augmented ridge problem using QR and a direct truncated SVD,
-    # independently of the fitter's normal equations and symmetric eigensolve.
+    # independently of the fitter's normal equations and Cholesky whitening.
     penalty = math.sqrt(ridge) * torch.eye(p.size(1), dtype=torch.float64)
     q, r = torch.linalg.qr(torch.cat([p.double(), penalty]))
     u, s, vh = torch.linalg.svd(q[: len(p)].T @ errors.double(), full_matrices=False)
@@ -74,6 +74,31 @@ def test_zero_errors_and_rank_deficient_routes():
         assert (result - y).norm() <= y.norm()
         if not y.count_nonzero():
             assert not coeff.count_nonzero() and not basis.count_nonzero()
+
+
+def test_zero_probability_experts_are_excluded_from_the_fp64_solve(monkeypatch):
+    ids, scores, errors, _, _ = _sample()
+    scores.zero_()
+    original = torch.linalg.cholesky
+    systems = []
+
+    def capture(normal):
+        systems.append((normal.shape, normal.dtype))
+        return original(normal)
+
+    monkeypatch.setattr(torch.linalg, "cholesky", capture)
+    coeff, basis = residual.fit(ids, scores, errors)
+    assert not systems and not coeff.count_nonzero() and not basis.count_nonzero()
+
+    scores[ids == 255] = 1
+    coeff, basis = residual.fit(ids, scores, errors, rank=16, ridge=2)
+    assert systems == [((1, 1), torch.float64)]
+    assert not coeff[:-1].count_nonzero() and not coeff[:, 1:].count_nonzero()
+    assert not basis[1:].count_nonzero()
+    selected = (ids == 255).any(1)
+    expected = errors[selected].double().sum(0) / (selected.sum() + 2)
+    actual = coeff[-1].double() @ basis.double()
+    assert (actual - expected).norm() / expected.norm() < 0.001
 
 
 def test_rejects_invalid_routes_and_targets():

@@ -42,24 +42,37 @@ def _check_values(ids, scores, errors):
 
 
 def _solve(normal, rhs, rank, ridge):
+    # An unused expert has a zero design column and a zero ridge optimum.
+    # Keep the exported dimensions even if fewer than rank experts were routed.
+    active = normal.diagonal() > 0
+    coeff = normal.new_zeros((_EXPERTS, rank))
+    basis = rhs.new_zeros((rank, _WIDTH))
+    count = min(rank, int(active.sum()))
+    if not count:
+        return coeff, basis
+    normal = normal[active][:, active]
+    rhs = rhs[active]
+
     # Complete the square in Z = Lᵀ C B. The only rank-dependent term
     # is ||Z - U||², so project U onto its leading left singular vectors.
     normal.diagonal().add_(ridge)
     lower = torch.linalg.cholesky(normal)
     u = torch.linalg.solve_triangular(lower, rhs, upper=False)
-    values, vectors = torch.linalg.eigh(u @ u.T)
-    top = vectors[:, -rank:].flip(1)
+    # A direct SVD avoids squaring the condition number of sparse traces.
+    vectors, singular, _ = torch.linalg.svd(u, full_matrices=False)
+    top = vectors[:, :count]
     # Rank-deficient calibration traces have arbitrary null-space directions.
-    # Store exact zeros for these slots instead of rounding numerical noise.
-    cutoff = values[-1] * _EXPERTS * torch.finfo(values.dtype).eps
-    top[:, values[-rank:].flip(0) <= cutoff] = 0
-    coeff = torch.linalg.solve_triangular(lower.T, top, upper=True)
-    return coeff, top.T @ u
+    # Preserve the original squared-singular-value cutoff and exact zero slots.
+    cutoff = singular[0].square() * _EXPERTS * torch.finfo(singular.dtype).eps
+    top[:, singular[:count].square() <= cutoff] = 0
+    coeff[active, :count] = torch.linalg.solve_triangular(lower.T, top, upper=True)
+    basis[:count] = top.T @ u
+    return coeff, basis
 
 
 def _balance(coeff, basis):
     # Equalise the two peak magnitudes per component without changing C @ B.
-    # Fix each eigenvector's arbitrary sign before exporting the factors.
+    # Fix each singular vector's arbitrary sign before exporting the factors.
     peak = coeff.abs().amax(0)
     pivot = basis.gather(1, basis.abs().argmax(1, keepdim=True)).flatten()
     scale = torch.where(peak > 0, (pivot.abs() / peak).sqrt() * pivot.sign(), 1.0)
@@ -89,7 +102,7 @@ def fit(
     p = torch.zeros((len(ids), _EXPERTS), dtype=torch.float64, device=ids.device)
     p.scatter_(1, ids, scores.double())
     # Reduce the token dimension on the input device. Factor only small FP64
-    # systems on CPU, avoiding any dependency on CUDA eigensolver support.
+    # systems on CPU, avoiding any dependency on CUDA decomposition support.
     normal, rhs = (p.T @ p).cpu(), (p.T @ errors.double()).cpu()
     coeff, basis = _balance(*_solve(normal, rhs, rank, ridge))
     return coeff.to(ids.device), basis.to(ids.device)
