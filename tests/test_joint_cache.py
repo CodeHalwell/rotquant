@@ -185,8 +185,9 @@ def test_cuda_cache_identity_tracks_matmul_flags(monkeypatch):
     pytest.importorskip("transformers")
     from rotquant.auto import _identity
 
-    model = SimpleNamespace(
-        parameters=lambda: iter([SimpleNamespace(device=torch.device("cuda"))]), config=None
+    model = _fake_model()
+    monkeypatch.setattr(
+        model, "parameters", lambda: iter([SimpleNamespace(device=torch.device("cuda"))])
     )
     flags = SimpleNamespace()
     monkeypatch.setattr(torch.backends.cuda, "matmul", flags)
