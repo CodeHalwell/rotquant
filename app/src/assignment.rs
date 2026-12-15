@@ -260,20 +260,34 @@ impl Assignment {
                 }
                 ui.label(bold("Assignment",16.,WHITE));
                 ui.add(TextEdit::multiline(&mut self.brief).desired_rows(3).desired_width(f32::INFINITY));
+                {
+                // Once assigned, edits on Optimise apply only to future runs.
+                let run = self.task.as_ref().filter(|t| self.client.is_some() || !t.finished)
+                    .map_or(run, |t| &t.run);
                 let backend=if run.colab.enabled{"Google Colab"}else{"Local"};
                 ui.label(mono(format!("{backend}   /   {}   /   {} rounds per tier",run.tiers.join(" · "),run.rounds),c));
-                let target=if run.model.trim().is_empty(){run.recipe.trim()}else{run.model.trim()};
-                ui.add(Label::new(small(target)).wrap());
+                match run.volume_model_path() {
+                    Ok(Some(path)) => {
+                        ui.add(Label::new(mono(format!("Mounted model  {path}"), WHITE)).wrap().selectable(true));
+                        if let Err(e) = run.check_volume_model(true) { ui.colored_label(ERROR,e); }
+                    }
+                    Ok(None) => {
+                        let target=if run.model.trim().is_empty(){run.recipe.trim()}else{run.model.trim()};
+                        ui.add(Label::new(small(target)).wrap());
+                    }
+                    Err(e) => {ui.colored_label(ERROR,e);}
+                }
                 let mode=if run.confirm{"Fresh confirmation enabled"}else{"Development only"};
                 ui.label(small(format!("{} · {mode}",planner.limits())));
                 if run.colab.enabled {
                     ui.label(small(format!("Existing session  {} · {}",
-                        run.colab.session.trim(), if run.colab.upload_model {"Model upload enabled"} else {"Hub model"})));
+                        run.colab.session.trim(), if run.colab.volume_model.is_some() {"Mounted model · offline"} else if run.colab.upload_model {"Model upload enabled"} else {"Hub model"})));
                     match run.colab.volume_path() {
                         Ok(Some(path)) => { ui.add(Label::new(small(format!("Archive  {path}"))).wrap()); }
                         Ok(None) => { ui.label(small("Runtime disk only")); }
                         Err(msg) => { ui.colored_label(ERROR,msg); }
                     }
+                }
                 }
                 ui.label(small("Sends this brief, tier choices and development metrics to the selected agent. Its account and tool permissions apply. Stop the study separately in Activity."));
                 if ui.add_enabled(!self.providers.is_empty()&&!self.brief.trim().is_empty(),action("Assign study",c)).clicked()
@@ -303,6 +317,26 @@ impl Assignment {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn agent_cannot_replace_a_mounted_model_or_its_data() {
+        let mut run = Run {
+            tiers: vec!["RQ1".into(), "RQ4".into()],
+            data: "development.jsonl".into(),
+            ..Default::default()
+        };
+        run.colab.enabled = true;
+        run.colab.session = "session".into();
+        run.colab.volume = crate::engine::Volume::Drive;
+        run.colab.volume_model = Some("original".into());
+        let frozen = validate(&run, &json!({"tiers":["RQ4"], "volume_model":"other", "data":"secret", "model":"org/model", "upload_model":true})).unwrap();
+        run.colab.volume_model = Some("new".into());
+        assert_eq!(
+            frozen.volume_model_path().unwrap(),
+            Some(format!("{}/models/original", crate::engine::DRIVE))
+        );
+        assert_eq!(frozen.data, "development.jsonl");
+    }
+
     #[test]
     fn choices_only_narrow_the_scope() {
         let run = Run {

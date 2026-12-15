@@ -131,7 +131,9 @@ def _cli(*args):
 
 
 class ColabTools:
-    def __init__(self, root: Path, session: str, volume: str | None = None):
+    def __init__(
+        self, root: Path, session: str, volume: str | None = None, volume_model: str | None = None
+    ):
         self.root = Path(root).absolute()
         if self.root.resolve(strict=True) != self.root or not self.root.is_dir():
             raise ValueError("Use a trusted directory without symlinks")
@@ -141,6 +143,14 @@ class ColabTools:
         if volume is not None and _SECRET.search(_volume(volume)):
             raise ValueError("Invalid storage folder")
         self.volume = volume
+        if volume_model is not None and (
+            volume is None
+            or not isinstance(volume_model, str)
+            or not _NAME.fullmatch(volume_model)
+            or _SECRET.search(volume_model)
+        ):
+            raise ValueError("A volume model requires --volume and a single model folder name")
+        self.volume_model = volume_model
         self.output = self.root / ".rotquant-colab"
         self.output.mkdir(mode=0o700, exist_ok=True)
         self._check_output()
@@ -172,6 +182,8 @@ class ColabTools:
                 or receipt["session"] != self.session
                 or receipt.get("volume") != self.volume
                 or ("volume" in receipt) != (self.volume is not None)
+                or receipt.get("volume_model") != self.volume_model
+                or ("volume_model" in receipt) != (self.volume_model is not None)
                 or "restore_volume" in receipt
                 or receipt["receipt"] != str(path)
                 or receipt["ledger"] != str(self.output / "holdouts.sqlite3")
@@ -200,6 +212,7 @@ class ColabTools:
             or info.get("job_id") != job_id
             or info.get("session") != self.session
             or ("volume" in info and info["volume"] != self.volume)
+            or ("volume_model" in info and info["volume_model"] != self.volume_model)
             or info.get("receipt") != str(self.output / job_id / "receipt.json")
         ):
             raise ValueError("Colab job identity mismatch")
@@ -260,7 +273,12 @@ class ColabTools:
         rounds: int = 3,
         plan_only: bool = False,
     ) -> dict:
-        """Submit to the configured existing session. Use plain .json and optional .jsonl filenames, a public Hub ID and 1–32 rounds. This consumes compute."""
+        """Submit a plan or study using plain .json and .jsonl filenames and 1–32 rounds. A pinned volume model requires study data and forbids model overrides. This consumes compute."""
+        if self.volume_model is not None:
+            if model is not None:
+                raise ValueError("The operator pinned a volume model. Omit the model override.")
+            if not plan_only and data is None:
+                raise ValueError("A volume model study requires explicit development JSONL")
         if tiers is None:
             tiers = ["RQ4"]
         if (
@@ -279,6 +297,9 @@ class ColabTools:
             if not _NAME.fullmatch(recipe) or not recipe.endswith(".json"):
                 raise ValueError
             spec = _recipe(_file(self.root / recipe, 65_536), model)
+            if self.volume_model is not None:
+                # A Hub revision cannot identify weights supplied on the mount.
+                spec.pop("revision", None)
             corpus = None
             if data is not None:
                 if not _NAME.fullmatch(data) or not data.endswith(".jsonl"):
@@ -301,12 +322,14 @@ class ColabTools:
                 self.output,
                 "--holdout-ledger",
                 self.output / "holdouts.sqlite3",
-                "--model",
-                spec["model"],
                 "--detach",
             ]
             if self.volume is not None:
                 args.extend(["--volume", self.volume])
+            if self.volume_model is not None:
+                args.extend(["--volume-model", self.volume_model, "--offline"])
+            else:
+                args.extend(["--model", spec["model"]])
             if plan_only:
                 args.append("--plan-only")
             else:
@@ -366,7 +389,9 @@ class ColabTools:
         return self._poll(job_id, True)
 
 
-def create_server(root: Path, session: str, volume: str | None = None):
+def create_server(
+    root: Path, session: str, volume: str | None = None, volume_model: str | None = None
+):
     try:
         from mcp.server import MCPServer
         from mcp_types import ToolAnnotations
@@ -374,7 +399,7 @@ def create_server(root: Path, session: str, volume: str | None = None):
         raise SystemExit(
             "Install the optional official mcp>=2.3,<3 SDK with uv run --with"
         ) from None
-    tools = ColabTools(root, session, volume)
+    tools = ColabTools(root, session, volume, volume_model)
     server = MCPServer("RotQuant Colab")
     server.tool(name="colab_storage", annotations=ToolAnnotations(read_only_hint=True))(
         tools.storage
@@ -391,8 +416,13 @@ def main(argv=None):
     )
     parser.add_argument("--session", required=True, help="Existing Colab session name")
     parser.add_argument("--volume", help="Fixed remote folder on an already mounted volume")
+    parser.add_argument(
+        "--volume-model", metavar="NAME", help="Use the snapshot at VOLUME/models/NAME"
+    )
     args = parser.parse_args(argv)
-    create_server(args.root, args.session, args.volume).run(transport="stdio")
+    if args.volume_model is not None and args.volume is None:
+        parser.error("--volume-model requires --volume")
+    create_server(args.root, args.session, args.volume, args.volume_model).run(transport="stdio")
 
 
 if __name__ == "__main__":

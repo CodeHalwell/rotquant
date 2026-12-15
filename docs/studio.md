@@ -99,6 +99,20 @@ uv run --no-sync python -m rotquant.colab resume "$receipt" --restore-session re
 
 Recovery verifies the signed job identity and downloaded bytes. It will restore a missing output directory and refuse changes to existing files. A heartbeat alone shows an unverified snapshot, marked stale after two minutes. To continue a running study or approve outstanding document reservations, **Reconnect** to the original runtime. A replacement runtime can retrieve a finished archive only. It cannot restart interrupted GPU work.
 
+### Reuse model files across Colab sessions
+
+For repeated studies of the same dense model, put a complete Hugging Face safetensors folder under `models/` in the selected volume once. For example, `/content/drive/MyDrive/rotquant/models/dense-1/` should contain `config.json`, the tokenizer and either `model.safetensors` or the index and all its shards. Use regular files, including in place of any Hub cache links.
+
+Choose **Use mounted model** and enter `dense-1` as the model folder. **Inspect model** reads only the config and optional shard index. For a study, choose a development file explicitly. The worker checks available disk, copies the selected files to runtime storage and verifies their hashes before loading. The study uses the staged copy offline. The worker still needs its Python dependencies. No model files travel from your Mac and the runtime leaves the source directory unchanged.
+
+```bash
+uv run --no-sync python -m rotquant.colab run recipes/local-dense.json \
+  --session my-session --volume /content/drive/MyDrive/rotquant \
+  --volume-model dense-1 --data ./development.jsonl --tiers RQ1,RQ4 --rounds 2
+```
+
+The local `output/results/staged-model.json` records the actual file sizes and hashes. Compare that inventory when reusing a name across experiments. The name alone does not pin a revision. For the published Qwen4 hybrid packages use **Serve** and the [dedicated evaluation](qwen4_fidelity.md).
+
 ### CLI and Python API
 
 Replace `my-session` with an existing GPU session. This example submits one development study. Omit `--detach` to monitor and collect in the same command.
@@ -145,6 +159,8 @@ On Apple Silicon, choose the **12 GB** (11.994 GB) or **15 GB** (14.998 GB) publ
 Click **Start server**. The first start may download the package and build the Metal runtime. Studio checks server health and the expected model ID. **Copy URL** copies the local OpenAI-compatible base URL, including `/v1`. The port starts at 8125 and can change. Use that URL in the [API examples](qwen4_quickstart.md#use-the-local-api). Stop the server before switching releases or resizing context.
 
 **Run settings** includes Balanced, Precise and Creative presets, sampling parameters, penalties, seed, maximum output, system prompt and stop sequences. Low reasoning uses a 512-token budget. **Save settings** stores the numeric sampling settings and toggles per release in `~/Library/Application Support/RotQuant/Studio/chat-<release>.json` on macOS. Chat text, system prompts and stop sequences stay in memory. Use **Retry** to replace the latest answer. Per-turn usage and speed appear when reported by the server.
+
+Expand the timing line under a reply to see prompt tokens, KV cache reuse, prefill speed and the finish reason when available. Studio measures elapsed time from launching the local request. **First model output** includes streamed reasoning. **First visible answer** measures the wait until answer text arrives. The server's decode rate covers generation. Cache reuse counts tokens and does not indicate KV compression. Retrying a turn replaces its measurements and preserves earlier turns.
 
 **System** displays local CPU, GPU, memory and disk readings. Adjust the reserve or pause live updates there. **Appearance** previews icons and accent colours for the current workspace. Changing a preview leaves the packaged app icon unchanged.
 

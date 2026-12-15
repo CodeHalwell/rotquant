@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 from . import sdk
-from .colab_bundle import _plain, build_bundle, restore_bundle
+from .colab_bundle import _plain, build_bundle, check_volume_model, restore_bundle
 from .colab_persistence import archived_status, bind_archive, mounted_job
 from .colab_transfer import remote_transfer, transfer
 from .colab_worker import digest, write
@@ -71,6 +71,12 @@ def _remote(action, job, values):
             archive.extractall(root)
         # Only the verified upload for this new job is disposable.
         source.unlink()
+        selection = root / "volume-model.json"
+        requested = values.get("volume_model")
+        expected = {"name": requested, "plan_only": "--plan-only" in values["argv"]}
+        actual = json.loads(selection.read_bytes()) if selection.is_file() else None
+        if actual != (expected if requested is not None else None):
+            raise ValueError("Mounted model selection changed after upload")
         (root / "job.json").write_text(json.dumps(values))
         state.write_text(json.dumps({"state": "submitted"}))
         with (root / "run.log").open("xb") as log:
@@ -223,6 +229,10 @@ def _receipt(path):
         _volume(r["volume"])
         if r["owned"]:
             raise ValueError("A mounted volume requires an existing runtime")
+    if "volume_model" in r:
+        check_volume_model(r["volume_model"])
+        if not r.get("volume"):
+            raise ValueError("A mounted model requires a volume")
     return r
 
 
@@ -232,6 +242,7 @@ def submit(
     session=None,
     new_gpu=None,
     volume=None,
+    volume_model=None,
     model=None,
     data=None,
     holdout_data=None,
@@ -266,6 +277,12 @@ def submit(
         if new_gpu:
             raise ValueError("Attach the volume to an existing Colab session first")
         volume = _volume(volume)
+    if volume_model is not None:
+        check_volume_model(volume_model, model=model, upload_model=upload_model)
+        if volume is None:
+            raise ValueError("A mounted model requires a volume")
+        if not plan_only and data is None:
+            raise ValueError("Provide development data for a mounted model")
     # Resolve host paths exactly as a local study would, before the bundle
     # redirects all worker I/O into its private Colab directory.
     recipe = Path(recipe).expanduser().absolute()
@@ -314,6 +331,7 @@ def submit(
             source,
             Path(recipe),
             model=model,
+            volume_model=volume_model,
             data=data,
             holdout_data=holdout_data,
             confirm=confirm,
@@ -345,6 +363,9 @@ def submit(
         }
         if volume is not None:
             r["volume"] = volume
+        if volume_model is not None:
+            r["volume_model"] = volume_model
+            progress(f"Staging models/{volume_model} from the volume on {session}")
         if new_gpu:
             progress(f"Requesting {new_gpu} for {session}")
             _call("new", "-s", session, "--gpu", new_gpu, timeout=600)
@@ -353,7 +374,15 @@ def submit(
             transfer(r, source, info["bytes"], progress, call=_call, execute=_exec)
             path.write_text(json.dumps(r, indent=2))
             progress(f"Preparing remote worker. Receipt {path}")
-            _exec(r, "start", argv=argv, weights=weights, confirm=confirm, volume=volume)
+            _exec(
+                r,
+                "start",
+                argv=argv,
+                weights=weights,
+                confirm=confirm,
+                volume=volume,
+                volume_model=volume_model,
+            )
             progress(f"Submitted to Colab. Reconnect with {path}")
         except Exception:
             if new_gpu and not path.exists():
@@ -517,6 +546,14 @@ def _collect(r, detail, progress, *, restore_session=None):
             pending.rename(marker)
     if detail["state"] == "complete":
         _verify_confirmations(r, dest)
+        if r.get("volume_model"):
+            staged = json.loads((dest / "results/staged-model.json").read_bytes())
+            if (
+                staged.get("format") != "rotquant-staged-model-v1"
+                or staged.get("volume_model") != r["volume_model"]
+            ):
+                raise ValueError("Collected result does not match the selected mounted model")
+            detail["volume_model"] = r["volume_model"]
     dev = dest / "results/development.json"
     if dev.is_file():
         hashes = json.loads(dev.read_bytes())
@@ -597,6 +634,7 @@ def main(argv=None):
     target = launch.add_mutually_exclusive_group(required=True)
     target.add_argument("--session")
     target.add_argument("--new-gpu", choices=GPUS)
+    launch.add_argument("--volume-model", metavar="NAME", help="Stage models/NAME from --volume")
     for name in ("model", "data", "output-root", "holdout-data", "holdout-ledger", "volume"):
         launch.add_argument("--" + name)
     launch.add_argument("--tiers", type=lambda s: s.split(","), default=tuple(TIERS))

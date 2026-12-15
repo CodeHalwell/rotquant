@@ -33,25 +33,29 @@ pub struct Colab {
     // Selecting Colab alone must never request a new runtime.
     pub new_gpu: Option<&'static str>,
     pub upload_model: bool,
+    pub volume_model: Option<String>,
+    // Preserve a typed Hub ID or local folder when the mounted source is selected.
+    pub(crate) model_draft: String,
     pub weights: bool,
     pub offline: bool,
     pub volume: Volume,
 }
 
+fn valid_name(name: &str) -> bool {
+    name.len() <= 96
+        && name
+            .as_bytes()
+            .first()
+            .is_some_and(u8::is_ascii_alphanumeric)
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+}
+
 impl Colab {
     pub fn existing_session(&self) -> Result<&str, String> {
         let name = self.session.trim();
-        if !self.enabled
-            || self.new_gpu.is_some()
-            || name.len() > 96
-            || !name
-                .as_bytes()
-                .first()
-                .is_some_and(u8::is_ascii_alphanumeric)
-            || !name
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
-        {
+        if !self.enabled || self.new_gpu.is_some() || !valid_name(name) {
             return Err("Enter an existing Colab session name.".into());
         }
         Ok(name)
@@ -96,6 +100,51 @@ pub struct Run {
     pub confirm: bool,
     pub offline: bool,
     pub colab: Colab,
+}
+
+impl Run {
+    pub fn use_volume_model(&mut self, selected: bool) {
+        if selected == self.colab.volume_model.is_some() {
+            return;
+        }
+        self.colab.upload_model = false;
+        if selected {
+            self.colab.model_draft = std::mem::take(&mut self.model);
+            self.colab.volume_model = Some(String::new());
+        } else {
+            self.colab.volume_model = None;
+            self.model = std::mem::take(&mut self.colab.model_draft);
+        }
+    }
+
+    pub fn volume_model_path(&self) -> Result<Option<String>, String> {
+        let Some(name) = self
+            .colab
+            .volume_model
+            .as_deref()
+            .filter(|_| self.colab.enabled)
+        else {
+            return Ok(None);
+        };
+        if self.colab.upload_model || !self.model.trim().is_empty() {
+            return Err("Choose only one source for the Colab model.".into());
+        }
+        let volume = self
+            .colab
+            .volume_path()?
+            .ok_or("Choose an existing mounted volume.")?;
+        if !valid_name(name) {
+            return Err("Enter a folder name of up to 96 characters. Start with a letter or digit and use only A–Z, a–z, 0–9, dot, dash or underscore.".into());
+        }
+        Ok(Some(format!("{volume}/models/{name}")))
+    }
+
+    pub fn check_volume_model(&self, study: bool) -> Result<(), String> {
+        if self.volume_model_path()?.is_some() && study && self.data.trim().is_empty() {
+            return Err("Select a development file for this offline mounted model.".into());
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -222,6 +271,10 @@ fn colab_run(root: &Path, recipe: &Path, run: &Run, study: bool) -> Result<Comma
     if let Some(path) = options.volume_path()? {
         cmd.args(["--volume", path]);
     }
+    run.check_volume_model(study)?;
+    if let Some(name) = &options.volume_model {
+        cmd.args(["--volume-model", name]);
+    }
     let model = run.model.trim();
     let local = !model.is_empty()
         && (Path::new(model).is_absolute()
@@ -275,7 +328,7 @@ fn run_command(root: &Path, run: &Run, study: bool) -> Result<Command, String> {
         }
     }
     let offline = if remote {
-        run.colab.offline
+        run.colab.offline || run.colab.volume_model.is_some()
     } else {
         run.offline
     };
@@ -496,8 +549,9 @@ fn result(pipe: impl Read, kind: Kind, tx: &SyncSender<Notice>) -> io::Result<()
     )
 }
 
-fn stream(pipe: impl Read, tx: &SyncSender<Notice>) -> io::Result<()> {
-    let mut text_received = false;
+fn stream(pipe: impl Read, tx: &SyncSender<Notice>, started: Instant) -> io::Result<()> {
+    let mut first_delta = None;
+    let mut first_answer = None;
     let mut stats = serde_json::Map::new();
     for line in BufReader::new(pipe).lines() {
         let line = line?;
@@ -507,14 +561,20 @@ fn stream(pipe: impl Read, tx: &SyncSender<Notice>) -> io::Result<()> {
         }
         let data = line.strip_prefix("data:").unwrap_or(line).trim();
         if data == "[DONE]" {
-            if !stats.is_empty() {
-                send(tx, Event::Usage(Value::Object(stats)))?;
-            }
-            if !text_received {
+            if first_answer.is_none() {
                 return Err(io::Error::other(
                     "The model returned no answer text. Check the token limit and retry.",
                 ));
             }
+            stats.insert(
+                "client".into(),
+                json!({
+                    "first_delta_ms": first_delta,
+                    "first_answer_ms": first_answer,
+                    "elapsed_ms": started.elapsed().as_secs_f64() * 1000.,
+                }),
+            );
+            send(tx, Event::Usage(Value::Object(stats)))?;
             let _ = tx.send(Notice::StreamEnd);
             return Ok(());
         }
@@ -534,11 +594,25 @@ fn stream(pipe: impl Read, tx: &SyncSender<Notice>) -> io::Result<()> {
                 stats.insert(key.to_owned(), item[key].clone());
             }
         }
-        if let Some(content) = item["choices"][0]["delta"]["content"]
-            .as_str()
-            .filter(|v| !v.is_empty())
+        let choice = &item["choices"][0];
+        if let Some(reason) = choice["finish_reason"].as_str()
+            && matches!(reason, "stop" | "length" | "tool_calls" | "content_filter")
         {
-            text_received = true;
+            stats.insert("finish".into(), json!(reason));
+        }
+        let delta = &choice["delta"];
+        let now = started.elapsed().as_secs_f64() * 1000.;
+        if delta["reasoning_content"]
+            .as_str()
+            .is_some_and(|s| !s.is_empty())
+        {
+            first_delta.get_or_insert(now);
+        }
+        if let Some(content) = delta["content"].as_str().filter(|v| !v.is_empty()) {
+            first_delta.get_or_insert(now);
+            if !content.trim().is_empty() {
+                first_answer.get_or_insert(now);
+            }
             send(tx, Event::Delta(content.to_owned()))?;
         }
     }
@@ -579,6 +653,7 @@ impl Task {
             use std::os::unix::process::CommandExt;
             command.process_group(0);
         }
+        let started = Instant::now();
         let mut child = command
             .current_dir(root)
             .stdin(if body.is_some() {
@@ -606,7 +681,7 @@ impl Task {
         worker(tx, move |tx| match kind {
             Kind::Server | Kind::Mount => logs(stdout, kind, tx),
             Kind::Job | Kind::Storage => result(stdout, kind, tx),
-            Kind::Chat => stream(stdout, tx),
+            Kind::Chat => stream(stdout, tx, started),
         });
         Ok(Self {
             child,
@@ -1088,6 +1163,90 @@ mod tests {
     }
 
     #[test]
+    fn colab_mounted_model_is_exclusive_offline_and_only_needs_data_for_studies() {
+        let mut run = remote_run();
+        run.colab.session = "existing".into();
+        run.colab.volume = Volume::Drive;
+        run.colab.upload_model = true;
+        run.use_volume_model(true);
+        assert!(!run.colab.upload_model && run.model.is_empty());
+        assert!(run_command(&root(), &run, false).is_err());
+        run.colab.volume_model = Some("Qwen3.5-4B_seed0".into());
+        assert_eq!(
+            run.volume_model_path().unwrap(),
+            Some(format!("{DRIVE}/models/Qwen3.5-4B_seed0"))
+        );
+        for study in [true, false] {
+            let argv = args(run_command(&root(), &run, study).unwrap());
+            assert!(argv.windows(2).any(|p| p == ["--volume", DRIVE]));
+            assert!(
+                argv.windows(2)
+                    .any(|p| p == ["--volume-model", "Qwen3.5-4B_seed0"])
+            );
+            assert!(argv.iter().any(|p| p == "--offline"));
+            assert_eq!(argv.iter().any(|p| p == "--plan-only"), !study);
+            assert!(
+                !argv
+                    .iter()
+                    .any(|p| p.starts_with("--model") || p == "--upload-model")
+            );
+        }
+        run.data.clear();
+        assert!(
+            run_command(&root(), &run, true)
+                .unwrap_err()
+                .contains("development")
+        );
+        assert!(run_command(&root(), &run, false).is_ok());
+        run.use_volume_model(false);
+        assert_eq!(run.model, "Qwen/Qwen2.5-0.5B");
+        assert!(!run.colab.upload_model);
+        let flags = args(run_command(&root(), &run, false).unwrap());
+        assert!(flags.iter().any(|s| s == "--model=Qwen/Qwen2.5-0.5B"));
+        assert!(
+            !flags
+                .iter()
+                .any(|s| s == "--volume-model" || s == "--offline")
+        );
+    }
+
+    #[test]
+    fn colab_mounted_model_refuses_missing_mount_ambiguous_source_or_bad_name() {
+        let mut run = remote_run();
+        run.colab.session = "existing".into();
+        run.use_volume_model(true);
+        run.colab.volume_model = Some("model".into());
+        assert!(run_command(&root(), &run, true).is_err());
+        run.colab.volume = Volume::Custom("/mnt/drive/data".into());
+        for bad in [
+            "",
+            " ",
+            ".hidden",
+            "-flag",
+            "../file",
+            "a/b",
+            "a b",
+            "dir\\name",
+            "π",
+            "a\n",
+            &"a".repeat(97),
+        ] {
+            run.colab.volume_model = Some(bad.into());
+            assert!(run_command(&root(), &run, true).is_err(), "{bad}");
+        }
+        run.colab.volume_model = Some("a".repeat(96));
+        assert!(run_command(&root(), &run, true).is_ok());
+        run.colab.upload_model = true;
+        assert!(run_command(&root(), &run, true).is_err());
+        run.colab.upload_model = false;
+        run.model = "org/base".into();
+        assert!(run_command(&root(), &run, true).is_err());
+        run.model.clear();
+        run.colab.new_gpu = Some("T4");
+        assert!(run_command(&root(), &run, false).is_err());
+    }
+
+    #[test]
     fn colab_storage_checks_and_runs_never_mount_implicitly() {
         let mut run = remote_run();
         run.colab.session = "existing".into();
@@ -1418,11 +1577,15 @@ mod tests {
             "data: {\"usage\":{\"completion_tokens\":28},\"choices\":[]}\n",
             "data: [DONE]\n"
         );
-        stream(chunks.as_bytes(), &tx).unwrap();
+        stream(chunks.as_bytes(), &tx, Instant::now()).unwrap();
         assert!(matches!(rx.recv().unwrap(), Notice::Send(Event::Delta(s)) if s=="answer"));
         assert!(
             matches!(rx.recv().unwrap(), Notice::Send(Event::Usage(data))
-            if data["timings"]["predicted_per_second"]==26.75 && data["usage"]["completion_tokens"]==28)
+            if data["timings"]["predicted_per_second"]==26.75 && data["usage"]["completion_tokens"]==28
+                && data["client"]["first_answer_ms"].is_number()
+                && data["client"]["first_answer_ms"].as_f64() >= data["client"]["first_delta_ms"].as_f64()
+                && data["client"]["elapsed_ms"].as_f64() >= data["client"]["first_answer_ms"].as_f64()
+                && !data.to_string().contains("thinking"))
         );
         assert!(matches!(rx.recv().unwrap(), Notice::StreamEnd));
     }
@@ -1431,11 +1594,16 @@ mod tests {
     fn stream_requires_answer_and_completion_marker() {
         let (tx, rx) = mpsc::sync_channel(8);
         let line = "data: {\"choices\":[{\"delta\":{\"content\":\"partial\"}}]}\n";
-        assert!(stream(line.as_bytes(), &tx).is_err());
+        assert!(stream(line.as_bytes(), &tx, Instant::now()).is_err());
         assert!(matches!(rx.recv().unwrap(),Notice::Send(Event::Delta(x)) if x=="partial"));
-        assert!(stream("data: [DONE]\n".as_bytes(), &tx).is_err());
-        assert!(stream("data: invalid\n".as_bytes(), &tx).is_err());
-        let err = stream(r#"{"error":{"message":"context full"}}"#.as_bytes(), &tx).unwrap_err();
+        assert!(stream("data: [DONE]\n".as_bytes(), &tx, Instant::now()).is_err());
+        assert!(stream("data: invalid\n".as_bytes(), &tx, Instant::now()).is_err());
+        let err = stream(
+            r#"{"error":{"message":"context full"}}"#.as_bytes(),
+            &tx,
+            Instant::now(),
+        )
+        .unwrap_err();
         assert!(err.to_string().contains("context full"));
     }
 
@@ -1578,7 +1746,10 @@ mod tests {
             .unwrap();
         let events = drive(&mut engine, |e| !e.active(Kind::Chat));
         assert!(
-            matches!(&events[..],[Event::Delta(a),Event::Delta(b),Event::Finished(Kind::Chat,true,_)] if a=="hello " && b=="world"),
+            matches!(&events[..],[Event::Delta(a),Event::Delta(b), Event::Usage(details), Event::Finished(Kind::Chat,true,_)]
+                if a=="hello " && b=="world"
+                && details["client"]["first_answer_ms"].is_number()
+                && details["usage"].is_null() && details["timings"].is_null()),
             "{events:?}"
         );
         server.join().unwrap();

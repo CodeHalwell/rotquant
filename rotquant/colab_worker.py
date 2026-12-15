@@ -61,7 +61,6 @@ def launch(job):
         ],
         check=True,
     )
-    set_status("running")
     env = dict(
         os.environ,
         PYTHONPATH=str(Path.cwd()),
@@ -72,6 +71,10 @@ def launch(job):
         MKL_NUM_THREADS="2",
         PYTHONUNBUFFERED="1",
     )
+    if job.get("volume_model") is not None:
+        env.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+    else:
+        set_status("running")
     with open("result.json", "xb") as f:
         return subprocess.run(
             [python, "-u", "-m", "rotquant.colab_worker", "study"], stdout=f, env=env, check=False
@@ -87,6 +90,21 @@ def study(job):
     if not torch.cuda.is_available():
         raise RuntimeError("Connect a Colab GPU runtime")
     print(f"GPU  {torch.cuda.get_device_name()}  /  PyTorch {torch.__version__}", file=sys.stderr)
+    if job.get("volume_model") is not None:
+        from .colab_model import stage_volume_model
+
+        previous = 0
+
+        def progress(done, total):
+            nonlocal previous
+            if done in (0, total) or done - previous >= 256 << 20:
+                previous = done
+                set_status("preparing", phase="staging_model", staged_bytes=done, model_bytes=total)
+                print(f"Staging model  {done:,} / {total:,} bytes", file=sys.stderr, flush=True)
+
+        record = stage_volume_model(job, progress=progress)
+        print(f"Verified {len(record['files'])} staged model files", file=sys.stderr, flush=True)
+        set_status("running")
     development = set()
 
     def register(dev, confirm, run_id, skip):

@@ -151,7 +151,12 @@ impl Settings {
     }
 
     pub fn record(&mut self, model: &str, data: &Value) {
-        self.profile(model).usage = Some(Usage::from_server(data));
+        let profile = self.profile(model);
+        if let Some((index, context)) = profile.pending.take() {
+            profile
+                .usage
+                .insert(index, (context, Usage::from_server(data)));
+        }
     }
 }
 
@@ -160,6 +165,7 @@ struct Usage {
     output: Option<u64>,
     decode_ms: Option<f64>,
     rate: Option<f64>,
+    details: Vec<(&'static str, String)>,
 }
 
 impl Usage {
@@ -174,6 +180,40 @@ impl Usage {
         let output = usage["completion_tokens"]
             .as_u64()
             .or_else(|| times["predicted_n"].as_u64());
+        let cached = times["cache_n"]
+            .as_u64()
+            .or_else(|| usage["prompt_tokens_details"]["cached_tokens"].as_u64())
+            .filter(|n| prompt.is_none_or(|total| *n <= total));
+        let mut details = Vec::new();
+        if let Some(total) = prompt {
+            details.push(("Prompt", format!("{total} tokens")));
+        }
+        if let Some(n) = cached {
+            let ratio = prompt.filter(|&t| t > 0).map_or(String::new(), |total| {
+                format!(" ({:.0}%)", 100. * n as f64 / total as f64)
+            });
+            details.push(("Reused from KV cache", format!("{n} tokens{ratio}")));
+        }
+        let client = &data["client"];
+        for (label, value) in [
+            ("Prefill", &times["prompt_ms"]),
+            ("First model output", &client["first_delta_ms"]),
+            ("First visible answer", &client["first_answer_ms"]),
+            ("Total elapsed", &client["elapsed_ms"]),
+        ] {
+            if let Some(ms) = value.as_f64().filter(|x| x.is_finite() && *x >= 0.) {
+                details.push((label, format!("{ms:.0} ms")));
+            }
+        }
+        if let Some(speed) = times["prompt_per_second"]
+            .as_f64()
+            .filter(|v| v.is_finite() && *v > 0.)
+        {
+            details.push(("Prefill speed", format!("{speed:.1} tokens/s")));
+        }
+        if let Some(reason) = data["finish"].as_str() {
+            details.push(("Finish reason", reason.to_owned()));
+        }
         let decode_ms = times["predicted_ms"]
             .as_f64()
             .filter(|v| v.is_finite() && *v > 0.);
@@ -190,6 +230,7 @@ impl Usage {
             output,
             decode_ms,
             rate,
+            details,
         }
     }
 
@@ -222,7 +263,8 @@ pub struct Profile {
     error: Option<String>,
     system: String,
     stops: String,
-    usage: Option<Usage>,
+    usage: HashMap<usize, (u32, Usage)>,
+    pending: Option<(usize, u32)>,
 }
 
 impl Profile {
@@ -262,12 +304,42 @@ impl Profile {
         self.controls.enter_sends
     }
     pub fn reset_usage(&mut self) {
-        self.usage = None;
+        self.usage.clear();
+        self.pending = None;
     }
-    pub fn summary(&self, context: u32) -> String {
-        self.usage.as_ref().map_or_else(String::new, |u| {
-            u.summary(context, self.controls.show_context)
-        })
+    pub fn begin_reply(&mut self, index: usize, context: u32) {
+        self.usage.retain(|&i, _| i < index);
+        self.pending = Some((index, context));
+    }
+    fn summary(&self, index: usize) -> String {
+        self.usage
+            .get(&index)
+            .map_or_else(String::new, |(context, u)| {
+                u.summary(*context, self.controls.show_context)
+            })
+    }
+    pub fn response_details(&self, ui: &mut Ui, index: usize) {
+        let Some((_, usage)) = self.usage.get(&index) else {
+            return;
+        };
+        let summary = self.summary(index);
+        let title = if summary.is_empty() {
+            "Response details".to_owned()
+        } else {
+            summary
+        };
+        eframe::egui::CollapsingHeader::new(mono(title, MUTED))
+            .id_salt(("timing",index))
+            .show(ui, |ui| {
+                Grid::new(("metrics",index)).num_columns(2).show(ui, |ui| {
+                    for (label,value) in &usage.details {
+                        ui.label(small(*label));
+                        ui.label(mono(value,MUTED));
+                        ui.end_row();
+                    }
+                });
+                ui.label(small("Output includes reasoning tokens. First visible answer excludes hidden reasoning. Times start at local request launch."));
+            });
     }
 
     pub fn request(&self, history: &[Value], context: u32) -> Value {
@@ -523,17 +595,18 @@ mod tests {
             "usage":{"prompt_tokens":98,"completion_tokens":42},
             "timings":{"predicted_n":42,"predicted_ms":1000,"predicted_per_second":40.96}
         });
+        prefs.profile("first").begin_reply(1, 8192);
         prefs.record("first", &record);
         let p = prefs.profile("first");
-        let text = p.summary(8192);
+        let text = p.summary(1);
         assert!(
             text.contains("40.96 tokens/s")
                 && text.contains("42 tokens")
                 && text.contains("140 / 8192")
         );
         p.controls.show_context = false;
-        assert!(!p.summary(8192).contains("context"));
-        assert!(prefs.profile("other").summary(8192).is_empty());
+        assert!(!p.summary(1).contains("context"));
+        assert!(prefs.profile("other").summary(1).is_empty());
         let t = Usage::from_server(&json!({"timings":{"predicted_n":9,"predicted_ms":200}}));
         assert_eq!(t.rate, Some(40.));
         assert!(
@@ -542,6 +615,46 @@ mod tests {
                 .is_empty()
         );
         prefs.profile("first").reset_usage();
-        assert!(prefs.profile("first").summary(8192).is_empty());
+        assert!(prefs.profile("first").summary(1).is_empty());
+    }
+
+    #[test]
+    fn chat_timings_preserve_measured_zero_and_keep_older_turns_on_retry() {
+        let mut prefs = Settings::default();
+        let record = json!({
+            "usage":{"prompt_tokens":40,"completion_tokens":10,"prompt_tokens_details":{"cached_tokens":30}},
+            "timings":{"cache_n":0,"prompt_ms":25,"prompt_per_second":1600},
+            "client":{"first_delta_ms":27.1,"first_answer_ms":111.8,"elapsed_ms":245.},
+            "finish":"stop"
+        });
+        prefs.profile("m").begin_reply(1, 2048);
+        prefs.record("m", &record);
+        prefs.profile("m").begin_reply(3, 4096);
+        prefs.record("m", &json!({"usage":record["usage"]}));
+        let p = prefs.profile("m");
+        assert!(p.summary(1).contains("50 / 2048"));
+        assert!(p.summary(3).contains("50 / 4096"));
+        let has = |index: usize, k: &str, v: &str| {
+            p.usage[&index]
+                .1
+                .details
+                .iter()
+                .any(|(a, b)| *a == k && b == v)
+        };
+        assert!(has(1, "Reused from KV cache", "0 tokens (0%)"));
+        assert!(has(3, "Reused from KV cache", "30 tokens (75%)"));
+        assert!(has(1, "First visible answer", "112 ms"));
+        assert!(has(1, "First model output", "27 ms"));
+        assert!(has(1, "Finish reason", "stop"));
+        p.begin_reply(3, 4096);
+        assert!(p.summary(3).is_empty());
+        assert!(!p.summary(1).is_empty());
+        assert!(Usage::from_server(&json!({})).details.is_empty());
+        assert!(
+            Usage::from_server(&json!({"usage":{"prompt_tokens":2},"timings":{"cache_n":3}}))
+                .details
+                .iter()
+                .all(|(k, _)| *k != "Reused from KV cache")
+        );
     }
 }

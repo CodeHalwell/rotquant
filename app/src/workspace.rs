@@ -11,6 +11,14 @@ fn toggle(tiers: &mut Vec<String>, tier: &str) {
     }
 }
 
+fn select_backend(run: &mut Run, remote: bool) {
+    if remote != run.colab.enabled {
+        run.use_volume_model(false);
+        run.colab.upload_model = false;
+        run.colab.enabled = remote;
+    }
+}
+
 fn colab_controls(ui: &mut Ui, cloud: &mut engine::Colab) {
     ui.horizontal_wrapped(|ui| {
         if ui
@@ -19,7 +27,14 @@ fn colab_controls(ui: &mut Ui, cloud: &mut engine::Colab) {
         {
             cloud.new_gpu = None;
         }
-        if ui.radio(cloud.new_gpu.is_some(), "New GPU").clicked() {
+        if ui
+            .add_enabled(
+                cloud.volume_model.is_none(),
+                RadioButton::new(cloud.new_gpu.is_some(), "New GPU"),
+            )
+            .on_disabled_hover_text("Deselect Use mounted model to request a new GPU.")
+            .clicked()
+        {
             cloud.new_gpu.get_or_insert("T4");
             cloud.volume = engine::Volume::Runtime;
         }
@@ -52,6 +67,7 @@ fn colab_controls(ui: &mut Ui, cloud: &mut engine::Colab) {
 
 fn model_and_data(ui: &mut Ui, run: &mut Run) {
     let remote = run.colab.enabled;
+    let archive = remote && run.colab.volume != engine::Volume::Runtime;
     card(ui, |ui| {
         ui.label(bold("Model and data", 18., WHITE));
         ui.add_space(1.);
@@ -62,21 +78,60 @@ fn model_and_data(ui: &mut Ui, run: &mut Run) {
             "Choose a RotQuant recipe",
             false,
         );
-        field(
-            ui,
-            "Source model",
-            &mut run.model,
-            if remote {
-                "Hub ID such as Qwen/Qwen2.5-0.5B or local folder"
-            } else {
-                "Local Hugging Face directory or leave blank for recipe"
-            },
-            true,
-        );
+        let mut mounted = remote && run.colab.volume_model.is_some();
+        if (archive || mounted)
+            && ui
+                .add_enabled(
+                    mounted || matches!(run.colab.volume_path(), Ok(Some(_))),
+                    Checkbox::new(&mut mounted, "Use mounted model"),
+                )
+                .on_disabled_hover_text("Select an existing session and a mounted folder.")
+                .changed()
+        {
+            run.use_volume_model(mounted);
+        }
+        if mounted && let Some(name) = &mut run.colab.volume_model {
+            ui.horizontal(|ui| {
+                ui.add_sized(
+                    [124., 32.],
+                    Label::new(small("Model folder")).halign(Align::Min),
+                );
+                ui.add(
+                    TextEdit::singleline(name)
+                        .desired_width(f32::INFINITY)
+                        .hint_text("Folder name, e.g. qwen35-4b")
+                        .margin(Margin::symmetric(10, 8)),
+                );
+            });
+            match run.volume_model_path() {
+                Ok(Some(path)) => {
+                    ui.add(Label::new(mono(path, WHITE)).wrap().selectable(true));
+                }
+                Err(msg) => {
+                    ui.colored_label(ERROR, msg);
+                }
+                _ => {}
+            }
+            ui.label(small("Place the safetensors, tokenizer and config together in this folder. Colab stages them on runtime disk and runs offline."));
+        } else {
+            field(
+                ui,
+                "Source model",
+                &mut run.model,
+                if remote {
+                    "Hub ID such as Qwen/Qwen2.5-0.5B or local folder"
+                } else {
+                    "Local Hugging Face directory or leave blank for recipe"
+                },
+                true,
+            );
+        }
         if remote {
-            let archive = run.colab.volume != engine::Volume::Runtime;
             ui.horizontal_wrapped(|ui| {
-                ui.checkbox(&mut run.colab.upload_model, "Upload local model to Colab");
+                ui.add_enabled(
+                    !mounted,
+                    Checkbox::new(&mut run.colab.upload_model, "Upload local model to Colab"),
+                );
                 ui.checkbox(
                     &mut run.colab.weights,
                     if archive {
@@ -97,7 +152,11 @@ fn model_and_data(ui: &mut Ui, run: &mut Run) {
             ui,
             "Development",
             &mut run.data,
-            "Development JSONL from the recipe",
+            if mounted {
+                "Choose a development file for the offline study"
+            } else {
+                "Development JSONL from the recipe"
+            },
             false,
         );
         ui.collapsing("Storage and network", |ui| {
@@ -124,7 +183,9 @@ fn model_and_data(ui: &mut Ui, run: &mut Run) {
                 "Recipe SQLite file",
                 false,
             );
-            if remote {
+            if mounted {
+                ui.label(small("Mounted models always use offline mode."));
+            } else if remote {
                 ui.checkbox(&mut run.colab.offline, "Use only cached Hub files on Colab");
             } else {
                 ui.checkbox(&mut run.offline, "Force local files only");
@@ -177,6 +238,10 @@ impl Studio {
         }
     }
     fn start(&mut self, plan: bool) {
+        if let Err(e) = self.run.check_volume_model(!plan) {
+            self.error = Some(e);
+            return;
+        }
         let prepared = match self.planner.prepare(&self.run, &crate::root()) {
             Ok(run) => run,
             Err(error) => {
@@ -250,8 +315,10 @@ impl Studio {
         ui.add_enabled_ui(!active, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.label(small("Run on"));
-                ui.selectable_value(&mut self.run.colab.enabled, false, "Local");
-                ui.selectable_value(&mut self.run.colab.enabled, true, "Google Colab");
+                let mut remote = self.run.colab.enabled;
+                ui.selectable_value(&mut remote, false, "Local");
+                ui.selectable_value(&mut remote, true, "Google Colab");
+                select_backend(&mut self.run, remote);
                 if self.run.colab.enabled
                     && ui
                         .button("Reconnect")
@@ -566,11 +633,8 @@ impl Studio {
                         } else {
                             ui.add(Label::new(content).wrap().selectable(true));
                         }
-                        if last && !user && !chatting {
-                            let stats = profile.summary(context);
-                            if !stats.is_empty() {
-                                ui.label(mono(stats, MUTED));
-                            }
+                        if !user && !(last && chatting) {
+                            profile.response_details(ui, index);
                         }
                         ui.add_space(5.);
                     }
@@ -623,7 +687,7 @@ impl Studio {
                     if clear_draft {
                         self.draft.clear();
                     }
-                    profile.reset_usage();
+                    profile.begin_reply(history.len(), context);
                     self.messages = history;
                     self.messages.push(json!({"role":"assistant","content":""}));
                 }
@@ -670,6 +734,22 @@ impl Studio {
                 });
         });
     }
+}
+
+#[test]
+fn backend_switch_restores_the_direct_source_and_requires_fresh_upload_consent() {
+    let mut run = Run {
+        model: "/local/model".into(),
+        ..Default::default()
+    };
+    select_backend(&mut run, true);
+    run.colab.upload_model = true;
+    run.use_volume_model(true);
+    run.colab.volume_model = Some("different-model".into());
+    select_backend(&mut run, false);
+    assert_eq!(run.model, "/local/model");
+    select_backend(&mut run, true);
+    assert!(run.colab.volume_model.is_none() && !run.colab.upload_model);
 }
 
 #[test]

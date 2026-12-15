@@ -15,6 +15,7 @@ from rotquant import colab_mcp as mcp
 
 JOB = "rq-0123456789abcdef"
 VOLUME = "/content/drive/Shareddrives/Study Group/rotquant"
+SNAPSHOT = "Qwen3.5-4B_v1"
 RECIPE = {"format": "rotquant-recipe-v1", "model": "org/base", "revision": "a" * 40}
 CORPUS = [
     {"text": "Public text", "split": s, "id": "ignored"} for s in ["calibration", "selection"]
@@ -127,6 +128,62 @@ def test_operator_volume_is_a_remote_folder_only(server, volume):
         mcp.ColabTools(server.root, server.session, volume)
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "",
+        ".",
+        "../other",
+        "org/other",
+        "/mnt/data",
+        "--model",
+        "name name",
+        "a" * 97,
+        "hf_" + "x" * 25,
+        "name\n",
+        True,
+    ],
+)
+def test_volume_model_rejects_paths_and_invalid_names(server, name):
+    with pytest.raises(ValueError, match="model"):
+        mcp.ColabTools(server.root, server.session, VOLUME, name)
+
+
+def test_volume_model_requires_operator_volume(server):
+    with pytest.raises(ValueError, match="volume"):
+        mcp.ColabTools(server.root, server.session, volume_model=SNAPSHOT)
+    with pytest.raises(SystemExit) as exc:
+        mcp.main(
+            ["--root", str(server.root), "--session", server.session, "--volume-model", SNAPSHOT]
+        )
+    assert exc.value.code == 2
+
+
+def test_volume_model_preserves_input_scope_and_requires_explicit_data(server):
+    tools = mcp.ColabTools(server.root, server.session, VOLUME, SNAPSHOT)
+    with pytest.raises(TypeError):
+        tools.start("base.json", volume_model="another")
+    with pytest.raises(ValueError, match="override"):
+        tools.start("base.json", model="org/another", plan_only=True)
+    with pytest.raises(ValueError, match="development"):
+        tools.start("base.json")
+    with pytest.raises(ValueError):
+        tools.start("base.json", data="../dev.jsonl")
+    (server.root / "bad.jsonl").write_text(json.dumps({"text": "private", "split": "test"}))
+    with pytest.raises(ValueError):
+        tools.start("base.json", data="bad.jsonl")
+    for edits in (
+        {"model": "../other"},
+        {"volume_model": "override"},
+        {"revision": "latest"},
+        {"data": "dev.jsonl"},
+        {"settings": {"reuse_text": "/private"}},
+    ):
+        (server.root / "bad.json").write_text(json.dumps({**RECIPE, **edits}))
+        with pytest.raises(ValueError):
+            tools.start("bad.json", plan_only=True)
+
+
 def test_storage_only_returns_projected_capacity(server, monkeypatch):
     tools = mcp.ColabTools(server.root, server.session, VOLUME)
 
@@ -219,6 +276,8 @@ def fake_backend(server, monkeypatch, *, plan=False):
     }
     if server.volume:
         info["volume"] = server.volume
+    if server.volume_model:
+        info["volume_model"] = server.volume_model
 
     def call(*args):
         calls.append(args)
@@ -233,12 +292,21 @@ def fake_backend(server, monkeypatch, *, plan=False):
             assert args[args.index("--output-root") + 1] == server.output
             assert args[args.index("--holdout-ledger") + 1] == server.output / "holdouts.sqlite3"
             actual = json.loads(args[1].read_bytes())
+            if server.volume_model:
+                assert args[args.index("--volume-model") + 1] == server.volume_model
+                assert (
+                    "--offline" in args and "--model" not in args and "--upload-model" not in args
+                )
+                assert actual == {"format": RECIPE["format"], "model": RECIPE["model"]}
+            else:
+                assert "--volume-model" not in args and "--offline" not in args
+                assert args[args.index("--model") + 1] == actual["model"]
+                assert actual == (
+                    RECIPE if plan else {"format": RECIPE["format"], "model": "org/new"}
+                )
             if plan:
                 assert "--plan-only" in args and "--data" not in args
-                assert actual == RECIPE
             else:
-                assert args[args.index("--model") + 1] == "org/new"
-                assert actual == {"format": RECIPE["format"], "model": "org/new"}
                 assert args[args.index("--tiers") + 1] == "RQ1,RQ4"
                 assert args[args.index("--rounds") + 1] == "2"
                 assert "ignored" not in args[args.index("--data") + 1].read_text()
@@ -258,6 +326,44 @@ def fake_backend(server, monkeypatch, *, plan=False):
 
     monkeypatch.setattr(mcp, "_cli", call)
     return receipt, calls
+
+
+@pytest.mark.parametrize("plan", [True, False])
+def test_volume_model_pinned_for_every_submission_and_restart(server, monkeypatch, plan):
+    tools = mcp.ColabTools(server.root, server.session, VOLUME, SNAPSHOT)
+    receipt, calls = fake_backend(tools, monkeypatch, plan=plan)
+    result = tools.start(
+        "base.json",
+        plan_only=plan,
+        data=None if plan else "dev.jsonl",
+        tiers=["RQ1", "RQ4"],
+        rounds=2,
+    )
+    assert result["job_id"] == JOB and SNAPSHOT not in json.dumps(result)
+    assert json.loads(receipt.read_bytes())["volume_model"] == SNAPSHOT
+    assert json.loads((server.root / "base.json").read_bytes()) == RECIPE
+    for name in (None, "Other"):
+        with pytest.raises(ValueError, match="receipt"):
+            mcp.ColabTools(server.root, server.session, VOLUME, name).status(JOB)
+    assert len(calls) == 1
+    restarted = mcp.ColabTools(server.root, server.session, VOLUME, SNAPSHOT)
+    assert restarted.status(JOB)["state"] == "running"
+
+
+def test_missing_volume_model_pin_rejected_before_registration(server, monkeypatch):
+    tools = mcp.ColabTools(server.root, server.session, VOLUME, SNAPSHOT)
+    receipt, _ = fake_backend(tools, monkeypatch, plan=True)
+    original = mcp._cli
+
+    def changed(*args):
+        result = original(*args)
+        receipt.write_text(json.dumps({k: v for k, v in result.items() if k != "volume_model"}))
+        return result
+
+    monkeypatch.setattr(mcp, "_cli", changed)
+    with pytest.raises(ValueError, match="receipt"):
+        tools.start("base.json", plan_only=True)
+    assert not (tools.output / f".issued-{JOB}").exists()
 
 
 def test_receipts_bound_to_pinned_volume_across_restarts(server, monkeypatch):
@@ -336,15 +442,31 @@ def test_no_subprocess_credentials_or_error_output(monkeypatch):
     assert "private" not in str(err.value)
 
 
-@pytest.mark.parametrize("volume", [None, VOLUME])
-def test_real_controller_and_archive_with_simulated_transport(server, monkeypatch, volume):
+@pytest.mark.parametrize(
+    "volume,model,plan",
+    [(None, None, True), (VOLUME, None, True), (VOLUME, SNAPSHOT, True), (VOLUME, SNAPSHOT, False)],
+)
+def test_real_controller_and_archive_with_simulated_transport(
+    server, monkeypatch, volume, model, plan
+):
     pytest.importorskip("huggingface_hub")
     from rotquant import colab
 
-    server = mcp.ColabTools(server.root, server.session, volume)
+    server = mcp.ColabTools(server.root, server.session, volume, model)
+    status = "planned" if plan else "development_only"
     archive = server.root / "result.zip"
     with zipfile.ZipFile(archive, "x") as z:
-        z.writestr("result.json", json.dumps({"status": "planned", "minimum_tensor_bytes": 262144}))
+        z.writestr("result.json", json.dumps({"status": status, "minimum_tensor_bytes": 262144}))
+        if model:
+            z.writestr(
+                "results/staged-model.json",
+                json.dumps(
+                    {
+                        "format": "rotquant-staged-model-v1",
+                        "volume_model": model,
+                    }
+                ),
+            )
     states = iter(["preparing", "complete"])
 
     def execute(receipt, action, **kwargs):
@@ -353,8 +475,12 @@ def test_real_controller_and_archive_with_simulated_transport(server, monkeypatc
             assert receipt["session"] == server.session
             return {"volume": volume, "mounted": volume is not None, "device": "Tesla T4"}
         if action == "start":
-            assert kwargs["argv"] == ["recipe", "recipe.json", "--plan-only"]
+            if plan:
+                assert kwargs["argv"] == ["recipe", "recipe.json", "--plan-only"]
+            else:
+                assert kwargs["argv"] == ["study", "recipe.json", "--tiers", "RQ4", "--rounds", "3"]
             assert kwargs.get("volume") == receipt.get("volume") == volume
+            assert kwargs.get("volume_model") == receipt.get("volume_model") == model
             assert not kwargs["confirm"] and not kwargs["weights"]
             return {"state": "submitted"}
         assert action == "status"
@@ -370,8 +496,18 @@ def test_real_controller_and_archive_with_simulated_transport(server, monkeypatc
         if op == "upload":
             with zipfile.ZipFile(src) as z:
                 manifest = json.loads(z.read("recipe.json"))
-                assert manifest["revision"] == RECIPE["revision"]
-                assert all(not name.startswith(("model/", "data/")) for name in z.namelist())
+                if model:
+                    assert manifest["model"] == "./model" and manifest["offline"] is True
+                    assert "revision" not in manifest
+                    assert json.loads(z.read("volume-model.json")) == {
+                        "name": model,
+                        "plan_only": plan,
+                    }
+                else:
+                    assert manifest["revision"] == RECIPE["revision"]
+                    assert "volume-model.json" not in z.namelist()
+                assert not any(name.startswith("model/") for name in z.namelist())
+                assert any(name.startswith("data/") for name in z.namelist()) is not plan
         else:
             assert op == "download"
             Path(dst).write_bytes(archive.read_bytes())
@@ -387,13 +523,14 @@ def test_real_controller_and_archive_with_simulated_transport(server, monkeypatc
     storage = server.storage()
     assert storage["mounted"] is (volume is not None)
     assert storage["device"] == "Tesla T4" and "volume" not in storage
-    job = server.start("base.json", plan_only=True)["job_id"]
+    job = server.start("base.json", plan_only=plan, data=None if plan else "dev.jsonl")["job_id"]
     assert server.status(job)["state"] == "preparing"
-    assert server.resume(job)["status"] == "planned"
+    assert server.resume(job)["status"] == status
     result = server.collect(job)
     if volume:
         assert result["volume_synced"] is True
         assert volume not in json.dumps(result)
+        assert SNAPSHOT not in json.dumps(result)
     assert result["minimum_tensor_bytes"] == 262144
     assert (server.root / result["result_dir"] / "result.json").is_file()
 
@@ -415,6 +552,8 @@ def test_official_sdk_stdio_tool_listing(tmp_path):
                 "test",
                 "--volume",
                 VOLUME,
+                "--volume-model",
+                SNAPSHOT,
             ],
         )
         async with Client(params) as client:
@@ -432,11 +571,16 @@ def test_official_sdk_stdio_tool_listing(tmp_path):
                 assert not set(tool.input_schema.get("properties", {})) & {
                     "session",
                     "volume",
+                    "volume_model",
                     "mount_drive",
                     "interactive",
                     "restore_session",
                 }
             rejected = await client.call_tool("colab_start", {"recipe": "../escape.json"})
             assert rejected.is_error
+            override = await client.call_tool(
+                "colab_start", {"recipe": "valid.json", "model": "org/different", "plan_only": True}
+            )
+            assert override.is_error
 
     asyncio.run(check())

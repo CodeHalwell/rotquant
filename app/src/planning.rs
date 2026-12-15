@@ -164,6 +164,16 @@ impl Planner {
         if raw["format"] != "rotquant-recipe-v1" {
             return Err("Select a dense optimiser recipe.".into());
         }
+        if let Some(model) = run.volume_model_path()? {
+            // Freeze the operator's actual choice. A recipe's original
+            // revision and data belong to the replaced model.
+            let fields = raw.as_object_mut().unwrap();
+            fields.insert("model".into(), json!(model));
+            fields.insert("offline".into(), json!(true));
+            for key in ["data", "holdout_data", "revision"] {
+                fields.remove(key);
+            }
+        }
         let base = source.parent().ok_or("Invalid recipe location")?;
         for k in [
             "model",
@@ -210,7 +220,7 @@ impl Planner {
     }
 
     pub fn prepare(&self, run: &Run, root: &Path) -> Result<Run, String> {
-        if !self.enabled {
+        if !self.enabled && run.volume_model_path()?.is_none() {
             return Ok(run.clone());
         }
         let path = root.join(run.recipe.trim());
@@ -222,6 +232,10 @@ impl Planner {
         let raw = self.snapshot(run, &root.join(run.recipe.trim()))?;
         if raw["smoke"] == true || raw["plan_only"] == true || raw["regression_only"] == true {
             return Err("Select a searchable recipe in Optimise.".into());
+        }
+        if run.volume_model_path()?.is_some() {
+            run.check_volume_model(true)?;
+            return Self::store(run, root, &raw);
         }
         let model = if run.model.trim().is_empty() {
             raw["model"].as_str().unwrap_or_default()
@@ -334,6 +348,42 @@ pub fn plan(ui: &mut Ui, value: &Value, c: Color32) {
     ui.collapsing("Full plan", |ui| {
         ui.monospace(serde_json::to_string_pretty(value).unwrap());
     });
+}
+
+#[test]
+fn mounted_assignment_freezes_its_own_source_and_requires_explicit_data() {
+    let dir = std::env::temp_dir().join(format!(
+        "rotquant-frozen-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&dir).unwrap();
+    let recipe = dir.join("local.json");
+    fs::write(&recipe, json!({"format":"rotquant-recipe-v1","model":"./missing","data":"./wrong.jsonl","revision":"old","holdout_data":"./hidden.jsonl"}).to_string()).unwrap();
+    let mut run = Run {
+        recipe: "local.json".into(),
+        ..Default::default()
+    };
+    run.colab.enabled = true;
+    run.colab.session = "session".into();
+    run.colab.volume = crate::engine::Volume::Custom("/mnt/team/results".into());
+    run.colab.volume_model = Some("chosen".into());
+    let planner = Planner::default();
+    assert!(planner.prepare(&run, &dir).is_ok());
+    assert!(planner.assignment(&run, &dir).is_err());
+    run.data = "selected.jsonl".into();
+    let assigned = planner.assignment(&run, &dir).unwrap();
+    let frozen: Value = serde_json::from_slice(&fs::read(assigned.recipe).unwrap()).unwrap();
+    fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(frozen["model"], "/mnt/team/results/models/chosen");
+    assert_eq!(frozen["offline"], true);
+    assert_eq!(assigned.data, "selected.jsonl");
+    for key in ["data", "holdout_data", "revision"] {
+        assert!(frozen.get(key).is_none());
+    }
 }
 
 #[test]

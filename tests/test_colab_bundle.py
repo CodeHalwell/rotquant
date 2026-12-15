@@ -99,6 +99,37 @@ def test_plan_omits_tokenizer_weights_and_corpora(tmp_path, local):
         assert info["data"] is None and json.loads(z.read("recipe.json"))["plan_only"]
 
 
+@pytest.mark.parametrize("plan", [False, True])
+def test_volume_model_is_explicit_and_never_uploaded(tmp_path, local, plan):
+    template = RECIPES / "qwen35-4b.json"
+    path = tmp_path / "mounted.zip"
+    opts = {"data": local["data"], "plan_only": plan}
+    info = build_bundle(path, template, volume_model="demo-1.2", **opts)
+    assert info["model_bytes"] == 0 and info["offline"] and not info["upload_model"]
+    with zipfile.ZipFile(path) as archive:
+        assert not any(name.startswith("model/") for name in archive.namelist())
+        assert json.loads(archive.read("volume-model.json")) == {
+            "name": "demo-1.2",
+            "plan_only": plan,
+        }
+        spec = json.loads(archive.read("recipe.json"))
+        assert spec["model"] == "./model" and spec["offline"] and "revision" not in spec
+        assert ("data" in spec) == (not plan)
+    other = build_bundle(tmp_path / "other.zip", template, volume_model="different", **opts)
+    assert other["sha256"] != info["sha256"]
+
+
+def test_volume_model_never_implicitly_reads_local_recipe_data(tmp_path, local):
+    template = tmp_path / "recipe.json"
+    template.write_text(
+        json.dumps(
+            {"format": "rotquant-recipe-v1", "model": "./test-model", "data": str(local["data"])}
+        )
+    )
+    with pytest.raises(ValueError, match="development data"):
+        build_bundle(tmp_path / "nothing.zip", template, volume_model="another")
+
+
 def test_hub_overrides_resolve_online_and_preserve_only_matching_pins(tmp_path):
     pytest.importorskip("huggingface_hub")
     output = tmp_path / "hub.zip"

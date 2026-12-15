@@ -149,7 +149,11 @@ impl Storage {
         ui.add_enabled_ui(idle && !running, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.label(small("Results archive"));
-                ui.selectable_value(&mut cloud.volume, Volume::Runtime, "Runtime disk");
+                ui.add_enabled_ui(cloud.volume_model.is_none(), |ui| {
+                    ui.selectable_value(&mut cloud.volume, Volume::Runtime, "Runtime disk");
+                })
+                .response
+                .on_disabled_hover_text("Deselect Use mounted model to switch to runtime storage.");
                 ui.selectable_value(&mut cloud.volume, Volume::Drive, "Google Drive");
                 if ui
                     .selectable_label(matches!(cloud.volume, Volume::Custom(_)), "Custom mount")

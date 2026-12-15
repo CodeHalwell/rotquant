@@ -61,6 +61,29 @@ writes progress and a results archive to a new job folder on the volume. The
 server pins the volume at startup. Clients cannot choose another path, mount
 Drive, grant consent or restore through another session.
 
+### Use a model already on the volume
+
+To use an existing safetensors snapshot in `$volume/models/Qwen3.5-4B/`,
+start the server with both options. Only the operator can select this source.
+
+```bash
+uv run --no-sync --with 'mcp>=2.3,<3' python -m rotquant.colab_mcp \
+  --root "$inputs" --session my-session --volume "$volume" --volume-model Qwen3.5-4B
+```
+
+Use one folder name of up to 96 ASCII letters, digits, dots, underscores and
+hyphens, starting with a letter or digit. The worker stages the model on the
+runtime disk. The host sends the recipe and selected development data without
+uploading weights. The model loads offline. The recipe still requires a valid
+Hub ID and any supplied revision must pass validation. The staged files take
+precedence and the Hub revision is omitted from the working copy.
+
+For a metadata plan, call `colab_start` with
+`{"recipe":"dense.json","plan_only":true}`. For a study, supply an explicit
+development file such as `{"recipe":"dense.json","data":"development.jsonl"}`.
+Clients cannot override the selected model. Restart with the same volume and
+model name to reconnect to jobs created under this configuration.
+
 ## Tools
 
 | Tool | Example arguments | Effect |
@@ -90,9 +113,9 @@ a release. The local result directory is relative to the configured root.
 * Use plain filenames directly under the input directory. The recipe must
   be a dense JSON object up to 64 KiB containing only `format`, `model`, `revision`
   and `settings`. Revision is optional and must be a full Hub commit SHA when
-  supplied. An optional `model` argument can replace the public Hub ID.
+  supplied. Without a pinned volume model, an optional `model` argument can replace the public Hub ID.
   Choosing a different model drops the original revision pin.
-* Omit `data` for the worker's default WikiText data. For custom development
+* Hub studies can omit `data` for the worker's default WikiText data. For custom development
   text, pass a JSONL filename up to 16 MiB, for example
   `"data":"development.jsonl"`. Include both `calibration` and `selection`
   splits. Only the text and split are staged. No local weights, extra recipe
@@ -100,7 +123,7 @@ a release. The local result directory is relative to the configured root.
   Review the text before sharing it. Pattern checks cannot identify every secret.
 * Keep the private `.rotquant-colab` subdirectory intact for restarts, including
   the local `.volume-key` for each archived job. Only jobs issued through this
-  root with a matching receipt digest, session and volume selection are
+  root with a matching receipt digest, session, volume and model selection are
   accepted. Raw logs and backend errors stay out of tool responses.
   Use the local CLI to investigate a failed submission before starting another.
 

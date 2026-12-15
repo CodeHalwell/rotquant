@@ -37,6 +37,13 @@ _SUPPORT = _TOKENIZERS | {
 _OUTPUTS = {"ledger.sqlite3", "status.json", "result.json", "run.log"}
 
 
+def check_volume_model(name, *, model=None, upload_model=False):
+    if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}", name):
+        raise ValueError("Enter a single model folder name under models/ on the mounted volume")
+    if model is not None or upload_model:
+        raise ValueError("Choose only one model source for a Colab study")
+
+
 def _plain(path: Path, *, directory=False):
     if path.is_symlink() or not (path.is_dir() if directory else path.is_file()):
         raise ValueError(
@@ -115,6 +122,7 @@ def build_bundle(
     recipe: Path,
     *,
     model=None,
+    volume_model=None,
     data=None,
     holdout_data=None,
     confirm=False,
@@ -146,7 +154,11 @@ def build_bundle(
         raise ValueError("Expected standalone settings without external checkpoint paths")
     settings = {**settings, "target_device": "cuda"}
     sdk._settings(settings.copy(), recipe.parent)
-    source = str(model) if model is not None else raw.get("model")
+    if volume_model is not None:
+        check_volume_model(volume_model, model=model, upload_model=upload_model)
+        source = "./model"
+    else:
+        source = str(model) if model is not None else raw.get("model")
     if not isinstance(source, str) or not source.strip():
         raise ValueError("Missing model")
     files = {}
@@ -156,7 +168,9 @@ def build_bundle(
             if entry.suffix in {".py", ".cu", ".cpp"} and not entry.name.startswith("."):
                 files[entry.relative_to(_PACKAGE.parent).as_posix()] = _plain(entry)
     revision = None
-    if upload_model:
+    if volume_model is not None:
+        offline = True
+    elif upload_model:
         local = Path(source).expanduser()
         if model is None:
             local = recipe.parent / local
@@ -194,8 +208,19 @@ def build_bundle(
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
         scratch = Path(tmp)
+        if volume_model is not None:
+            # Bind the exact input selection to the upload digest. The worker
+            # inventories the actual model bytes after staging from the mount.
+            selection = scratch / "volume-model.json"
+            selection.write_text(json.dumps({"name": volume_model, "plan_only": plan_only}))
+            files[selection.name] = selection
         if not plan_only:
-            if data is None and raw.get("data") and (model is None or upload_model):
+            if (
+                data is None
+                and raw.get("data")
+                and (model is None or upload_model)
+                and volume_model is None
+            ):
                 data = recipe.parent / Path(raw["data"]).expanduser()
             if data is not None:
                 dev = _corpus(Path(data).expanduser(), scratch, "development")

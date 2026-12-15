@@ -186,6 +186,66 @@ def test_reject_invalid_submission_before_remote_calls(remote, changes):
 
 
 @pytest.mark.parametrize(
+    "change",
+    [{"volume_model": n} for n in ("", ".", "..", "/tmp", "../model", "name/path", "x" * 97, True)]
+    + [{"upload_model": True}, {"model": "org/repo"}, {"volume": None}, {"data": None}],
+)
+def test_bad_model_selection_is_rejected_before_colab(remote, change):
+    kwargs = {
+        "session": "existing",
+        "volume": colab.DRIVE,
+        "volume_model": "demo",
+        "data": remote.dev,
+    }
+    with pytest.raises(ValueError):
+        colab.submit(remote.recipe, **{**kwargs, **change})
+    assert not remote.calls
+
+
+def test_volume_model_cli_plan_reaches_worker_and_validates_result(remote, monkeypatch, capsys):
+    original = remote.execute
+
+    def execute(receipt, action, **kwargs):
+        if action == "storage":
+            return {"mounted": True, "volume": kwargs["volume"]}
+        if action == "start":
+            assert kwargs["volume_model"] == receipt["volume_model"] == "dense_2"
+            assert "--plan-only" in kwargs["argv"]
+        return original(receipt, action, **kwargs)
+
+    monkeypatch.setattr(colab, "_exec", execute)
+    args = [
+        "run",
+        str(remote.recipe),
+        "--session",
+        "existing",
+        "--volume",
+        colab.DRIVE,
+        "--volume-model",
+        "dense_2",
+        "--output-root",
+        str(remote.root),
+        "--plan-only",
+        "--detach",
+    ]
+    assert colab.main(args) == 0
+    r = json.loads(capsys.readouterr().out)
+    assert colab._receipt(r["receipt"])["volume_model"] == "dense_2"
+    out = io.BytesIO(remote.payload)
+    with zipfile.ZipFile(out, "a") as z:
+        z.writestr(
+            "results/staged-model.json",
+            json.dumps({"format": "rotquant-staged-model-v1", "volume_model": "wrong-source"}),
+        )
+    remote.payload = out.getvalue()
+    remote.terminal.update(
+        bytes=len(remote.payload), sha256=hashlib.sha256(remote.payload).hexdigest()
+    )
+    with pytest.raises(ValueError, match="mounted model"):
+        colab.resume(r["receipt"])
+
+
+@pytest.mark.parametrize(
     "changes",
     [
         {"format": "other"},
