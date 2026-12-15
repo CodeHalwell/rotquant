@@ -4,6 +4,11 @@ Use `scripts.qwen4_fidelity_eval` after selection. Choose the model, budget and 
 
 ## Inputs
 
+For a selective upload, include [the historical C4 row inventory](../research/eval_suites/w4_prior_c4_rows_v1.json)
+at its repository path on the worker. Check it before transferring model weights with
+`uv run --no-sync python -c 'from scripts.qwen4_unseen import prior_source_rows; print(len(prior_source_rows()))'`.
+This reads the pinned exclusions without reserving any new documents.
+
 - `INPUTS`, `TOKENIZER`, `PREVIOUS` and `HELD` are the existing [blind split builder](../scripts/qwen4_recovery_blind.py) inputs. Keep the archived tokenizers, prior holdout trees and compressed C4 prefixes. The builder checks their pins and reconstructs previous windows, including the 512-document blind test.
 - `PREFIX` is the first 8 MiB of a different English C4 train shard, numbered 00517–01023. Keep its original filename and freeze its SHA-256 before scoring. Use the [pinned C4 revision](https://huggingface.co/datasets/allenai/c4/tree/1588ec454efa1a09f29cd18ddd04fe05fc8653a2/en). For example, select the next unused shard and save a new file in an empty directory.
 

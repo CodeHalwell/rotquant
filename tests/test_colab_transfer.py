@@ -32,6 +32,7 @@ class Files:
         self.progress = []
         # The kernel has no controller imports or globals.
         self.remote = FunctionType(chunks.remote_transfer.__code__, {})
+        self.remote.__kwdefaults__ = chunks.remote_transfer.__kwdefaults__
 
     def execute(self, receipt, action, **opts):
         reply = self.remote(action, self.job, {**opts, "sha256": receipt["sha256"]}, self.base)

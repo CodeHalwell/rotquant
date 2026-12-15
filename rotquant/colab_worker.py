@@ -10,7 +10,14 @@ import sys
 import time
 import traceback
 import zipfile
+from contextlib import nullcontext
 from pathlib import Path
+
+if __package__:
+    from .colab_storage import MountedRun
+else:
+    # The Colab kernel starts this file before the study environment exists.
+    from colab_storage import MountedRun
 
 
 def digest(path):
@@ -128,30 +135,62 @@ def package(job, code):
             if not job["weights"] and entry.suffix not in {".json", ".log", ".jsonl"}:
                 continue
             output.write(entry)
-    set_status(
-        "complete" if code in (0, 2) and Path("result.json").stat().st_size else "failed",
-        exit_code=code,
-        sha256=digest(archive),
-        bytes=archive.stat().st_size,
-    )
+    return {
+        "state": "complete" if code in (0, 2) and Path("result.json").stat().st_size else "failed",
+        "exit_code": code,
+        "sha256": digest(archive),
+        "bytes": archive.stat().st_size,
+    }
 
 
 def worker():
     job = json.loads(Path("job.json").read_bytes())
     if len(sys.argv) == 2 and sys.argv[1] == "study":
         return study(job)
+    set_status("preparing")
+    mounted = None
+    error = None
+    if job.get("volume") is not None:
+        key_path = Path(".volume-key")
+        try:
+            if key_path.is_symlink() or not key_path.is_file() or key_path.stat().st_size != 32:
+                raise ValueError("Invalid key")
+            key = key_path.read_bytes()
+            if len(key) != 32:
+                raise ValueError("Invalid key")
+        except (OSError, ValueError):
+            set_status(
+                "failed", exit_code=1, volume_synced=False, volume_error="Invalid storage key"
+            )
+            return 1
+        try:
+            mounted = MountedRun(Path.cwd(), job)
+        except Exception:
+            error = "Mounted storage unavailable. Collect the runtime archive before disconnecting."
     code = 1
     try:
-        set_status("preparing")
-        code = launch(job)
+        with mounted.watch() if mounted else nullcontext():
+            code = launch(job)
     except Exception:
         traceback.print_exc()
     try:
-        package(job, code)
+        detail = package(job, code)
     except Exception:
         traceback.print_exc()
         set_status("failed", exit_code=1)
         return 1
+    if mounted:
+        set_status("syncing")
+        try:
+            mounted.finish(detail, key, digest)
+        except Exception:
+            error = "Storage sync failed. Collect the runtime archive before disconnecting."
+    if job.get("volume") is not None:
+        detail["volume_synced"] = error is None
+        if error:
+            detail["volume_error"] = error
+            print(error, file=sys.stderr, flush=True)
+    write("status.json", detail)
     return code
 
 

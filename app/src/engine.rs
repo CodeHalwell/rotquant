@@ -16,6 +16,15 @@ use std::{
 mod machine;
 
 pub const GPUS: [&str; 5] = ["T4", "L4", "A100", "G4", "H100"];
+pub const DRIVE: &str = "/content/drive/MyDrive/rotquant";
+
+#[derive(Default, Clone, PartialEq, Eq)]
+pub enum Volume {
+    #[default]
+    Runtime,
+    Drive,
+    Custom(String),
+}
 
 #[derive(Default, Clone)]
 pub struct Colab {
@@ -26,6 +35,51 @@ pub struct Colab {
     pub upload_model: bool,
     pub weights: bool,
     pub offline: bool,
+    pub volume: Volume,
+}
+
+impl Colab {
+    pub fn existing_session(&self) -> Result<&str, String> {
+        let name = self.session.trim();
+        if !self.enabled
+            || self.new_gpu.is_some()
+            || name.len() > 96
+            || !name
+                .as_bytes()
+                .first()
+                .is_some_and(u8::is_ascii_alphanumeric)
+            || !name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        {
+            return Err("Enter an existing Colab session name.".into());
+        }
+        Ok(name)
+    }
+
+    pub fn volume_path(&self) -> Result<Option<&str>, String> {
+        let path = match &self.volume {
+            Volume::Runtime => return Ok(None),
+            Volume::Drive => DRIVE,
+            Volume::Custom(path) => path.as_str(),
+        };
+        self.existing_session()?;
+        // Colab checks the real mount. A local directory with this name
+        // provides no evidence that a remote volume is attached.
+        let mut parts = path.split('/');
+        if parts.next() != Some("")
+            || !matches!(parts.next(), Some("content" | "mnt"))
+            || parts.clone().count() < 2
+            || path.chars().count() > 512
+            || path.contains('\\')
+            || parts.any(|p| {
+                matches!(p, "" | "." | "..") || p.trim() != p || p.chars().any(char::is_control)
+            })
+        {
+            return Err("Use a folder on a mount, such as /mnt/data/rotquant.".into());
+        }
+        Ok(Some(path))
+    }
 }
 
 #[derive(Default, Clone)]
@@ -49,6 +103,8 @@ pub enum Kind {
     Job,
     Server,
     Chat,
+    Storage,
+    Mount,
 }
 
 #[derive(Debug)]
@@ -56,52 +112,115 @@ pub enum Event {
     Log(Kind, String),
     Ready(String),
     Result(Value),
+    Storage(Value),
     Delta(String),
     Usage(Value),
     Finished(Kind, bool, String),
 }
 
-fn colab_command(action: &str, path: &Path) -> Command {
+fn colab_command(action: &str) -> Command {
     let mut cmd = Command::new("uv");
     cmd.args(["run", "--no-sync", "python", "-m", "rotquant.colab", action])
-        .arg(path)
         .env("PYTHONUNBUFFERED", "1");
     cmd
+}
+
+fn storage_command(options: &Colab, mount: bool) -> Result<Command, String> {
+    let mut cmd = colab_command("storage");
+    cmd.args(["--session", options.existing_session()?]);
+    if let Some(path) = options.volume_path()? {
+        cmd.args(["--volume", path]);
+    }
+    if mount {
+        if options.volume != Volume::Drive {
+            return Err("Choose Google Drive before requesting access.".into());
+        }
+        cmd.args(["--mount-drive", "--interactive"]);
+    }
+    Ok(cmd)
+}
+
+fn mount_line(root: &Path, uv: &Path, options: &Colab) -> Result<String, String> {
+    fn quote(value: &std::ffi::OsStr) -> Result<String, String> {
+        let text = value
+            .to_str()
+            .filter(|s| !s.chars().any(char::is_control))
+            .ok_or("Terminal requires a single-line UTF-8 path.")?;
+        Ok(format!("'{}'", text.replace('\'', "'\\''")))
+    }
+    if !root.is_absolute() || !uv.is_absolute() {
+        return Err("Expected absolute paths to RotQuant and uv.".into());
+    }
+    let uv_dir = uv.parent().ok_or("Choose the uv executable.")?;
+    let cmd = storage_command(options, true)?;
+    let args = cmd.get_args().map(quote).collect::<Result<Vec<_>, _>>()?;
+    Ok(format!(
+        "cd -- {} && PATH={}:\"$PATH\" {} {}",
+        quote(root.as_os_str())?,
+        quote(uv_dir.as_os_str())?,
+        quote(uv.as_os_str())?,
+        args.join(" ")
+    ))
+}
+
+#[cfg(target_os = "macos")]
+fn terminal_file(line: &str) -> io::Result<PathBuf> {
+    use std::{fs::OpenOptions, os::unix::fs::OpenOptionsExt, time::SystemTime};
+    let nonce = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_err(io::Error::other)?
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "RotQuant-Drive-{}-{nonce}.command",
+        std::process::id()
+    ));
+    let mut script = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o700)
+        .open(&path)?;
+    // Terminal handles Google consent directly. The file contains no credentials.
+    if let Err(e) = writeln!(script, "#!/bin/bash\n/bin/rm -f -- \"$0\"\n{line}") {
+        let _ = std::fs::remove_file(&path);
+        return Err(e);
+    }
+    Ok(path)
 }
 
 fn reconnect_command(receipt: &Path, weights: bool) -> Result<Command, String> {
     if !receipt.is_file() {
         return Err("Choose the receipt.json saved by the original Colab run.".into());
     }
-    let mut cmd = colab_command("resume", receipt);
+    let mut cmd = colab_command("resume");
+    cmd.arg(receipt);
     if weights {
         cmd.arg("--weights");
     }
     Ok(cmd)
 }
 
+fn restore_command(receipt: &Path, options: &Colab) -> Result<Command, String> {
+    let mut cmd = reconnect_command(receipt, options.weights)?;
+    // The receipt identifies the archive. Never redirect to the currently
+    // selected destination, or reuse these flags in normal history reconnects.
+    cmd.args(["--restore-session", options.existing_session()?]);
+    Ok(cmd)
+}
+
 fn colab_run(root: &Path, recipe: &Path, run: &Run, study: bool) -> Result<Command, String> {
     let options = &run.colab;
-    let mut cmd = colab_command("run", recipe);
+    let mut cmd = colab_command("run");
+    cmd.arg(recipe);
     if let Some(gpu) = options.new_gpu {
         if !GPUS.contains(&gpu) {
             return Err("Choose a supported GPU.".into());
         }
         cmd.args(["--new-gpu", gpu]);
     } else {
-        let session = options.session.trim();
-        if session.len() > 96
-            || !session
-                .as_bytes()
-                .first()
-                .is_some_and(u8::is_ascii_alphanumeric)
-            || !session
-                .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
-        {
-            return Err("Enter an existing Colab session name or select New GPU.".into());
-        }
-        cmd.args(["--session", session]);
+        cmd.args(["--session", options.existing_session()?]);
+    }
+    if let Some(path) = options.volume_path()? {
+        cmd.args(["--volume", path]);
     }
     let model = run.model.trim();
     let local = !model.is_empty()
@@ -346,14 +465,14 @@ fn logs(pipe: impl Read, kind: Kind, tx: &SyncSender<Notice>) -> io::Result<()> 
     Ok(())
 }
 
-fn result(pipe: impl Read, tx: &SyncSender<Notice>) -> io::Result<()> {
+fn result(pipe: impl Read, kind: Kind, tx: &SyncSender<Notice>) -> io::Result<()> {
     let mut json = Vec::new();
     for line in BufReader::new(pipe).split(b'\n') {
         let bytes = line?;
         if json.is_empty() && !bytes.trim_ascii_start().starts_with(b"{") {
             send(
                 tx,
-                Event::Log(Kind::Job, String::from_utf8_lossy(&bytes).into_owned()),
+                Event::Log(kind, String::from_utf8_lossy(&bytes).into_owned()),
             )?;
             continue;
         }
@@ -367,7 +486,14 @@ fn result(pipe: impl Read, tx: &SyncSender<Notice>) -> io::Result<()> {
     }
     let value: Value = serde_json::from_slice(&json)
         .map_err(|e| io::Error::other(format!("No readable RotQuant result ({e})")))?;
-    send(tx, Event::Result(value))
+    send(
+        tx,
+        if kind == Kind::Storage {
+            Event::Storage(value)
+        } else {
+            Event::Result(value)
+        },
+    )
 }
 
 fn stream(pipe: impl Read, tx: &SyncSender<Notice>) -> io::Result<()> {
@@ -478,8 +604,8 @@ impl Task {
         }
         worker(tx.clone(), move |tx| logs(stderr, kind, tx));
         worker(tx, move |tx| match kind {
-            Kind::Server => logs(stdout, kind, tx),
-            Kind::Job => result(stdout, tx),
+            Kind::Server | Kind::Mount => logs(stdout, kind, tx),
+            Kind::Job | Kind::Storage => result(stdout, kind, tx),
             Kind::Chat => stream(stdout, tx),
         });
         Ok(Self {
@@ -488,7 +614,7 @@ impl Task {
             status: None,
             stopping: None,
             error: None,
-            completed: kind == Kind::Server,
+            completed: matches!(kind, Kind::Server | Kind::Mount),
             colab_client: false,
             receipt: None,
         })
@@ -552,7 +678,7 @@ impl Task {
                     {
                         self.receipt = Some(PathBuf::from(path));
                     }
-                    if matches!(event, Event::Result(_)) {
+                    if matches!(event, Event::Result(_) | Event::Storage(_)) {
                         self.completed = true;
                     }
                     events.push(event);
@@ -589,6 +715,8 @@ impl Task {
             format!("{kind:?} exited with {status}")
         } else if !self.completed {
             "No complete result received".into()
+        } else if kind == Kind::Mount {
+            "Opened Drive setup in Terminal. Check storage after authorising access.".into()
         } else {
             "Completed".into()
         };
@@ -677,8 +805,42 @@ impl Engine {
 
     pub fn reconnect(&mut self, receipt: &Path, weights: bool) -> Result<(), String> {
         let path = self.root.join(receipt);
-        self.launch_job(reconnect_command(&path, weights)?, true)?;
+        self.resume(reconnect_command(&path, weights)?, path)
+    }
+
+    pub fn restore(&mut self, receipt: &Path, options: &Colab) -> Result<(), String> {
+        let path = self.root.join(receipt);
+        self.resume(restore_command(&path, options)?, path)
+    }
+
+    fn resume(&mut self, cmd: Command, path: PathBuf) -> Result<(), String> {
+        self.launch_job(cmd, true)?;
         self.tasks.get_mut(&Kind::Job).unwrap().receipt = Some(path);
+        Ok(())
+    }
+
+    pub fn check_storage(&mut self, options: &Colab) -> Result<(), String> {
+        self.launch(Kind::Storage, storage_command(options, false)?, None)
+    }
+
+    pub fn mount_line(&self, options: &Colab) -> Result<String, String> {
+        let uv = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+            .filter(|p| p.is_absolute())
+            .map(|p| p.join("uv"))
+            .find(|p| p.is_file())
+            .ok_or("Install uv or use the notebook cell.")?;
+        mount_line(&self.root, &uv, options)
+    }
+
+    #[cfg(target_os = "macos")]
+    pub fn mount_drive(&mut self, options: &Colab) -> Result<(), String> {
+        let file = terminal_file(&self.mount_line(options)?).map_err(|e| e.to_string())?;
+        let mut cmd = Command::new("/usr/bin/open");
+        cmd.args(["-a", "Terminal"]).arg(&file);
+        if let Err(e) = self.launch(Kind::Mount, cmd, None) {
+            let _ = std::fs::remove_file(file);
+            return Err(e);
+        }
         Ok(())
     }
 
@@ -923,6 +1085,158 @@ mod tests {
         let flags = args(run_command(&root(), &run, true).unwrap());
         assert!(flags.iter().all(|v| !v.starts_with("--holdout-data")));
         assert!(flags.contains(&"--holdout-ledger=history.sqlite".to_owned()));
+    }
+
+    #[test]
+    fn colab_storage_checks_and_runs_never_mount_implicitly() {
+        let mut run = remote_run();
+        run.colab.session = "existing".into();
+        let check = args(storage_command(&run.colab, false).unwrap());
+        assert_eq!(
+            check,
+            [
+                "run",
+                "--no-sync",
+                "python",
+                "-m",
+                "rotquant.colab",
+                "storage",
+                "--session",
+                "existing"
+            ]
+        );
+        assert!(storage_command(&run.colab, true).is_err());
+        run.colab.volume = Volume::Drive;
+        let mount = args(storage_command(&run.colab, true).unwrap());
+        assert_eq!(
+            &mount[8..],
+            ["--volume", DRIVE, "--mount-drive", "--interactive"]
+        );
+        for target in [
+            DRIVE,
+            "/content/drive/Shareddrives/My team/rotquant",
+            "/mnt/data/session one",
+        ] {
+            if target != DRIVE {
+                run.colab.volume = Volume::Custom(target.into());
+                assert!(storage_command(&run.colab, true).is_err());
+            }
+            for cmd in [
+                storage_command(&run.colab, false),
+                run_command(&root(), &run, true),
+                run_command(&root(), &run, false),
+            ] {
+                let argv = args(cmd.unwrap());
+                assert!(argv.windows(2).any(|p| p == ["--volume", target]));
+                assert!(!argv.iter().any(|arg| matches!(
+                    arg.as_str(),
+                    "--new-gpu" | "--mount-drive" | "--interactive" | "--restore-session"
+                )));
+            }
+        }
+    }
+
+    #[test]
+    fn colab_storage_events_do_not_replace_study_or_agent_results() {
+        let (tx, rx) = mpsc::sync_channel(2);
+        result(
+            b"Checking\n{\"session\":\"first\"}\n".as_slice(),
+            Kind::Storage,
+            &tx,
+        )
+        .unwrap();
+        assert!(matches!(
+            rx.recv(),
+            Ok(Notice::Send(Event::Log(Kind::Storage, _)))
+        ));
+        assert!(
+            matches!(rx.recv(), Ok(Notice::Send(Event::Storage(v))) if v["session"] == "first")
+        );
+    }
+
+    #[test]
+    fn colab_volumes_require_a_subfolder_and_existing_runtime() {
+        let mut run = remote_run();
+        run.colab.session = "session".into();
+        for bad in [
+            "",
+            "relative",
+            "/etc/foo/data",
+            "/content",
+            "/mnt/data",
+            "/mnt/data/",
+            "/mnt/../save",
+            "/mnt/data/./save",
+            "/content/drive//save",
+            "/mnt/data/a\\b",
+            "/mnt/data/a\nb",
+            "/mnt/ folder/save",
+            "/mnt/data /save",
+            &format!("/mnt/data/{}", "a".repeat(503)),
+        ] {
+            run.colab.volume = Volume::Custom(bad.into());
+            assert!(storage_command(&run.colab, false).is_err(), "{bad}");
+            assert!(run_command(&root(), &run, true).is_err(), "{bad}");
+        }
+        run.colab.volume = Volume::Drive;
+        run.colab.new_gpu = Some("T4");
+        assert!(storage_command(&run.colab, true).is_err());
+        assert!(storage_command(&run.colab, false).is_err());
+        assert!(run_command(&root(), &run, true).is_err());
+        assert!(restore_command(&std::env::current_exe().unwrap(), &run.colab).is_err());
+        run.colab.enabled = false;
+        assert!(
+            !args(run_command(&root(), &run, true).unwrap())
+                .iter()
+                .any(|a| a == "--volume")
+        );
+    }
+
+    #[test]
+    fn colab_archive_restore_only_adds_an_explicit_session_to_resume() {
+        let mut cloud = remote_run().colab;
+        let path = std::env::current_exe().unwrap();
+        cloud.weights = true;
+        cloud.volume = Volume::Drive;
+        for bad in ["", "a b", "--new-gpu", "a;exit", "a\nb"] {
+            cloud.session = bad.into();
+            assert!(restore_command(&path, &cloud).is_err());
+            assert!(storage_command(&cloud, true).is_err());
+        }
+        cloud.session = "replacement".into();
+        let mut expected = args(reconnect_command(&path, true).unwrap());
+        expected.extend(["--restore-session".to_owned(), "replacement".to_owned()]);
+        assert_eq!(args(restore_command(&path, &cloud).unwrap()), expected);
+    }
+
+    #[test]
+    fn colab_mount_uses_quoted_absolute_paths_and_no_user_shell_syntax() {
+        let mut cloud = remote_run().colab;
+        cloud.session = "first.1".into();
+        cloud.volume = Volume::Drive;
+        let line = mount_line(
+            Path::new("/tmp/Team's project"),
+            Path::new("/tmp/bin $(uname)/uv"),
+            &cloud,
+        )
+        .unwrap();
+        assert!(line.starts_with("cd -- '/tmp/Team'\\''s project' && PATH='/tmp/bin $(uname)':\"$PATH\" '/tmp/bin $(uname)/uv' "));
+        assert!(line.contains("'--session' 'first.1'"));
+        assert!(line.ends_with("'--mount-drive' '--interactive'"));
+        assert!(mount_line(Path::new("/tmp/a\nb"), Path::new("uv"), &cloud).is_err());
+        #[cfg(target_os = "macos")]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let file = terminal_file(&line).unwrap();
+            let script = std::fs::read_to_string(&file).unwrap();
+            let mode = file.metadata().unwrap().permissions().mode() & 0o777;
+            std::fs::remove_file(file).unwrap();
+            assert_eq!(mode, 0o700);
+            assert_eq!(
+                script,
+                format!("#!/bin/bash\n/bin/rm -f -- \"$0\"\n{line}\n")
+            );
+        }
     }
 
     #[test]

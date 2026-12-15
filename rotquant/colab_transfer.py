@@ -19,7 +19,7 @@ CHUNK = 16 << 20
 SLOTS = 8
 
 
-def remote_transfer(action, job, values, base="/content"):
+def remote_transfer(action, job, values, base="/content", *, archive_root=None):
     """Sent verbatim to the kernel. No client-supplied filesystem paths."""
     import hashlib
     import json
@@ -78,6 +78,12 @@ def remote_transfer(action, job, values, base="/content"):
 
     if action != "pull_parts":
         raise ValueError("Unknown transfer operation")
+    if archive_root is not None:
+        root = Path(archive_root)
+        for name in ("job.json", "status.json"):
+            file = root / name
+            if file.is_symlink() or not file.is_file() or file.stat().st_size > 65536:
+                raise ValueError("Invalid storage receipt")
     receipt = json.loads((root / "job.json").read_bytes())
     state = json.loads((root / "status.json").read_bytes())
     path = root / "output.zip"
@@ -112,7 +118,9 @@ def transfer(receipt, path, total, progress, *, call, execute, archive=None):
     job = receipt["job_id"]
     session = receipt["session"]
     upload = archive is None
-    if total <= CHUNK:
+    # Restored archives may live outside Jupyter's /content namespace.
+    # Always stage their verified chunks on the replacement runtime.
+    if total <= CHUNK and not receipt.get("restore_volume"):
         if upload:
             call("upload", "-s", session, path, f"/content/{job}.zip", timeout=7200)
         else:

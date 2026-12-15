@@ -16,10 +16,17 @@ from pathlib import Path
 from typing import Literal, get_args
 
 from . import sdk
+from .colab import _volume
 
 Tier = Literal["RQ1", "RQ2", "RQ3", "RQ4", "RQ5", "RQ6", "RQ8"]
 _JOB = re.compile(r"rq-[a-f0-9]{16}")
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}")
+_DEVICE = re.compile(
+    r"(?:(?:NVIDIA|Tesla) )?(?:T4|L4|L40S?|P100|V100|K80|A100|H100|H200|B200|"
+    r"RTX (?:PRO )?6000(?: Blackwell(?: Server Edition)?)?)"
+    r"(?:[- ](?:PCIe|SXM[0-9]?|NVL|HBM[0-9]|[0-9]{1,3}GB))*",
+    re.ASCII | re.IGNORECASE,
+)
 _SECRET = re.compile(
     r"(?i)-----BEGIN [\w ]*PRIVATE KEY|(?:hf_|gh[pousr]_|github_pat_|sk-)[\w-]{12,}"
     r"|\b(?:api[_-]?key|access[_-]?token|password|authorization)\s*[:=]\s*\S+"
@@ -124,13 +131,16 @@ def _cli(*args):
 
 
 class ColabTools:
-    def __init__(self, root: Path, session: str):
+    def __init__(self, root: Path, session: str, volume: str | None = None):
         self.root = Path(root).absolute()
         if self.root.resolve(strict=True) != self.root or not self.root.is_dir():
             raise ValueError("Use a trusted directory without symlinks")
         if not _NAME.fullmatch(session) or _SECRET.search(session):
             raise ValueError("Invalid existing session name")
         self.session = session
+        if volume is not None and _SECRET.search(_volume(volume)):
+            raise ValueError("Invalid storage folder")
+        self.volume = volume
         self.output = self.root / ".rotquant-colab"
         self.output.mkdir(mode=0o700, exist_ok=True)
         self._check_output()
@@ -160,6 +170,9 @@ class ColabTools:
                 receipt["format"] != "rotquant-colab-v1"
                 or receipt["job_id"] != job_id
                 or receipt["session"] != self.session
+                or receipt.get("volume") != self.volume
+                or ("volume" in receipt) != (self.volume is not None)
+                or "restore_volume" in receipt
                 or receipt["receipt"] != str(path)
                 or receipt["ledger"] != str(self.output / "holdouts.sqlite3")
                 or receipt["owned"] is not False
@@ -186,13 +199,57 @@ class ColabTools:
             or not _JOB.fullmatch(job_id)
             or info.get("job_id") != job_id
             or info.get("session") != self.session
+            or ("volume" in info and info["volume"] != self.volume)
             or info.get("receipt") != str(self.output / job_id / "receipt.json")
         ):
             raise ValueError("Colab job identity mismatch")
         state = info.get("state")
-        if state not in ("submitted", "preparing", "running", "complete", "failed"):
+        if state not in (
+            "submitted",
+            "preparing",
+            "reserving",
+            "running",
+            "syncing",
+            "complete",
+            "failed",
+        ):
             raise ValueError("Unknown job state")
-        return {"job_id": job_id, "session": self.session, "state": state}
+        summary = {"job_id": job_id, "session": self.session, "state": state}
+        if self.volume and type(info.get("volume_synced")) is bool:
+            summary["volume_synced"] = info["volume_synced"]
+        return summary
+
+    def storage(self) -> dict:
+        """Read runtime disk, GPU and operator-selected volume capacity in bytes. Never mount."""
+        args = ["storage", "--session", self.session]
+        if self.volume is not None:
+            args.extend(["--volume", self.volume])
+        info = _cli(*args)
+        if (
+            info.get("session") != self.session
+            or info.get("volume") != self.volume
+            or type(info.get("mounted")) is not bool
+            or (info["mounted"] and self.volume is None)
+        ):
+            raise ValueError("Colab storage identity mismatch")
+        device = info.get("device")
+        summary = {
+            "session": self.session,
+            "mounted": info["mounted"],
+            "device": device if isinstance(device, str) and _DEVICE.fullmatch(device) else None,
+        }
+        for prefix in ("local_", "gpu_", ""):
+            fk, tk = prefix + "free_bytes", prefix + "total_bytes"
+            free, total = info.get(fk), info.get(tk)
+            if (
+                (not prefix and not info["mounted"])
+                or type(free) is not int
+                or type(total) is not int
+                or not 0 <= free <= total < 2**64
+            ):
+                free = total = None
+            summary[fk], summary[tk] = free, total
+        return summary
 
     def start(
         self,
@@ -248,6 +305,8 @@ class ColabTools:
                 spec["model"],
                 "--detach",
             ]
+            if self.volume is not None:
+                args.extend(["--volume", self.volume])
             if plan_only:
                 args.append("--plan-only")
             else:
@@ -307,15 +366,19 @@ class ColabTools:
         return self._poll(job_id, True)
 
 
-def create_server(root: Path, session: str):
+def create_server(root: Path, session: str, volume: str | None = None):
     try:
         from mcp.server import MCPServer
+        from mcp_types import ToolAnnotations
     except ImportError:
         raise SystemExit(
             "Install the optional official mcp>=2.3,<3 SDK with uv run --with"
         ) from None
-    tools = ColabTools(root, session)
+    tools = ColabTools(root, session, volume)
     server = MCPServer("RotQuant Colab")
+    server.tool(name="colab_storage", annotations=ToolAnnotations(read_only_hint=True))(
+        tools.storage
+    )
     for tool in (tools.start, tools.status, tools.resume, tools.collect):
         server.tool(name="colab_" + tool.__name__)(tool)
     return server
@@ -327,8 +390,9 @@ def main(argv=None):
         "--root", type=Path, required=True, help="Dedicated trusted inputs directory"
     )
     parser.add_argument("--session", required=True, help="Existing Colab session name")
+    parser.add_argument("--volume", help="Fixed remote folder on an already mounted volume")
     args = parser.parse_args(argv)
-    create_server(args.root, args.session).run(transport="stdio")
+    create_server(args.root, args.session, args.volume).run(transport="stdio")
 
 
 if __name__ == "__main__":

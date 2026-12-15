@@ -32,15 +32,51 @@ this checkout. Supply the arguments after `uv` as separate strings, replacing
 the shell variable with the same absolute directory each time. The last
 command waits for an MCP client. It installs no permanent project dependency.
 
+## Optional storage on an existing mount
+
+By default, the worker uses temporary Colab storage and the controller collects
+results on the host. To also archive reports on a volume, mount it in the same
+session before starting the server. For Google Drive, run the following in an
+interactive terminal and complete Google's consent prompt.
+
+```bash
+uv run --no-sync python -m rotquant.colab storage --session my-session \
+  --mount-drive --interactive
+```
+
+Choose a dedicated folder. The example uses MyDrive. For an existing shared
+drive or another mounted filesystem, substitute a folder such as
+`/content/drive/Shareddrives/Team/rotquant` or `/mnt/data/rotquant`.
+
+```bash
+volume=/content/drive/MyDrive/rotquant
+uv run --no-sync python -m rotquant.colab storage --session my-session --volume "$volume"
+uv run --no-sync --with 'mcp>=2.3,<3' python -m rotquant.colab_mcp \
+  --root "$inputs" --session my-session --volume "$volume"
+```
+
+Check that the first command reports `"mounted": true`. Each submission checks
+the mount again before upload. The worker computes on local runtime disk and
+writes progress and a results archive to a new job folder on the volume. The
+server pins the volume at startup. Clients cannot choose another path, mount
+Drive, grant consent or restore through another session.
+
 ## Tools
 
 | Tool | Example arguments | Effect |
 | --- | --- | --- |
+| `colab_storage` | `{}` | Read capacity for the configured session without starting work |
 | `colab_start` | `{"recipe":"dense.json","plan_only":true}` | Submit a metadata plan and return a job ID |
 | `colab_start` | `{"recipe":"dense.json","tiers":["RQ1","RQ4"],"rounds":3}` | Start a detached development study |
 | `colab_status` | `{"job_id":"rq-0123456789abcdef"}` | Check remote state without downloading the report |
 | `colab_resume` | Same job ID | Poll once and recover completed results locally |
 | `colab_collect` | Same job ID | Also return available numeric trial measurements |
+
+`colab_storage` returns the session, recognised GPU name and `mounted` flag.
+`local_free_bytes` and `local_total_bytes` describe runtime disk. The
+`gpu_` pair describes VRAM. `free_bytes` and `total_bytes` describe the
+selected volume. Unavailable measurements are `null`. With no volume selected,
+`mounted` is false. The response omits paths, log output and mount details.
 
 Use the returned job ID. Poll until completion and call `colab_collect` to
 retrieve results. A pending job continues in Colab. The default tier is RQ4,
@@ -62,13 +98,17 @@ a release. The local result directory is relative to the configured root.
   splits. Only the text and split are staged. No local weights, extra recipe
   paths, holdouts, client-supplied commands or credential arguments are accepted.
   Review the text before sharing it. Pattern checks cannot identify every secret.
-* Keep the private `.rotquant-colab` subdirectory intact for restarts.
-  Only jobs issued through this root with a matching receipt digest and session
-  are accepted. Raw logs and backend errors stay out of tool responses.
+* Keep the private `.rotquant-colab` subdirectory intact for restarts, including
+  the local `.volume-key` for each archived job. Only jobs issued through this
+  root with a matching receipt digest, session and volume selection are
+  accepted. Raw logs and backend errors stay out of tool responses.
   Use the local CLI to investigate a failed submission before starting another.
 
-The development worker pauses at a new document batch until the controller registers
-the fingerprints. Poll status after starting a job, then resume to collect the results.
+Keep polling `colab_status` after starting a job. During `reserving`, even a
+development-only worker pauses until the controller records the next batch of
+document fingerprints. A status poll handles that registration. During
+`syncing`, the worker is writing the archive. If `volume_synced` is false,
+collect the local report while the original runtime is still available.
 The restricted MCP server keeps its ledger inside `.rotquant-colab/holdouts.sqlite3`.
 Use this same ledger for later independent confirmation on the host.
 

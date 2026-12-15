@@ -14,6 +14,7 @@ open app/dist/RotQuant.app
 ```
 
 [Assign a study to Claude Code, Codex or Antigravity over ACP](docs/agents.md) ·
+[Monitor Colab and recover results from Google Drive](docs/studio.md#colab-storage-and-recovery) ·
 [Colab MCP tools](docs/colab_mcp.md) · [Machine and memory estimates](docs/hardware.md)
 
 ## Quick start — Qwen4 chat on Apple Silicon

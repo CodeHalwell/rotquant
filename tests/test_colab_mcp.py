@@ -14,6 +14,7 @@ import pytest
 from rotquant import colab_mcp as mcp
 
 JOB = "rq-0123456789abcdef"
+VOLUME = "/content/drive/Shareddrives/Study Group/rotquant"
 RECIPE = {"format": "rotquant-recipe-v1", "model": "org/base", "revision": "a" * 40}
 CORPUS = [
     {"text": "Public text", "split": s, "id": "ignored"} for s in ["calibration", "selection"]
@@ -110,6 +111,97 @@ def test_no_links_or_foreign_jobs(server):
         server.start("base.json")
 
 
+@pytest.mark.parametrize(
+    "volume",
+    [
+        "/content",
+        "/content/local",
+        "/mnt/data/../escape",
+        "/etc/test/path",
+        "--mount-drive",
+        "/mnt/output/hf_" + "x" * 30,
+    ],
+)
+def test_operator_volume_is_a_remote_folder_only(server, volume):
+    with pytest.raises(ValueError):
+        mcp.ColabTools(server.root, server.session, volume)
+
+
+def test_storage_only_returns_projected_capacity(server, monkeypatch):
+    tools = mcp.ColabTools(server.root, server.session, VOLUME)
+
+    def probe(*args):
+        assert args == ("storage", "--session", server.session, "--volume", VOLUME)
+        return {
+            "session": server.session,
+            "volume": VOLUME,
+            "mounted": True,
+            "device": "NVIDIA A100-SXM4-40GB",
+            "free_bytes": 0,
+            "total_bytes": 100,
+            "local_free_bytes": 10,
+            "local_total_bytes": 50,
+            "gpu_free_bytes": 123,
+            "gpu_total_bytes": 200,
+            "drive_mount_busy": True,
+            "log": "secret",
+            "message": "secret",
+            "credentials": "secret",
+        }
+
+    monkeypatch.setattr(mcp, "_cli", probe)
+    assert tools.storage() == {
+        "session": server.session,
+        "mounted": True,
+        "device": "NVIDIA A100-SXM4-40GB",
+        "free_bytes": 0,
+        "total_bytes": 100,
+        "local_free_bytes": 10,
+        "local_total_bytes": 50,
+        "gpu_free_bytes": 123,
+        "gpu_total_bytes": 200,
+    }
+    for method in (tools.start, tools.storage):
+        with pytest.raises(TypeError):
+            method(volume="/mnt/other/data")
+        with pytest.raises(TypeError):
+            method(mount_drive=True)
+
+
+def test_storage_hides_untrusted_and_unavailable_fields(server, monkeypatch):
+    def probe(*args):
+        assert args == ("storage", "--session", server.session)
+        return {
+            "session": server.session,
+            "volume": None,
+            "mounted": False,
+            "device": "Tesla T4\nsecret",
+            "free_bytes": 1,
+            "total_bytes": 10,
+            "local_free_bytes": False,
+            "local_total_bytes": 10,
+            "gpu_free_bytes": 10,
+            "gpu_total_bytes": 1,
+            "log": "secret",
+        }
+
+    monkeypatch.setattr(mcp, "_cli", probe)
+    report = server.storage()
+    assert report.pop("session") == server.session and report.pop("mounted") is False
+    assert all(item is None for item in report.values())
+
+
+@pytest.mark.parametrize(
+    "fields", [{"session": "other"}, {"volume": VOLUME}, {"mounted": True}, {"mounted": "yes"}]
+)
+def test_storage_rejects_unexpected_identity(server, monkeypatch, fields):
+    monkeypatch.setattr(
+        mcp, "_cli", lambda *_: {"session": server.session, "mounted": False, **fields}
+    )
+    with pytest.raises(ValueError, match="identity"):
+        server.storage()
+
+
 def fake_backend(server, monkeypatch, *, plan=False):
     calls = []
     receipt = server.output / JOB / "receipt.json"
@@ -125,11 +217,18 @@ def fake_backend(server, monkeypatch, *, plan=False):
         "state": "submitted",
         "sha256": "a" * 64,
     }
+    if server.volume:
+        info["volume"] = server.volume
 
     def call(*args):
         calls.append(args)
         if args[0] == "run":
             assert "--detach" in args and "--confirm" not in args
+            assert "--interactive" not in args and "--mount-drive" not in args
+            if server.volume:
+                assert args[args.index("--volume") + 1] == server.volume
+            else:
+                assert "--volume" not in args
             assert args[args.index("--session") + 1] == server.session
             assert args[args.index("--output-root") + 1] == server.output
             assert args[args.index("--holdout-ledger") + 1] == server.output / "holdouts.sqlite3"
@@ -159,6 +258,40 @@ def fake_backend(server, monkeypatch, *, plan=False):
 
     monkeypatch.setattr(mcp, "_cli", call)
     return receipt, calls
+
+
+def test_receipts_bound_to_pinned_volume_across_restarts(server, monkeypatch):
+    tools = mcp.ColabTools(server.root, server.session, VOLUME)
+    receipt, calls = fake_backend(tools, monkeypatch, plan=True)
+    tools.start("base.json", plan_only=True)
+    with pytest.raises(ValueError, match="receipt"):
+        server.status(JOB)
+    with pytest.raises(ValueError, match="receipt"):
+        mcp.ColabTools(server.root, server.session, "/mnt/other/data").collect(JOB)
+    assert len(calls) == 1
+    reopened = mcp.ColabTools(server.root, server.session, VOLUME)
+    info = json.loads(receipt.read_bytes())
+    for state in ("reserving", "syncing"):
+        monkeypatch.setattr(
+            mcp, "_cli", lambda *_, state=state: {**info, "state": state, "log": "secret"}
+        )
+        assert reopened.status(JOB) == {"job_id": JOB, "session": server.session, "state": state}
+    assert VOLUME not in json.dumps(reopened.resume(JOB))
+
+
+def test_unexpected_volume_refused_before_receipt_is_registered(server, monkeypatch):
+    receipt, _ = fake_backend(server, monkeypatch, plan=True)
+    original = mcp._cli
+
+    def changed(*args):
+        result = original(*args)
+        receipt.write_text(json.dumps({**result, "volume": VOLUME}))
+        return result
+
+    monkeypatch.setattr(mcp, "_cli", changed)
+    with pytest.raises(ValueError, match="receipt"):
+        server.start("base.json", plan_only=True)
+    assert not (server.output / f".issued-{JOB}").exists()
 
 
 def test_scoped_job_and_recovery(server, monkeypatch):
@@ -203,18 +336,25 @@ def test_no_subprocess_credentials_or_error_output(monkeypatch):
     assert "private" not in str(err.value)
 
 
-def test_real_controller_and_archive_with_simulated_transport(server, monkeypatch):
+@pytest.mark.parametrize("volume", [None, VOLUME])
+def test_real_controller_and_archive_with_simulated_transport(server, monkeypatch, volume):
     pytest.importorskip("huggingface_hub")
     from rotquant import colab
 
+    server = mcp.ColabTools(server.root, server.session, volume)
     archive = server.root / "result.zip"
     with zipfile.ZipFile(archive, "x") as z:
         z.writestr("result.json", json.dumps({"status": "planned", "minimum_tensor_bytes": 262144}))
     states = iter(["preparing", "complete"])
 
     def execute(receipt, action, **kwargs):
+        if action == "storage":
+            assert kwargs == {"volume": volume}
+            assert receipt["session"] == server.session
+            return {"volume": volume, "mounted": volume is not None, "device": "Tesla T4"}
         if action == "start":
             assert kwargs["argv"] == ["recipe", "recipe.json", "--plan-only"]
+            assert kwargs.get("volume") == receipt.get("volume") == volume
             assert not kwargs["confirm"] and not kwargs["weights"]
             return {"state": "submitted"}
         assert action == "status"
@@ -222,6 +362,7 @@ def test_real_controller_and_archive_with_simulated_transport(server, monkeypatc
             "state": next(states),
             "sha256": colab.digest(archive),
             "bytes": archive.stat().st_size,
+            "volume_synced": volume is not None,
         }
 
     def transfer(op, flag, session, src, dst, **kwargs):
@@ -243,10 +384,16 @@ def test_real_controller_and_archive_with_simulated_transport(server, monkeypatc
     monkeypatch.setattr(colab, "_exec", execute)
     monkeypatch.setattr(colab, "_call", transfer)
     monkeypatch.setattr(mcp, "_cli", run)
+    storage = server.storage()
+    assert storage["mounted"] is (volume is not None)
+    assert storage["device"] == "Tesla T4" and "volume" not in storage
     job = server.start("base.json", plan_only=True)["job_id"]
     assert server.status(job)["state"] == "preparing"
     assert server.resume(job)["status"] == "planned"
     result = server.collect(job)
+    if volume:
+        assert result["volume_synced"] is True
+        assert volume not in json.dumps(result)
     assert result["minimum_tensor_bytes"] == 262144
     assert (server.root / result["result_dir"] / "result.json").is_file()
 
@@ -266,12 +413,29 @@ def test_official_sdk_stdio_tool_listing(tmp_path):
                 str(Path(tmp_path).resolve()),
                 "--session",
                 "test",
+                "--volume",
+                VOLUME,
             ],
         )
         async with Client(params) as client:
             tools = {tool.name: tool for tool in (await client.list_tools()).tools}
-            assert set(tools) == {"colab_start", "colab_resume", "colab_collect", "colab_status"}
-            assert "session" not in tools["colab_start"].input_schema["properties"]
+            assert set(tools) == {
+                "colab_start",
+                "colab_resume",
+                "colab_collect",
+                "colab_status",
+                "colab_storage",
+            }
+            assert tools["colab_storage"].annotations.read_only_hint is True
+            assert not tools["colab_storage"].input_schema.get("properties")
+            for tool in tools.values():
+                assert not set(tool.input_schema.get("properties", {})) & {
+                    "session",
+                    "volume",
+                    "mount_drive",
+                    "interactive",
+                    "restore_session",
+                }
             rejected = await client.call_tool("colab_start", {"recipe": "../escape.json"})
             assert rejected.is_error
 

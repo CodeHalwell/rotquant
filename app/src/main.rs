@@ -11,6 +11,7 @@ mod history;
 mod icon;
 mod planning;
 mod results;
+mod storage;
 mod style;
 mod telemetry;
 mod workspace;
@@ -34,6 +35,7 @@ const TABS: [(&str, &str); 8] = [
 ];
 
 struct Studio {
+    storage: storage::Storage,
     history: history::History,
     agent: assignment::Assignment,
     brand: Brand,
@@ -80,6 +82,7 @@ impl Studio {
             ..Default::default()
         };
         Self {
+            storage: Default::default(),
             history: Default::default(),
             agent: Default::default(),
             brand: Brand::default(),
@@ -121,6 +124,7 @@ impl Studio {
                     }
                 }
                 Event::Usage(data) => self.chat.record(self.release, &data),
+                Event::Storage(value) => self.storage.record(value),
                 Event::Delta(t) => {
                     if let Some(m) = self
                         .messages
@@ -132,6 +136,9 @@ impl Studio {
                     }
                 }
                 Event::Finished(kind, ok, s) => {
+                    if kind == Kind::Storage {
+                        self.storage.finish(ok, &s);
+                    }
                     if kind == Kind::Job {
                         self.agent.complete(None);
                     }
@@ -143,7 +150,7 @@ impl Studio {
                     {
                         self.messages.pop();
                     }
-                    if !ok && s != "Stopped" {
+                    if !ok && s != "Stopped" && kind != Kind::Storage {
                         self.error = Some(s.clone())
                     }
                     self.log(format!("{kind:?}   {s}"));
@@ -163,6 +170,8 @@ impl Studio {
         if self.engine.active(Kind::Server)
             || self.engine.active(Kind::Job)
             || self.engine.active(Kind::Chat)
+            || self.engine.active(Kind::Storage)
+            || self.engine.active(Kind::Mount)
         {
             ctx.request_repaint_after(Duration::from_millis(if self.engine.active(Kind::Chat) {
                 32
@@ -278,6 +287,11 @@ impl Studio {
                         if ui.button("View activity").clicked() { self.tab=3 }
                     });
                 } else if let Some(r)=&self.report{
+                    if r["colab"]["volume_synced"] == false {
+                        ui.colored_label(ERROR, "Archive sync failed. Your verified local download is safe. Check the volume before disconnecting.");
+                    } else if r["colab"]["volume_synced"] == true {
+                        ui.colored_label(self.brand.accent(), "Archive verified on the mounted volume.");
+                    }
                     if r["plan"]["per_bit"].is_object(){planning::plan(ui,r,self.brand.accent())}else{results::show(ui,r,self.brand.accent());}
                 }else{
                     card(ui,|ui|{

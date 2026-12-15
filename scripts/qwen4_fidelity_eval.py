@@ -21,6 +21,7 @@ from scripts import qwen4_fidelity_controls as controls
 from scripts import qwen4_hybrid_teacher as replay
 from scripts import qwen4_recovery_blind as blind
 from scripts import qwen4_recovery_eval as ev
+from scripts import qwen4_unseen as unseen
 from scripts.optimise_qwen4_prefix import sha, write
 from scripts.qwen4_confirm import _digest
 
@@ -85,6 +86,8 @@ def prepare(args):
     # Pin the candidate, budget and scoring engine before obtaining the test rows.
     if args.output.exists() or args.output.is_symlink():
         raise FileExistsError(args.output)
+    # Fail before reading multi-GB model files if the worker bundle is incomplete.
+    unseen.prior_source_rows()
     identity, _, _ = _deployment(args, args.digest)
     if not 0 < identity["artifact_bytes"] <= args.limit_bytes <= ev.LIMIT:
         raise ValueError("Candidate exceeds budget or invalid limit")

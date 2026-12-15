@@ -93,6 +93,10 @@ impl Assignment {
                 "For an agent assignment, select an existing Colab session in Optimise.".into(),
             );
         }
+        if run.colab.enabled {
+            run.colab.existing_session()?;
+            run.colab.volume_path()?;
+        }
         let run = planner.assignment(run, &root)?;
         let id = SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)
@@ -265,6 +269,11 @@ impl Assignment {
                 if run.colab.enabled {
                     ui.label(small(format!("Existing session  {} · {}",
                         run.colab.session.trim(), if run.colab.upload_model {"Model upload enabled"} else {"Hub model"})));
+                    match run.colab.volume_path() {
+                        Ok(Some(path)) => { ui.add(Label::new(small(format!("Archive  {path}"))).wrap()); }
+                        Ok(None) => { ui.label(small("Runtime disk only")); }
+                        Err(msg) => { ui.colored_label(ERROR,msg); }
+                    }
                 }
                 ui.label(small("Sends this brief, tier choices and development metrics to the selected agent. Its account and tool permissions apply. Stop the study separately in Activity."));
                 if ui.add_enabled(!self.providers.is_empty()&&!self.brief.trim().is_empty(),action("Assign study",c)).clicked()

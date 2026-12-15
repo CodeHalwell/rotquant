@@ -21,6 +21,7 @@ fn colab_controls(ui: &mut Ui, cloud: &mut engine::Colab) {
         }
         if ui.radio(cloud.new_gpu.is_some(), "New GPU").clicked() {
             cloud.new_gpu.get_or_insert("T4");
+            cloud.volume = engine::Volume::Runtime;
         }
         if let Some(gpu) = &mut cloud.new_gpu {
             ComboBox::from_id_salt("colab-gpu")
@@ -41,7 +42,7 @@ fn colab_controls(ui: &mut Ui, cloud: &mut engine::Colab) {
     });
     if cloud.new_gpu.is_some() {
         ui.label(small(
-            "Starting a study or inspection requests a new Colab GPU and may use compute units.",
+            "A new GPU uses the runtime disk and may consume compute units. Choose an existing session to use a mounted volume.",
         ));
     }
     ui.label(small(
@@ -52,10 +53,6 @@ fn colab_controls(ui: &mut Ui, cloud: &mut engine::Colab) {
 fn model_and_data(ui: &mut Ui, run: &mut Run) {
     let remote = run.colab.enabled;
     card(ui, |ui| {
-        if remote {
-            colab_controls(ui, &mut run.colab);
-            ui.separator();
-        }
         ui.label(bold("Model and data", 18., WHITE));
         ui.add_space(1.);
         field(
@@ -77,13 +74,24 @@ fn model_and_data(ui: &mut Ui, run: &mut Run) {
             true,
         );
         if remote {
+            let archive = run.colab.volume != engine::Volume::Runtime;
             ui.horizontal_wrapped(|ui| {
                 ui.checkbox(&mut run.colab.upload_model, "Upload local model to Colab");
-                ui.checkbox(&mut run.colab.weights, "Download checkpoints")
-                    .on_hover_text(
-                        "Retrieve weights as well as reports. Enable this before starting the run.",
-                    );
+                ui.checkbox(
+                    &mut run.colab.weights,
+                    if archive {
+                        "Archive and download checkpoints"
+                    } else {
+                        "Download checkpoints"
+                    },
+                )
+                .on_hover_text(
+                    "Retrieve weights as well as reports. Enable this before starting the run.",
+                );
             });
+            if archive {
+                ui.label(small("Each run gets a separate archive. Keep receipt.json and .volume-key together for recovery. Temporary files use the runtime disk."));
+            }
         }
         field(
             ui,
@@ -196,20 +204,37 @@ impl Studio {
         }
     }
 
-    fn reconnect(&mut self) {
+    fn reconnect(&mut self, restore: bool) {
         let Some(receipt) = rfd::FileDialog::new()
-            .set_title("Reconnect to a Colab run")
+            .set_title(if restore {
+                "Choose the receipt for a saved volume archive"
+            } else {
+                "Reconnect to a Colab run"
+            })
             .add_filter("Colab receipt.json", &["json"])
             .pick_file()
         else {
             return;
         };
-        match self.engine.reconnect(&receipt, self.run.colab.weights) {
+        let result = if restore {
+            self.engine.restore(&receipt, &self.run.colab)
+        } else {
+            self.engine.reconnect(&receipt, self.run.colab.weights)
+        };
+        match result {
             Ok(()) => {
                 self.running_plan = false;
                 self.error = None;
                 self.report = None;
-                self.log(format!("Reconnecting with {}", receipt.display()));
+                self.log(if restore {
+                    format!(
+                        "Restoring archive on {} using {}",
+                        self.run.colab.session.trim(),
+                        receipt.display()
+                    )
+                } else {
+                    format!("Reconnecting with {}", receipt.display())
+                });
             }
             Err(e) => self.error = Some(e),
         }
@@ -233,10 +258,36 @@ impl Studio {
                         .on_hover_text("Open receipt.json from a previous Colab run")
                         .clicked()
                 {
-                    self.reconnect();
+                    self.reconnect(false);
+                }
+                if self.run.colab.enabled && self.run.colab.new_gpu.is_none()
+                    && ui.add_enabled(self.run.colab.existing_session().is_ok(), Button::new("Restore archive"))
+                        .on_hover_text("Choose the original receipt.json after mounting the same volume on this replacement session.")
+                        .on_disabled_hover_text("Enter the replacement session name and mount the original volume first.")
+                        .clicked() {
+                    self.reconnect(true);
                 }
             });
             self.planner.controls(ui, &mut self.run, c);
+        });
+        let active = self.engine.active(Kind::Job);
+        if self.run.colab.enabled {
+            card(ui, |ui| {
+                ui.add_enabled_ui(
+                    !active
+                        && !self.engine.active(Kind::Storage)
+                        && !self.engine.active(Kind::Mount),
+                    |ui| {
+                        colab_controls(ui, &mut self.run.colab);
+                    },
+                );
+                self.storage
+                    .show(ui, &mut self.run.colab, &mut self.engine, c);
+            });
+        } else {
+            self.storage = Default::default();
+        }
+        ui.add_enabled_ui(!active, |ui| {
             let run = &mut self.run;
             model_and_data(ui, run);
             ui.add_space(2.);
@@ -593,6 +644,7 @@ impl Studio {
                 ),
                 (Kind::Chat, "Stop chat"),
                 (Kind::Server, "Stop server"),
+                (Kind::Storage, "Stop storage check"),
             ] {
                 let can_stop = kind != Kind::Job
                     || !self.engine.remote_job()

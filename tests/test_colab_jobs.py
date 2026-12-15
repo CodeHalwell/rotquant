@@ -400,3 +400,179 @@ def test_interrupted_collection_reopens_verified_directory_before_stop(remote, m
     assert colab.resume(path, once=True)["status"] == "development_only"
     assert [op for op, _ in remote.calls] == ["new", "upload", "download", "stop"]
     assert json.loads((path.parent / "collected.json").read_bytes())["finalized"]
+
+
+@pytest.mark.parametrize(
+    "volume",
+    [
+        "",
+        "relative/path",
+        "/content",
+        "/mnt/a",
+        "/content/drive/../job",
+        "/tmp/volume/output",
+        "/mnt/a/\n",
+    ],
+)
+def test_bad_volume_never_submits(remote, volume):
+    with pytest.raises(ValueError):
+        remote.submit(volume=volume)
+    assert not remote.calls
+
+
+def test_no_volume_without_explicit_existing_mount(remote, monkeypatch):
+    def unavailable(receipt, action, **kwargs):
+        assert action == "storage"
+        return {"volume": kwargs["volume"], "mounted": False}
+
+    monkeypatch.setattr(colab, "_exec", unavailable)
+    with pytest.raises(ValueError, match="existing"):
+        remote.submit(True, volume=colab.DRIVE)
+    with pytest.raises(ValueError, match="Mount"):
+        remote.submit(volume=colab.DRIVE)
+    assert not remote.calls
+
+
+def test_only_explicit_interactive_mount_rechecks_success(monkeypatch):
+    replies = iter([False, False, True, True])
+    calls = []
+
+    def probe(receipt, action, **kwargs):
+        assert receipt["session"] == "my-session" and action == "storage"
+        return {"volume": colab.DRIVE, "mounted": next(replies), "drive_mount_busy": False}
+
+    monkeypatch.setattr(colab, "_exec", probe)
+    monkeypatch.setattr(subprocess, "run", lambda argv, **kwargs: calls.append(argv))
+    monkeypatch.setattr(colab.sys.stdin, "isatty", lambda: True)
+    with pytest.raises(ValueError, match="interactive"):
+        colab.storage("my-session", mount_drive=True)
+    assert not calls
+    for _ in range(2):
+        assert colab.storage("my-session", mount_drive=True, interactive=True)["mounted"]
+    assert calls == [[*colab.CLI, "drivemount", "-s", "my-session", "/content/drive"]]
+
+
+def test_mounted_archive_authenticates_after_original_vm_disappears(remote, monkeypatch):
+    import time
+
+    from rotquant import colab_storage as volumes
+    from rotquant import colab_transfer as chunks
+    from rotquant.colab_persistence import mounted_job
+
+    # Two disjoint filesystems and a persistent folder stand in for the two kernels.
+    stage = remote.root / "runtime"
+    drive = remote.root / "volume"
+    new = remote.root / "replacement"
+    new.mkdir()
+
+    def resolve(volume, job, *, create=False):
+        assert volume == colab.DRIVE
+        path = drive / job
+        if create:
+            path.mkdir(parents=True)
+        return path
+
+    monkeypatch.setattr(volumes, "volume_path", resolve)
+
+    def probe(volume):
+        return {"volume": volume, "mounted": True, "local_free_bytes": 1 << 30}
+
+    def execute(receipt, action, **opts):
+        name = receipt["job_id"]
+        values = {**opts, "sha256": receipt["sha256"]}
+        if action in ("storage", "archive"):
+            return mounted_job(action, name, values, resolve, probe)
+        if action == "start":
+            assert opts["volume"] == colab.DRIVE
+            return {"state": "submitted"}
+        assert receipt["session"] == "replacement"
+        assert action in ("pull_parts", "clean_parts")
+        return chunks.remote_transfer(action, name, values, new, archive_root=drive / name)
+
+    transfers = []
+
+    def transport(op, flag, session, src, dst, **kwargs):
+        assert flag == "-s"
+        transfers.append((op, session))
+        if op == "upload":
+            with zipfile.ZipFile(src) as bundle:
+                assert len(bundle.read(".volume-key")) == 32
+                bundle.extractall(stage / Path(dst).stem)
+        elif op == "download":
+            Path(dst).write_bytes((new / Path(src).name).read_bytes())
+        else:
+            pytest.fail(op)
+
+    monkeypatch.setattr(colab, "_exec", execute)
+    monkeypatch.setattr(colab, "_call", transport)
+    r = remote.submit(volume=colab.DRIVE)
+    path = Path(r["receipt"])
+    raw = path.read_bytes()
+    root = stage / r["job_id"]
+    mounted = volumes.MountedRun(root, r)
+    progress = mounted.folder / "progress.json"
+    beat = json.loads(progress.read_bytes())
+    beat["metrics"] = {"trials": 3, "tier": "RQ1", "log": "private", "bytes": -1, "tokens": True}
+    progress.write_text(json.dumps({**beat, "timestamp": time.time() - 600}))
+    status = colab.status(path, restore_session="replacement")
+    assert status["state"] == "snapshot" and status["stale"]
+    assert status["metrics"] == {"trials": 3, "tier": "RQ1"}
+    assert status["free_bytes"] == beat["free_bytes"]
+    with pytest.raises(RuntimeError, match="No verified"):
+        colab.resume(path, restore_session="replacement", interval=0)
+    (root / "output.zip").write_bytes(remote.payload)
+    mounted.finish(
+        {**remote.terminal, "exit_code": 0}, (root / ".volume-key").read_bytes(), colab.digest
+    )
+    assert not (mounted.folder / ".volume-key").exists()
+    saved = mounted.folder / "status.json"
+    signed = saved.read_bytes()
+    saved.write_text(json.dumps({**json.loads(signed), "bytes": 1}))
+    with pytest.raises(ValueError, match="signature"):
+        colab.resume(path, restore_session="replacement")
+    assert transfers == [("upload", "user-session")]
+    saved.write_bytes(signed)
+    result = colab.resume(path, restore_session="replacement")
+    assert result["colab"]["restored_from"] == "replacement" and result["colab"]["volume_synced"]
+    assert result["colab"]["session"] == "user-session"
+    assert colab.resume(path) == result and path.read_bytes() == raw
+    assert transfers == [("upload", "user-session"), ("download", "replacement")]
+    output = path.parent / "output"
+    output.rename(path.parent / "prior-output")
+    with pytest.raises(ValueError, match="Missing"):
+        colab.resume(path)
+    assert colab.resume(path, restore_session="replacement") == result
+    assert transfers.count(("download", "replacement")) == 2
+    (output / "result.json").write_text("{}")
+    with pytest.raises(ValueError, match="changed"):
+        colab.resume(path, restore_session="replacement")
+    assert transfers.count(("download", "replacement")) == 2
+
+
+def test_volume_confirmations_require_the_original_reservations(tmp_path):
+    ledger = tmp_path / "ledger.db"
+    r = {"job_id": "rq-test", "volume": colab.DRIVE, "ledger": ledger, "confirm": True}
+    output = tmp_path / "restored"
+    path = output / "results/study-1/confirm-RQ1"
+    path.mkdir(parents=True)
+    splits = {
+        "test": {"documents": [DOC], "windows": [WINDOW]},
+        "long_test": {"documents": [DEV], "windows": [DEV]},
+    }
+    (path / "report.json").write_text(
+        json.dumps({"holdout": {"fresh": True}, "dataset": {"splits": splits}})
+    )
+    with pytest.raises(ValueError, match="original holdout ledger"):
+        colab._verify_confirmations(r, output)
+    assert not ledger.exists()
+    holdouts.record_development(ledger, development=[], run_id="another")
+    with pytest.raises(ValueError, match="reservation"):
+        colab._verify_confirmations(r, output)
+    holdouts.claim_holdout(
+        ledger,
+        development=[],
+        confirmation=[DOC, DEV],
+        windows=[WINDOW, DEV],
+        run_id="/content/rq-test/results/study-1/confirm-RQ1",
+    )
+    colab._verify_confirmations(r, output)

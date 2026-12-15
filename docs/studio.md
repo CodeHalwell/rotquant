@@ -64,6 +64,41 @@ Archives above 16 MiB travel in checked parts. Collection verifies the full arch
 
 An explicit ledger takes precedence over the recipe's `holdout_ledger`. Otherwise the SDK uses `holdouts.sqlite3` in the recipe cache directory (default `~/.cache/rotquant`). Changing only the results directory keeps this ledger. To continue studies from an older job, use the exact ledger path recorded in its receipt.
 
+### Colab storage and recovery
+
+In **Optimise → Google Colab**, select an existing session. **Check storage** shows the runtime disk, GPU memory and capacity reported by the selected mount. **Refresh every minute** updates the readings while this page is visible. These controls do not request a new GPU or grant access to files.
+
+| Results archive | How to set it up |
+| --- | --- |
+| Runtime disk | Default. Collect before the runtime expires. |
+| Google Drive | Choose **Mount Google Drive** on macOS. Complete Google's consent flow in Terminal and the browser, then **Check storage**. The destination is `/content/drive/MyDrive/rotquant`. |
+| Custom mount | Enter a subfolder on an existing mount, for example `/mnt/data/rotquant` or `/content/drive/Shareddrives/Research/rotquant`. Mount the storage on that runtime first. |
+
+Grant Drive access only on a trusted runtime. A folder with the right name on temporary disk does not count as a mount. A busy mount point needs inspection in Colab before retrying. Agents can use a destination you select. They cannot grant Drive access.
+
+The equivalent terminal workflow uses the same controller as Studio. Only the first command requests consent. Skip it if Drive is already mounted.
+
+```bash
+uv run --no-sync python -m rotquant.colab storage --session my-session --mount-drive --interactive
+volume=/content/drive/MyDrive/rotquant
+uv run --no-sync python -m rotquant.colab storage --session my-session --volume "$volume"
+uv run --no-sync python -m rotquant.colab run recipes/qwen35-4b.json \
+  --session my-session --volume "$volume" --tiers RQ3,RQ4 --rounds 3 \
+  --holdout-ledger runs/holdouts.sqlite3
+```
+
+The worker stages inputs and computes on the runtime disk. Model downloads and temporary tensors still need local space. Each run has its own `rq-<id>/` on the mount. A small `progress.json` carries a timestamp, state, free bytes and available trial counts and measurements. It updates at state changes and about every 30 seconds during compute. The worker copies `output.zip`, checks its length and SHA-256, then writes a signed `status.json` last. The ZIP includes reports and logs. **Download checkpoints** (`--weights`) also includes retained weights. If copying fails, collect the runtime copy before disconnecting.
+
+Keep the original local job directory, including `receipt.json`, the private `.volume-key`, and the original shared holdout ledger at its recorded path. Never upload the key to the results volume. To recover a completed archive after a runtime expires, mount the same volume at the same path on a replacement runtime. Enter that session's name in Studio, select **Restore archive** and choose the original receipt. The terminal equivalent is
+
+```bash
+receipt="runs/rq-REPLACE_WITH_JOB_ID/receipt.json"
+uv run --no-sync python -m rotquant.colab status "$receipt" --restore-session replacement
+uv run --no-sync python -m rotquant.colab resume "$receipt" --restore-session replacement
+```
+
+Recovery verifies the signed job identity and downloaded bytes. It will restore a missing output directory and refuse changes to existing files. A heartbeat alone shows an unverified snapshot, marked stale after two minutes. To continue a running study or approve outstanding document reservations, **Reconnect** to the original runtime. A replacement runtime can retrieve a finished archive only. It cannot restart interrupted GPU work.
+
 ### CLI and Python API
 
 Replace `my-session` with an existing GPU session. This example submits one development study. Omit `--detach` to monitor and collect in the same command.

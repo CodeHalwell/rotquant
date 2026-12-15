@@ -15,6 +15,7 @@ from pathlib import Path
 
 from . import sdk
 from .colab_bundle import _plain, build_bundle, restore_bundle
+from .colab_persistence import archived_status, bind_archive, mounted_job
 from .colab_transfer import remote_transfer, transfer
 from .colab_worker import digest, write
 from .eval import holdouts
@@ -26,6 +27,7 @@ GPUS = ("T4", "L4", "A100", "G4", "H100")
 SESSION = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}")
 JOB = re.compile(r"rq-[0-9a-f]{16}")
 SHA = re.compile(r"[a-f0-9]{64}")
+DRIVE = "/content/drive/MyDrive/rotquant"
 
 
 def _safe(value):
@@ -67,6 +69,8 @@ def _remote(action, job, values):
         root.mkdir(mode=0o700)
         with zipfile.ZipFile(source) as archive:
             archive.extractall(root)
+        # Only the verified upload for this new job is disposable.
+        source.unlink()
         (root / "job.json").write_text(json.dumps(values))
         state.write_text(json.dumps({"state": "submitted"}))
         with (root / "run.log").open("xb") as log:
@@ -111,8 +115,23 @@ def _remote(action, job, values):
 def _exec(receipt, action, **opts):
     opts["sha256"] = receipt["sha256"]
     handler = remote_transfer if action in {"push_parts", "pull_parts", "clean_parts"} else _remote
-    code = "import json\n" + inspect.getsource(handler)
-    call = f"{handler.__name__}({action!r},{receipt['job_id']!r},{opts!r})"
+    code = "import json\n"
+    extra = ""
+    volume = receipt.get("restore_volume")
+    if action in ("storage", "archive") or (action == "pull_parts" and volume):
+        from .colab_storage import volume_path
+
+        code += inspect.getsource(volume_path) + "\n"
+        if action == "pull_parts":
+            extra = f",archive_root=volume_path({volume!r},{receipt['job_id']!r})"
+        else:
+            from .colab_mount import inspect_storage
+
+            code += inspect.getsource(inspect_storage) + "\n"
+            handler = mounted_job
+            extra = ",volume_path,inspect_storage"
+    code += inspect.getsource(handler)
+    call = f"{handler.__name__}({action!r},{receipt['job_id']!r},{opts!r}{extra})"
     code += f"\nprint('RQJSON '+json.dumps({call}))"
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / "controller.py"
@@ -126,6 +145,58 @@ def _exec(receipt, action, **opts):
 
 def _progress(s):
     print(s, file=sys.stderr, flush=True)
+
+
+def _volume(value):
+    if not isinstance(value, str) or len(value) > 512 or not value.isprintable() or "\\" in value:
+        raise ValueError("Expected a mounted Colab directory")
+    parts = value.split("/")
+    if (
+        len(parts) < 4
+        or parts[0]
+        or parts[1] not in ("content", "mnt")
+        or any(p in ("", ".", "..") or p != p.strip() for p in parts[2:])
+    ):
+        raise ValueError("Select a folder on a mount under /content or /mnt")
+    return value
+
+
+def storage(session, *, volume=None, mount_drive=False, interactive=False, _job=None):
+    """Report capacity without provisioning a VM or mounting implicitly."""
+    if not isinstance(session, str) or not SESSION.fullmatch(session):
+        raise ValueError("Choose an existing Colab session")
+    if mount_drive:
+        volume = volume or DRIVE
+        if not isinstance(volume, str) or not volume.startswith("/content/drive/"):
+            raise ValueError("Mount Google Drive at /content/drive")
+    if volume is not None:
+        volume = _volume(volume)
+    receipt = {"session": session, "sha256": "", "job_id": _job}
+
+    def probe():
+        data = _exec(receipt, "storage", volume=volume)
+        if data.get("volume") != volume or type(data.get("mounted")) is not bool:
+            raise ValueError("Unexpected Colab storage response")
+        return {**data, "session": session}
+
+    data = probe()
+    if mount_drive and not data["mounted"]:
+        if data.get("drive_mount_busy", True):
+            raise ValueError("Drive mount point is busy. Inspect the existing mount first.")
+        if not interactive or not sys.stdin.isatty():
+            raise ValueError(
+                "Run storage --mount-drive --interactive in a terminal for Google consent"
+            )
+        # The official command owns browser consent and the tty. Never capture its prompts.
+        subprocess.run(
+            [*CLI, "drivemount", "-s", session, "/content/drive"], check=True, timeout=660
+        )
+        data = probe()
+        if not data["mounted"]:
+            raise RuntimeError(
+                "Google Drive is still unavailable. Complete mounting in Colab and check again."
+            )
+    return data
 
 
 def _receipt(path):
@@ -148,6 +219,10 @@ def _receipt(path):
         and (not r["owned"] or r["session"] == r["job_id"])
     ):
         raise ValueError("Invalid Colab receipt")
+    if "volume" in r:
+        _volume(r["volume"])
+        if r["owned"]:
+            raise ValueError("A mounted volume requires an existing runtime")
     return r
 
 
@@ -156,6 +231,7 @@ def submit(
     *,
     session=None,
     new_gpu=None,
+    volume=None,
     model=None,
     data=None,
     holdout_data=None,
@@ -186,6 +262,10 @@ def submit(
     ):
         raise ValueError("Select distinct RQ tiers and 1 to 32 rounds")
     job = "rq-" + secrets.token_hex(8)
+    if volume is not None:
+        if new_gpu:
+            raise ValueError("Attach the volume to an existing Colab session first")
+        volume = _volume(volume)
     # Resolve host paths exactly as a local study would, before the bundle
     # redirects all worker I/O into its private Colab directory.
     recipe = Path(recipe).expanduser().absolute()
@@ -206,6 +286,10 @@ def submit(
         cache = sdk._path(base, spec.get("cache_dir", "~/.cache/rotquant"))
         ledger = str(Path(cache) / "holdouts.sqlite3")
     root = Path(home) / job
+    if volume is not None:
+        capacity = storage(session, volume=volume, _job=job)
+        if not capacity["mounted"]:
+            raise ValueError("Mount the selected volume and check storage before starting")
     root.mkdir(parents=True, mode=0o700)
     session = session or job
     path = root / "receipt.json"
@@ -237,6 +321,16 @@ def submit(
             plan_only=plan_only,
             upload_model=upload_model,
         )
+        if volume is not None:
+            bind_archive(root, source)
+            info["bytes"] = source.stat().st_size
+            info["sha256"] = digest(source)
+            free = capacity.get("local_free_bytes")
+            if free is not None and free < 2 * info["bytes"]:
+                raise ValueError(
+                    "Not enough runtime disk for staging and unpacking the input archive"
+                )
+            progress(f"Archiving to {volume}/{job} while computing on local runtime disk")
         r = {
             "format": FORMAT,
             "job_id": job,
@@ -249,6 +343,8 @@ def submit(
             "ledger": str(ledger),
             "confirm": confirm,
         }
+        if volume is not None:
+            r["volume"] = volume
         if new_gpu:
             progress(f"Requesting {new_gpu} for {session}")
             _call("new", "-s", session, "--gpu", new_gpu, timeout=600)
@@ -257,7 +353,7 @@ def submit(
             transfer(r, source, info["bytes"], progress, call=_call, execute=_exec)
             path.write_text(json.dumps(r, indent=2))
             progress(f"Preparing remote worker. Receipt {path}")
-            _exec(r, "start", argv=argv, weights=weights, confirm=confirm)
+            _exec(r, "start", argv=argv, weights=weights, confirm=confirm, volume=volume)
             progress(f"Submitted to Colab. Reconnect with {path}")
         except Exception:
             if new_gpu and not path.exists():
@@ -300,12 +396,19 @@ def _claim(r, detail):
     _exec(r, "reply", key=key, overlaps=overlaps)
 
 
-def status(path):
+def status(path, *, restore_session=None):
     r = _receipt(path)
+    if restore_session is not None and (
+        not r.get("volume")
+        or not isinstance(restore_session, str)
+        or not SESSION.fullmatch(restore_session)
+    ):
+        raise ValueError("Recovery needs a volume-backed receipt and an existing Colab session")
     root = Path(r["receipt"]).parent
     local = root / "collected.json"
     if not local.is_file() and (root / "output").exists():
         local = root / "collecting.json"
+    previous = None
     if local.is_file():
         saved = json.loads(local.read_bytes())
         if (
@@ -313,11 +416,23 @@ def status(path):
             or any(saved.get(k) != r[k] for k in ("job_id", "session", "receipt"))
             or saved.get("receipt_sha256") != digest(Path(r["receipt"]))
             or saved.get("state") not in ("complete", "failed")
-            or saved.get("files") != _inventory(local.parent / "output")
         ):
             raise ValueError("Collected files or job identity changed")
-        return saved
-    detail = _exec(r, "status")
+        output = root / "output"
+        if restore_session is None or output.exists() or output.is_symlink():
+            if saved.get("files") != _inventory(output):
+                raise ValueError("Collected files or job identity changed")
+            return saved
+        previous = saved
+    if restore_session is not None:
+        # Query the mounted archive without launching another study or claiming documents.
+        response = _exec({**r, "session": restore_session}, "archive", volume=r["volume"])
+        detail = archived_status(r, response)
+        if previous and any(detail.get(k) != previous.get(k) for k in ("state", "bytes", "sha256")):
+            raise ValueError("Archive differs from the previously collected result")
+        detail["restored_from"] = restore_session
+    else:
+        detail = _exec(r, "status")
     if detail["state"] == "reserving":
         _claim(r, detail)
         detail.pop("claim")
@@ -337,7 +452,29 @@ def _inventory(folder):
     return hashes
 
 
-def _collect(r, detail, progress):
+def _verify_confirmations(receipt, output):
+    """A restored trial must never recreate a lost confirmation ledger."""
+    if not receipt.get("volume") or not receipt["confirm"]:
+        return
+    ledger = Path(receipt["ledger"])
+    if not ledger.is_file():
+        raise ValueError("Restore the original holdout ledger before collecting confirmations")
+    for path in output.glob("results/study-*/confirm-*/report.json"):
+        report = json.loads(path.read_bytes())
+        if report.get("holdout", {}).get("fresh") is not True:
+            continue
+        splits = report["dataset"]["splits"]
+        keys = {
+            key
+            for name in ("test", "long_test")
+            for field in ("documents", "windows")
+            for key in splits[name][field]
+        }
+        run = f"/content/{receipt['job_id']}/{path.parent.relative_to(output).as_posix()}"
+        holdouts.require_reservation(ledger, confirmation=keys, run_id=run)
+
+
+def _collect(r, detail, progress, *, restore_session=None):
     root = Path(r["receipt"]).parent
     dest = root / "output"
     marker = root / "collected.json"
@@ -350,13 +487,18 @@ def _collect(r, detail, progress):
     sha = detail.get("sha256", "")
     if not SHA.fullmatch(sha):
         raise RuntimeError("Missing result archive. " + detail.get("log", ""))
-    if not marker.exists():
-        if dest.exists():
+    if not marker.exists() or (restore_session is not None and not dest.exists()):
+        if dest.exists() or dest.is_symlink():
             raise ValueError("Existing output has no collection receipt")
         progress(f"Retrieving {detail['bytes']:,} bytes")
         with tempfile.TemporaryDirectory(dir=root) as scratch:
             path = Path(scratch) / "output.zip"
-            transfer(r, path, detail["bytes"], progress, call=_call, execute=_exec, archive=sha)
+            transport = r
+            if restore_session is not None:
+                transport = {**r, "session": restore_session, "restore_volume": r["volume"]}
+            transfer(
+                transport, path, detail["bytes"], progress, call=_call, execute=_exec, archive=sha
+            )
             if path.stat().st_size != detail["bytes"] or digest(path) != sha:
                 raise ValueError("Colab output digest mismatch")
             staged = restore_bundle(path, Path(scratch) / "output")
@@ -373,6 +515,8 @@ def _collect(r, detail, progress):
             write(pending, detail)
             staged.rename(dest)
             pending.rename(marker)
+    if detail["state"] == "complete":
+        _verify_confirmations(r, dest)
     dev = dest / "results/development.json"
     if dev.is_file():
         hashes = json.loads(dev.read_bytes())
@@ -387,6 +531,10 @@ def _collect(r, detail, progress):
     if not detail.get("finalized"):
         detail["finalized"] = True
         write(marker, detail)
+    if r.get("volume") and not detail.get("volume_synced"):
+        progress(
+            "Volume sync failed. The verified local download has been kept. Check available storage."
+        )
     if detail["state"] != "complete":
         raise RuntimeError(f"Colab worker failed. See {dest / 'run.log'}\n" + detail.get("log", ""))
     result = json.loads((dest / "result.json").read_bytes())
@@ -396,7 +544,9 @@ def _collect(r, detail, progress):
     return result
 
 
-def resume(path, *, once=False, weights=False, progress=_progress, interval=12):
+def resume(
+    path, *, once=False, weights=False, progress=_progress, interval=12, restore_session=None
+):
     r = _receipt(path)
     if weights and not r["weights"]:
         progress("This job was submitted for reports only. Weights were not archived.")
@@ -404,7 +554,7 @@ def resume(path, *, once=False, weights=False, progress=_progress, interval=12):
     failures = 0
     while True:
         try:
-            detail = status(path)
+            detail = status(path, restore_session=restore_session)
         except (RuntimeError, subprocess.TimeoutExpired) as exc:
             failures += 1
             if failures > 3 or once:
@@ -418,7 +568,9 @@ def resume(path, *, once=False, weights=False, progress=_progress, interval=12):
             progress(f"{detail['state']}  " + "\n".join(log.splitlines()[-4:]))
             previous = log
         if detail["state"] in {"failed", "complete"}:
-            return _collect(r, detail, progress)
+            return _collect(r, detail, progress, restore_session=restore_session)
+        if detail["state"] == "snapshot" and not once:
+            raise RuntimeError(detail["log"] + " Reconnect to the original session if available.")
         if once:
             return detail
         time.sleep(interval)
@@ -433,12 +585,19 @@ def run(recipe, **kwargs):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m rotquant.colab", description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
+    check = commands.add_parser(
+        "storage", help="Inspect runtime disk, GPU and an optional real mount"
+    )
+    check.add_argument("--session", required=True)
+    check.add_argument("--volume")
+    check.add_argument("--mount-drive", action="store_true")
+    check.add_argument("--interactive", action="store_true")
     launch = commands.add_parser("run")
     launch.add_argument("recipe", type=Path)
     target = launch.add_mutually_exclusive_group(required=True)
     target.add_argument("--session")
     target.add_argument("--new-gpu", choices=GPUS)
-    for name in ("model", "data", "output-root", "holdout-data", "holdout-ledger"):
+    for name in ("model", "data", "output-root", "holdout-data", "holdout-ledger", "volume"):
         launch.add_argument("--" + name)
     launch.add_argument("--tiers", type=lambda s: s.split(","), default=tuple(TIERS))
     launch.add_argument("--rounds", type=int, default=3)
@@ -447,13 +606,18 @@ def main(argv=None):
     for name in ("status", "resume"):
         cmd = commands.add_parser(name)
         cmd.add_argument("path", type=Path)
+        cmd.add_argument(
+            "--restore-session", help="Read a mounted archive from a replacement session"
+        )
         if name == "resume":
             cmd.add_argument("--once", action="store_true")
             cmd.add_argument("--weights", action="store_true")
     args = vars(parser.parse_args(argv))
     action = args.pop("action")
     try:
-        if action == "run":
+        if action == "storage":
+            result = storage(**args)
+        elif action == "run":
             result = (submit if args.pop("detach") else run)(**args)
         else:
             result = (status if action == "status" else resume)(**args)

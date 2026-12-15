@@ -134,6 +134,20 @@ def test_document_uncertainty_can_overturn_point_estimate(tiny):
     assert not report["confirmed_below_2_percent"]
 
 
+def test_missing_or_corrupt_exclusions_fail_before_reading_models(monkeypatch, tmp_path):
+    assert run.unseen.prior_source_rows()
+    history = tmp_path / "w4_prior_c4_rows_v1.json"
+    monkeypatch.setattr(run.unseen, "_HISTORY_FILE", history)
+    monkeypatch.setattr(run, "_deployment", lambda *_: pytest.fail("opened the model"))
+    opts = SimpleNamespace(output=tmp_path / "frozen", model=None, digest=None)
+    with pytest.raises(FileNotFoundError, match="research/eval_suites"):
+        run.prepare(opts)
+    history.write_text('{"source_rows":[]}')
+    with pytest.raises(ValueError, match="prior C4"):
+        run.prepare(opts)
+    assert not opts.output.exists()
+
+
 def test_new_windows_exclude_prior_blind_and_full_training(monkeypatch, tmp_path):
     shard = tmp_path / "c4-train.00517-of-01024.json.gz"
     texts = {n: list(range(1000 * n, 1000 * n + 512)) for n in range(6)}
