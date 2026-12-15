@@ -108,18 +108,31 @@
      emb = ggml_reshape_2d(ctx0, emb, hparams.ple_head_dim * n_heads, n_tokens);
      cb(emb, "ple_embd", -1);
  
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,6 +1,12 @@
+ cmake_minimum_required(VERSION 3.14...3.28) # for add_link_options and implicit target directories.
+ project("llama.cpp" C CXX)
++option(RQ4_METAL_EXPERTS "Build the custom Qwen4 routed Metal projections" OFF)
++if (APPLE AND RQ4_METAL_EXPERTS)
++    # Enable both languages before ggml and llama so .m stays Objective-C
++    # and the .mm expert kernels use Objective-C++.
++    enable_language(OBJC OBJCXX)
++endif()
+ include(CheckIncludeFileCXX)
+ 
+ ### llama.cpp version
+ set(LLAMA_VERSION_MAJOR 0)
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
-@@ -65,6 +65,18 @@
+@@ -65,6 +65,16 @@
  
  target_link_libraries(llama PUBLIC ggml)
  
-+option(RQ4_METAL_EXPERTS "Build the custom Qwen4 routed Metal projections" OFF)
 +if (RQ4_METAL_EXPERTS)
 +    if (NOT APPLE OR NOT GGML_METAL)
 +        message(FATAL_ERROR "RQ4_METAL_EXPERTS requires the Apple Metal backend")
 +    endif()
-+    enable_language(OBJCXX)
 +    target_sources(llama PRIVATE models/qwen4_metal.mm)
 +    set_source_files_properties(models/qwen4_metal.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc;-std=c++17")
 +    set_source_files_properties(models/qwen4exp.cpp PROPERTIES COMPILE_DEFINITIONS RQ4_METAL_EXPERTS=1)
