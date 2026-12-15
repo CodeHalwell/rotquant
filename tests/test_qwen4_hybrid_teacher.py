@@ -95,6 +95,48 @@ def test_trellis_lookup_across_shards(tmp_path, monkeypatch):
             replay._lookup(tmp_path, torch.tensor(bad))
 
 
+def test_mixed_lookup_matches_native_reference_including_single_row(tmp_path, monkeypatch):
+    table = replay.mixed
+    bits = [1, 2, 3, 2]
+    for module in (replay.dense, table.base):
+        monkeypatch.setattr(module, "ROWS", 7)
+        monkeypatch.setattr(module, "PARTS", len(bits))
+    books = {b: table._book(b) * 1.125 for b in (2, 3)}
+    rng = torch.Generator().manual_seed(42)
+    config = {
+        "layout": table._layout(bits),
+        "centroids": {str(k): v.tolist() for k, v in books.items()},
+    }
+    parts = [{"sha256": str(i)} for i in range(len(bits))]
+    (tmp_path / "manifest.json").write_text(json.dumps({"config": config, "parts": parts}))
+    reference = []
+    for i, b in enumerate(bits):
+        signs = torch.randint(2, (128,), dtype=torch.int8, generator=rng) * 2 - 1
+        rows, _ = table._fit(torch.randn(7, 128, generator=rng), signs, b, books.get(b))
+        # table._decode is covered independently by the C++ NGram::row parity tests.
+        reference.append(table._decode(rows, b, signs, books.get(b)).float())
+        if i != 3:  # No lookup in this shard, no file needed by the gather.
+            save_file(
+                {"rows": rows.numpy(), "signs": signs.numpy()},
+                tmp_path / f"{i:03d}-{i}.safetensors",
+            )
+    ids = torch.tensor([0, 6, 7, 13, 20])
+    with torch.inference_mode():
+        actual = replay._lookup(tmp_path, ids, table.FORMAT)
+    assert torch.equal(actual, torch.cat(reference)[ids])
+    with pytest.raises(ValueError, match="addresses"):
+        replay._lookup(tmp_path, torch.tensor([28]), table.FORMAT)
+
+
+def test_table_route_requires_supported_verified_bindings():
+    bindings = {"RQ4_NGRAM_DIR": ".", "RQ4_NGRAM_SHA256": "f" * 64}
+    assert replay.table_encoding(bindings) == replay.mixed.FORMAT
+    assert replay.table_encoding(dict(bindings, RQ4_DENSE17="trellis10")) == "trellis10"
+    for extra in ({"RQ4_DENSE17": "mixed"}, {"RQ4_SPARSE_PLE": "1"}, {"RQ4_HOT_FILE": "path"}):
+        with pytest.raises(ValueError):
+            replay.table_encoding({**bindings, **extra})
+
+
 def test_ggml_dequantizes_synthetic_blocks_and_selected_embedding_rows(monkeypatch):
     libs = list(_LLAMA.glob("build*/bin/libggml-base.*"))
     if not libs or not (_LLAMA / "gguf-py").is_dir():

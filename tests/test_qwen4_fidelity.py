@@ -319,11 +319,38 @@ def test_automatic_recipe_returns_verified_report(tmp_path, monkeypatch, tiny):
     assert result["teacher_sha256"] == run.sha(root / "teacher" / "manifest.json")
     assert result["report_sha256"] == run.sha(Path(result["report"]))
     assert result["teacher_topk_tail_kl"] > 0
+    assert result["artifact_bytes"] == 98
+    for record in ("teacher_timing", "candidate_timing"):
+        assert result[record]["targets"] == 254
+        assert result[record]["scored_targets_per_second"] == pytest.approx(
+            254 / result[record]["elapsed_seconds"]
+        )
     with pytest.raises(FileExistsError):
         recipe.run_recipe(path, run_dir=root)
     with pytest.raises(ValueError, match="Spent"):
         recipe.run_recipe(path)
     assert run.sha(Path(result["report"])) == result["report_sha256"]
+
+
+def test_published_recipes_lock_table_mode_and_distinct_batches(tmp_path, monkeypatch):
+    from scripts.qwen4_chat import RELEASES
+
+    recipes = Path(__file__).resolve().parents[1] / "recipes"
+    small = recipe._load(recipes / "qwen4-fidelity.json")
+    large = recipe._load(recipes / "qwen4-fidelity-15gb.json")
+    assert small.ledger == large.ledger and small.prefix != large.prefix
+    for spec, size, encoding in ((small, 12, "trellis10"), (large, 15, run.replay.mixed.FORMAT)):
+        assert spec.digest == RELEASES[f"{size}gb"].manifest
+        assert spec.limit_bytes == size * 10**9 and spec.bridge is None
+        spec.model = tmp_path
+        spec.ggml = tmp_path / "libggml-base.so"
+        spec.ggml.write_bytes(b"mock")
+        env = {"RQ4_NGRAM_DIR": ".", "RQ4_NGRAM_SHA256": "0" * 64}
+        if size == 12:
+            env["RQ4_DENSE17"] = "trellis10"
+        monkeypatch.setattr(run.replay.hybrid, "verify", lambda *_, env=env: env)
+        identity, _, _ = run._deployment(spec, spec.digest)
+        assert identity["table_encoding"] == encoding
 
 
 def test_two_host_recipe_requires_explicit_pins(tmp_path, monkeypatch, tiny, capsys):

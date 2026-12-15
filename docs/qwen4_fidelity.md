@@ -20,12 +20,20 @@ PREFIX_SHA=$(shasum -a 256 "$PREFIX" | cut -d ' ' -f1)
 
 ## Run a recipe
 
-Copy [qwen4-fidelity.json](../recipes/qwen4-fidelity.json) and set its local paths. It pins the published 12 GB manifest, a 12,000,000,000 byte limit and the streamed trellis replay. File paths are relative to the JSON file. Set `prefix_sha256` to verify the input against a previously recorded hash, or omit it to freeze the local prefix during preparation.
+Choose a recipe and set its local paths. Both templates pin the published release manifest. Paths are relative to the JSON file. Set `prefix_sha256` to verify the input against a previously recorded hash, or omit it to freeze the local prefix during preparation.
+
+| Recipe | Byte limit | Streamed n-gram decoder | Default C4 shard |
+| --- | ---: | --- | --- |
+| [12 GB](../recipes/qwen4-fidelity.json) | 12,000,000,000 | 10-bit-state trellis | 00517 |
+| [15 GB](../recipes/qwen4-fidelity-15gb.json) | 15,000,000,000 | Rotated ternary, W2 and W3 rows | 00518 |
+
+Use the same ledger for both, with an unused prefix for each model. Compare each result with its own paired teacher scores. The samples differ across releases.
 
 On one CUDA host with all the inputs, point `ggml` at the built libggml-base library. Keep the matching `gguf-py` under `third_party/llama.cpp` or on `PYTHONPATH`. Run the following command from the repository root.
 
 ```bash
 uv run --extra eval python -m scripts.qwen4_fidelity_recipe recipes/qwen4-fidelity.json
+uv run --extra eval python -m scripts.qwen4_fidelity_recipe recipes/qwen4-fidelity-15gb.json
 ```
 
 The wrapper creates a new directory under `output_root`, passes the lock and teacher digests between stages, then verifies the report. Progress goes to stderr. The JSON on stdout includes the run directory, digests, report path, perplexity change, upper bound, confirmation decision, projected KL and top-1 agreement.
@@ -78,7 +86,7 @@ uv run python -m scripts.qwen4_fidelity_eval score \
   --model "$MODEL" --bridge "$BRIDGE" --tokenizer "$TOKENIZER" --output "$RUN/scored"
 ```
 
-For a streamed 12 GB trellis replay on CUDA, replace `--bridge "$BRIDGE"` with `--ggml "$GGML_BASE"` in both preparation and scoring. Add `--cache "$CACHE"` to scoring and use the same PyTorch version and GPU type as the teacher. The replay uses the [GGUF decoder and FP32 forward](../scripts/qwen4_hybrid_teacher.py). Choose the runtime before freezing the lock.
+For a streamed CUDA replay of either release, replace `--bridge "$BRIDGE"` with `--ggml "$GGML_BASE"` in both preparation and scoring. Add `--cache "$CACHE"` to scoring and use the same PyTorch version and GPU type as the teacher. The replay uses the [GGUF decoder and FP32 forward](../scripts/qwen4_hybrid_teacher.py). The 15 GB path gathers just the required rows, applies the inverse rotation and matches the native decoder's BF16 rounding. Choose the runtime before freezing the lock.
 
 ## Include controls on the same documents
 
@@ -95,5 +103,6 @@ Add `"stock_shards": "../inputs/qwen4/unsloth"` to the JSON recipe, or supply `-
 - `quality.teacher_topk_tail_kl` measures KL from teacher to candidate in nats on the teacher's 64 most probable token IDs and a single bucket for all remaining mass. This is a lower bound on full-vocabulary KL. `teacher_top_k_mass` reports the average mass retained explicitly.
 - `quality.top1_agreement` is the fraction of full-vocabulary argmax IDs that agree. Ties use the lowest ID.
 - `quality.confirmed_below_2_percent` requires both the observed perplexity increase and the one-sided 95% upper bound to stay below 2%. The paired bootstrap uses documents, 2,000 draws and seed 17. The report also retains the two-sided interval for comparison with previous results. The 2% threshold applies only to perplexity.
+- `original.timing` and `candidate_timing` measure teacher-forced evaluation throughput including source construction, model replay and per-document logit metrics. The candidate timer excludes optional controls. CUDA reports peak PyTorch allocation. Chat generation speed requires a separate serving benchmark.
 
 Every stage requires a new output directory. A failed comparison spends its reserved windows. Use the retained lock and report for auditing and a new shard for the next independent confirmation.

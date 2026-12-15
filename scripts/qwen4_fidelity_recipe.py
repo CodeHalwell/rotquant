@@ -114,6 +114,9 @@ def run_recipe(recipe, *, stage="all", run_dir=None, pin=None, teacher_sha256=No
         receipt = evaluation._read(report, digest)
         quality = receipt["quality"]
         result.update(report=str(report), report_sha256=digest)
+        result["candidate_timing"] = receipt["candidate_timing"]
+        result["teacher_timing"] = receipt["original"].get("timing")
+        result["artifact_bytes"] = receipt["candidate"]["artifact_bytes"]
         result["controls"] = {
             name: receipt["controls"][name]["status"] for name in ("uncalibrated", "stock")
         }

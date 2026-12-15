@@ -7,7 +7,9 @@ import json
 import re
 import sys
 import tempfile
+import time
 import zlib
+from contextlib import contextmanager
 from pathlib import Path
 
 import torch
@@ -65,11 +67,10 @@ def _deployment(args, digest):
             raise RuntimeError("Native bridge needs a little-endian host")
         return ev._identity(args.model, digest, args.bridge, "hybrid")
     env = replay.hybrid.verify(args.model, digest)
-    if env.get("RQ4_DENSE17") != "trellis10":
-        raise ValueError("Use the native bridge for non-trellis hybrids")
     return (
         {
             "kind": "hybrid-teacher",
+            "table_encoding": replay.table_encoding(env),
             "manifest_sha256": digest,
             "artifact_bytes": sum(p.stat().st_size for p in args.model.rglob("*") if p.is_file()),
             "ggml_sha256": sha(args.ggml),
@@ -163,15 +164,39 @@ def _contract(pin):
     }
 
 
+@contextmanager
+def _timed(ids, *, streamed):
+    """Include loading, teacher-forced replay and per-document logit metrics."""
+    gpu = streamed and torch.cuda.is_initialized()
+    if gpu:
+        torch.cuda.synchronize()
+        torch.cuda.reset_peak_memory_stats()
+    record = {}
+    start = time.perf_counter()
+    yield record
+    if gpu:
+        torch.cuda.synchronize()
+    elapsed = time.perf_counter() - start
+    targets = ids.size(0) * (ids.size(1) - 1)
+    record.update(
+        elapsed_seconds=elapsed,
+        targets=targets,
+        scored_targets_per_second=targets / elapsed,
+        peak_allocated_bytes=torch.cuda.max_memory_allocated() if gpu else None,
+    )
+
+
 @torch.inference_mode()
 def teacher(args):
     lock, ids = _locked(args)
     args.output.mkdir(parents=True)
     rows = lock["records"]
-    source = ev.ref.teacher.expanded_source(args.cache, rows)
-    docs, hidden = _stream(source, ids)
-    ref = fidelity.Reference()
-    nll, _ = ev.ref.teacher._losses(source, hidden, docs, rows, observe=ref.observe)
+    device = torch.cuda.get_device_name()
+    with _timed(ids, streamed=True) as timing:
+        source = ev.ref.teacher.expanded_source(args.cache, rows)
+        docs, hidden = _stream(source, ids)
+        ref = fidelity.Reference()
+        nll, _ = ev.ref.teacher._losses(source, hidden, docs, rows, observe=ref.observe)
     path = args.output / "teacher.safetensors"
     save_file(ref.finish(ids, nll), path)
     return write(
@@ -180,7 +205,8 @@ def teacher(args):
             **_contract(args.pin),
             "scores_sha256": sha(path),
             "torch": str(torch.__version__),
-            "device": torch.cuda.get_device_name(),
+            "device": device,
+            "timing": timing,
         },
     )
 
@@ -189,16 +215,19 @@ def _comparisons(args, lock, ids, paired, body, env):
     pins = lock.get("control_inputs")
     absent = {"status": "absent", "reason": "No original UD-IQ1_S projection supplied"}
     results = {"inputs": pins, "uncalibrated": absent, "stock": absent}
-    if args.bridge is not None:
-        tokens = args.output / "tokens.bin"
-        nll = ev._native(args.bridge, body, ids, tokens, args.output, env, observe=paired.observe)
-    else:
-        digest = lock["identity"]["manifest_sha256"]
-        source = replay.HybridSource(args.cache, args.model, digest, args.ggml, lock["records"])
-        docs, hidden = _stream(source, ids)
-        nll = replay.losses(source, hidden, docs, observe=paired.observe)
+    with _timed(ids, streamed=args.bridge is None) as timing:
+        if args.bridge is not None:
+            tokens = args.output / "tokens.bin"
+            nll = ev._native(
+                args.bridge, body, ids, tokens, args.output, env, observe=paired.observe
+            )
+        else:
+            digest = lock["identity"]["manifest_sha256"]
+            source = replay.HybridSource(args.cache, args.model, digest, args.ggml, lock["records"])
+            docs, hidden = _stream(source, ids)
+            nll = replay.losses(source, hidden, docs, observe=paired.observe)
     if not pins:
-        return nll, results
+        return nll, results, timing
 
     def record(name, control, scores, **extra):
         results[name] = {
@@ -226,7 +255,7 @@ def _comparisons(args, lock, ids, paired, body, env):
         del hidden, docs, uncalibrated
     if len(paths) == 1:
         results["stock"] = {"status": "absent", "reason": "No original IQ4_NL table supplied"}
-        return nll, results
+        return nll, results, timing
 
     stock = fidelity.Comparison(paired.teacher, ids)
     if args.bridge is not None:
@@ -243,14 +272,14 @@ def _comparisons(args, lock, ids, paired, body, env):
                 "status": "absent",
                 "reason": "Native bridge failed on first stock document. See stock/native.log",
             }
-            return nll, results
+            return nll, results, timing
     else:
         stock_source = controls.stock_source(source, first, paths[1])
         del source
         docs, hidden = _stream(stock_source, ids)
         scores = replay.losses(stock_source, hidden, docs, observe=stock.observe)
     record("stock", stock, scores)
-    return nll, results
+    return nll, results, timing
 
 
 @torch.inference_mode()
@@ -291,7 +320,7 @@ def score(args):
     )
     if not holdout["fresh"]:
         raise ValueError("Spent Qwen4 confirmation documents. Freeze a new shard")
-    nll, comparisons = _comparisons(args, lock, ids, paired, body, env)
+    nll, comparisons, timing = _comparisons(args, lock, ids, paired, body, env)
     return write(
         args.output / "report.json",
         {
@@ -299,6 +328,7 @@ def score(args):
             "records_sha256": lock["records_sha256"],
             "original": {**reference, "manifest_sha256": args.teacher_sha256},
             "candidate": identity,
+            "candidate_timing": timing,
             "reservation": lock["reservation"],
             "holdout": holdout,
             "quality": paired.finish(nll),
