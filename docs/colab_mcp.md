@@ -1,0 +1,83 @@
+# Connect an MCP client to a Colab study
+
+This optional local server uses the [official MCP Python SDK](https://py.sdk.modelcontextprotocol.io/servers/)
+over stdio. It delegates work to `rotquant.colab` in the same checkout. You choose an
+existing authenticated Colab session and a dedicated input directory when
+starting the server. A client can submit work to that session, which can consume
+compute. It cannot create, stop or switch sessions.
+
+## Start the server
+
+Run these commands from the checkout, replacing `my-session` with the exact
+existing session name. Create a private directory containing only public,
+reviewed development inputs. Use its physical path without symlinks.
+
+```bash
+uv sync --locked --extra eval
+inputs=$(mktemp -d "$HOME/colab-inputs.XXXXXXXX")
+cat > "$inputs/dense.json" <<'JSON'
+{
+  "format": "rotquant-recipe-v1",
+  "model": "unsloth/Qwen3.5-4B",
+  "revision": "3764fa359b9082ea5a1e4a5e3ac3aaf6e9671636",
+  "settings": {"max_ppl_increase": 0.02, "compute_budget": 1800}
+}
+JSON
+uv run --no-sync --with 'mcp>=2.3,<3' python -m rotquant.colab_mcp \
+  --root "$inputs" --session my-session
+```
+
+For an MCP host, use `uv` as the command and set its working directory to
+this checkout. Supply the arguments after `uv` as separate strings, replacing
+the shell variable with the same absolute directory each time. The last
+command waits for an MCP client. It installs no permanent project dependency.
+
+## Tools
+
+| Tool | Example arguments | Effect |
+| --- | --- | --- |
+| `colab_start` | `{"recipe":"dense.json","plan_only":true}` | Submit a metadata plan and return a job ID |
+| `colab_start` | `{"recipe":"dense.json","tiers":["RQ1","RQ4"],"rounds":3}` | Start a detached development study |
+| `colab_status` | `{"job_id":"rq-0123456789abcdef"}` | Check remote state without downloading the report |
+| `colab_resume` | Same job ID | Poll once and recover completed results locally |
+| `colab_collect` | Same job ID | Also return available numeric trial measurements |
+
+Use the returned job ID. Poll until completion and call `colab_collect` to
+retrieve results. A pending job continues in Colab. The default tier is RQ4,
+with three rounds. The bounds and interpretation of [study tiers](studies.md)
+apply here. `increase` is the fractional selection perplexity change and
+`bytes` counts a measured export. These development results cannot qualify
+a release. The local result directory is relative to the configured root.
+
+## Input and access limits
+
+* Use plain filenames directly under the input directory. The recipe must
+  be a dense JSON object up to 64 KiB containing only `format`, `model`, `revision`
+  and `settings`. Revision is optional and must be a full Hub commit SHA when
+  supplied. An optional `model` argument can replace the public Hub ID.
+  Choosing a different model drops the original revision pin.
+* Omit `data` for the worker's default WikiText data. For custom development
+  text, pass a JSONL filename up to 16 MiB, for example
+  `"data":"development.jsonl"`. Include both `calibration` and `selection`
+  splits. Only the text and split are staged. No local weights, extra recipe
+  paths, holdouts, client-supplied commands or credential arguments are accepted.
+  Review the text before sharing it. Pattern checks cannot identify every secret.
+* Keep the private `.rotquant-colab` subdirectory intact for restarts.
+  Only jobs issued through this root with a matching receipt digest and session
+  are accepted. Raw logs and backend errors stay out of tool responses.
+  Use the local CLI to investigate a failed submission before starting another.
+
+The development worker pauses at a new document batch until the controller registers
+the fingerprints. Poll status after starting a job, then resume to collect the results.
+The restricted MCP server keeps its ledger inside `.rotquant-colab/holdouts.sqlite3`.
+Use this same ledger for later independent confirmation on the host.
+
+## Offline checks
+
+```bash
+uv sync --locked --extra eval --extra dev
+uv run --no-sync --with 'mcp>=2.3,<3' python -m pytest -q tests/test_colab_mcp.py
+```
+
+The tests exercise the SDK stdio handshake, argument validation, job scoping
+and result projection with simulated Colab responses. No GPU session is needed.

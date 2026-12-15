@@ -1,0 +1,1274 @@
+//! Process ownership and streaming I/O for RotQuant Studio.
+//! Only poll on the UI thread. Pipes and HTTP probes run on workers.
+use serde_json::{Value, json};
+use std::{
+    collections::HashMap,
+    io::{self, BufRead, BufReader, Read, Write},
+    net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream},
+    path::{Path, PathBuf},
+    process::{Child, Command, ExitStatus, Stdio},
+    sync::mpsc::{self, Receiver, SyncSender, TryRecvError},
+    thread,
+    time::{Duration, Instant},
+};
+
+#[path = "machine.rs"]
+mod machine;
+
+pub const GPUS: [&str; 5] = ["T4", "L4", "A100", "G4", "H100"];
+
+#[derive(Default, Clone)]
+pub struct Colab {
+    pub enabled: bool,
+    pub session: String,
+    // Selecting Colab alone must never request a new runtime.
+    pub new_gpu: Option<&'static str>,
+    pub upload_model: bool,
+    pub weights: bool,
+    pub offline: bool,
+}
+
+#[derive(Default, Clone)]
+pub struct Run {
+    pub recipe: String,
+    pub model: String,
+    pub data: String,
+    pub holdout_data: String,
+    pub output_root: String,
+    pub cache_dir: String,
+    pub holdout_ledger: String,
+    pub tiers: Vec<String>,
+    pub rounds: u32,
+    pub confirm: bool,
+    pub offline: bool,
+    pub colab: Colab,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Kind {
+    Job,
+    Server,
+    Chat,
+}
+
+#[derive(Debug)]
+pub enum Event {
+    Log(Kind, String),
+    Ready(String),
+    Result(Value),
+    Delta(String),
+    Usage(Value),
+    Finished(Kind, bool, String),
+}
+
+fn colab_command(action: &str, path: &Path) -> Command {
+    let mut cmd = Command::new("uv");
+    cmd.args(["run", "--no-sync", "python", "-m", "rotquant.colab", action])
+        .arg(path)
+        .env("PYTHONUNBUFFERED", "1");
+    cmd
+}
+
+fn reconnect_command(receipt: &Path, weights: bool) -> Result<Command, String> {
+    if !receipt.is_file() {
+        return Err("Choose the receipt.json saved by the original Colab run.".into());
+    }
+    let mut cmd = colab_command("resume", receipt);
+    if weights {
+        cmd.arg("--weights");
+    }
+    Ok(cmd)
+}
+
+fn colab_run(root: &Path, recipe: &Path, run: &Run, study: bool) -> Result<Command, String> {
+    let options = &run.colab;
+    let mut cmd = colab_command("run", recipe);
+    if let Some(gpu) = options.new_gpu {
+        if !GPUS.contains(&gpu) {
+            return Err("Choose a supported GPU.".into());
+        }
+        cmd.args(["--new-gpu", gpu]);
+    } else {
+        let session = options.session.trim();
+        if session.len() > 96
+            || !session
+                .as_bytes()
+                .first()
+                .is_some_and(u8::is_ascii_alphanumeric)
+            || !session
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
+        {
+            return Err("Enter an existing Colab session name or select New GPU.".into());
+        }
+        cmd.args(["--session", session]);
+    }
+    let model = run.model.trim();
+    let local = !model.is_empty()
+        && (Path::new(model).is_absolute()
+            || ["~/", "./", "../"].iter().any(|p| model.starts_with(p))
+            || root.join(model).is_dir());
+    if local && !options.upload_model {
+        return Err("Enable local model upload or enter a Hugging Face model ID.".into());
+    }
+    if options.upload_model && (local || model.is_empty()) {
+        cmd.arg("--upload-model");
+    }
+    if study && options.weights {
+        cmd.arg("--weights");
+    }
+    Ok(cmd)
+}
+
+fn run_command(root: &Path, run: &Run, study: bool) -> Result<Command, String> {
+    let recipe = root.join(run.recipe.trim());
+    if run.recipe.trim().is_empty() || !recipe.is_file() {
+        return Err("Choose a local recipe JSON file.".into());
+    }
+    let remote = run.colab.enabled;
+    let mut cmd = if remote {
+        colab_run(root, &recipe, run, study)?
+    } else {
+        let mut cmd = Command::new("uv");
+        cmd.args(["run", "--no-sync", "rotquant"])
+            .arg(if study { "study" } else { "recipe" })
+            .arg(recipe)
+            .env("PYTHONUNBUFFERED", "1");
+        cmd
+    };
+    for (name, value) in [
+        ("--model", &run.model),
+        ("--data", &run.data),
+        ("--holdout-data", &run.holdout_data),
+        ("--output-root", &run.output_root),
+        ("--cache-dir", &run.cache_dir),
+        ("--holdout-ledger", &run.holdout_ledger),
+    ] {
+        if remote
+            && (name == "--cache-dir" || (name == "--holdout-data" && !(study && run.confirm)))
+        {
+            continue;
+        }
+        let value = value.trim();
+        if !value.is_empty() {
+            // Keep even flag-shaped filenames within a single option argument.
+            cmd.arg(format!("{name}={value}"));
+        }
+    }
+    let offline = if remote {
+        run.colab.offline
+    } else {
+        run.offline
+    };
+    if offline {
+        cmd.arg("--offline");
+    }
+    if study {
+        const TIERS: [&str; 7] = ["RQ1", "RQ2", "RQ3", "RQ4", "RQ5", "RQ6", "RQ8"];
+        if run.tiers.is_empty()
+            || run
+                .tiers
+                .iter()
+                .enumerate()
+                .any(|(i, t)| !TIERS.contains(&t.as_str()) || run.tiers[..i].contains(t))
+        {
+            return Err("Choose one or more distinct RQ tiers.".into());
+        }
+        if !(1..=32).contains(&run.rounds) {
+            return Err("Choose 1 to 32 rounds per tier.".into());
+        }
+        cmd.arg("--tiers")
+            .arg(run.tiers.join(","))
+            .arg("--rounds")
+            .arg(run.rounds.to_string());
+        if run.confirm {
+            cmd.arg("--confirm");
+        }
+    } else {
+        cmd.arg("--plan-only");
+    }
+    Ok(cmd)
+}
+
+#[derive(Clone)]
+struct Endpoint {
+    alias: String,
+    port: u16,
+}
+
+impl Endpoint {
+    fn base(&self) -> String {
+        format!("http://127.0.0.1:{}/v1", self.port)
+    }
+
+    fn get(&self, path: &str) -> Option<Value> {
+        let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, self.port));
+        let timeout = Duration::from_millis(800);
+        let mut socket = TcpStream::connect_timeout(&addr, timeout).ok()?;
+        socket.set_read_timeout(Some(timeout)).ok()?;
+        socket.set_write_timeout(Some(timeout)).ok()?;
+        write!(
+            socket,
+            "GET {path} HTTP/1.0\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n\r\n",
+            self.port
+        )
+        .ok()?;
+        let mut response = String::new();
+        socket.take(1 << 20).read_to_string(&mut response).ok()?;
+        let (head, body) = response.split_once("\r\n\r\n")?;
+        if head.split_whitespace().nth(1)? != "200" {
+            return None;
+        }
+        serde_json::from_str(body).ok()
+    }
+
+    fn ready(&self) -> bool {
+        self.get("/health").is_some_and(|v| v["status"] == "ok")
+            && self.get("/v1/models").is_some_and(|v| {
+                v["data"]
+                    .as_array()
+                    .is_some_and(|items| items.iter().any(|m| m["id"] == self.alias))
+            })
+    }
+
+    fn chat(&self, mut body: Value) -> (Command, Vec<u8>) {
+        let mut cmd = Command::new("curl");
+        // Ignore .curlrc and ambient proxies. Keep prompts off the process command line.
+        cmd.args([
+            "--disable",
+            "--noproxy",
+            "*",
+            "--proto",
+            "=http",
+            "--silent",
+            "--show-error",
+            "--no-buffer",
+            "--fail-with-body",
+            "--max-time",
+            "600",
+            "--connect-timeout",
+            "3",
+            "--header",
+            "Content-Type: application/json",
+            "--data-binary",
+            "@-",
+        ])
+        .arg(format!("{}/chat/completions", self.base()));
+        body["model"] = json!(self.alias);
+        body["stream"] = json!(true);
+        body["stream_options"] = json!({"include_usage": true});
+        (cmd, body.to_string().into_bytes())
+    }
+}
+
+fn free_port(start: u16) -> io::Result<u16> {
+    for port in start..=start.saturating_add(31) {
+        match TcpListener::bind((Ipv4Addr::LOCALHOST, port)) {
+            Ok(_) => return Ok(port),
+            Err(e) if e.kind() == io::ErrorKind::AddrInUse => (),
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?
+        .local_addr()?
+        .port())
+}
+
+fn server_command(
+    model: &str,
+    endpoint: &Endpoint,
+    context: u32,
+    local_model: Option<PathBuf>,
+    local_server: Option<PathBuf>,
+) -> Result<Command, String> {
+    // Mirror scripts.qwen4_chat.RELEASES. Never derive the trusted digest
+    // from an unverified checkpoint, even when the user supplies its path.
+    let digest = match model {
+        "12gb" => "3118aaf96126ef05f11529389816c7961ca64ab23d9f2355928d82b0e4871c22",
+        "15gb" => "19818dc99372200949b0aa936dbaa129e73aa0d4c5c71a8d4083fbf2d14f8ccb",
+        _ => return Err("Select the published 12gb or 15gb release.".into()),
+    };
+    let mut cmd = match (local_model, local_server) {
+        (Some(folder), Some(server)) => {
+            let mut command = Command::new("uv");
+            command
+                .args([
+                    "run",
+                    "--no-sync",
+                    "python",
+                    "-m",
+                    "scripts.qwen4_hybrid",
+                    "serve",
+                    "--model",
+                ])
+                .arg(folder)
+                .args(["--digest", digest, "--server"])
+                .arg(server)
+                .arg("--alias")
+                .arg(&endpoint.alias)
+                .args(["--decode-threads", "2", "--reasoning-budget", "512"]);
+            command
+        }
+        (Some(_), None) => return Err("Choose a patched llama-server in System.".into()),
+        (None, _) => {
+            let mut command = Command::new("bash");
+            command.args(["./run.sh", "--model", model, "--api-only", "--no-open"]);
+            command
+        }
+    };
+    cmd.arg("--ctx-size")
+        .arg(context.to_string())
+        .arg("--port")
+        .arg(endpoint.port.to_string());
+    Ok(cmd)
+}
+
+// A bounded queue keeps a noisy server from exhausting memory if the UI sleeps.
+enum Notice {
+    Send(Event),
+    Failed(String),
+    StreamEnd,
+}
+
+fn send(tx: &SyncSender<Notice>, event: Event) -> io::Result<()> {
+    tx.send(Notice::Send(event))
+        .map_err(|_| io::ErrorKind::BrokenPipe.into())
+}
+
+fn logs(pipe: impl Read, kind: Kind, tx: &SyncSender<Notice>) -> io::Result<()> {
+    for line in BufReader::new(pipe).split(b'\n') {
+        let bytes = line?;
+        let text = String::from_utf8_lossy(&bytes);
+        if !text.trim().is_empty() {
+            send(tx, Event::Log(kind, text.trim_end().to_owned()))?;
+        }
+    }
+    Ok(())
+}
+
+fn result(pipe: impl Read, tx: &SyncSender<Notice>) -> io::Result<()> {
+    let mut json = Vec::new();
+    for line in BufReader::new(pipe).split(b'\n') {
+        let bytes = line?;
+        if json.is_empty() && !bytes.trim_ascii_start().starts_with(b"{") {
+            send(
+                tx,
+                Event::Log(Kind::Job, String::from_utf8_lossy(&bytes).into_owned()),
+            )?;
+            continue;
+        }
+        if json.len() + bytes.len() > 32 * 1024 * 1024 {
+            return Err(io::Error::other(
+                "Study summary exceeds 32 MiB. Open study.json in the run directory.",
+            ));
+        }
+        json.extend_from_slice(&bytes);
+        json.push(b'\n');
+    }
+    let value: Value = serde_json::from_slice(&json)
+        .map_err(|e| io::Error::other(format!("No readable RotQuant result ({e})")))?;
+    send(tx, Event::Result(value))
+}
+
+fn stream(pipe: impl Read, tx: &SyncSender<Notice>) -> io::Result<()> {
+    let mut text_received = false;
+    let mut stats = serde_json::Map::new();
+    for line in BufReader::new(pipe).lines() {
+        let line = line?;
+        let line = line.trim();
+        if line.is_empty() || line.starts_with(':') || line.starts_with("event:") {
+            continue;
+        }
+        let data = line.strip_prefix("data:").unwrap_or(line).trim();
+        if data == "[DONE]" {
+            if !stats.is_empty() {
+                send(tx, Event::Usage(Value::Object(stats)))?;
+            }
+            if !text_received {
+                return Err(io::Error::other(
+                    "The model returned no answer text. Check the token limit and retry.",
+                ));
+            }
+            let _ = tx.send(Notice::StreamEnd);
+            return Ok(());
+        }
+        let item: Value = serde_json::from_str(data)
+            .map_err(|_| io::Error::other("Invalid local chat response"))?;
+        if let Some(err) = item.get("error") {
+            return Err(io::Error::other(
+                err["message"]
+                    .as_str()
+                    .unwrap_or("Local chat failed")
+                    .to_owned(),
+            ));
+        }
+        // Usage and timings may arrive in separate final events.
+        for key in ["usage", "timings"] {
+            if item[key].is_object() {
+                stats.insert(key.to_owned(), item[key].clone());
+            }
+        }
+        if let Some(content) = item["choices"][0]["delta"]["content"]
+            .as_str()
+            .filter(|v| !v.is_empty())
+        {
+            text_received = true;
+            send(tx, Event::Delta(content.to_owned()))?;
+        }
+    }
+    Err(io::Error::other("Chat ended before the completion marker."))
+}
+
+fn worker(
+    tx: SyncSender<Notice>,
+    f: impl FnOnce(&SyncSender<Notice>) -> io::Result<()> + Send + 'static,
+) {
+    thread::spawn(move || {
+        if let Err(err) = f(&tx) {
+            let _ = tx.send(Notice::Failed(err.to_string()));
+        }
+    });
+}
+
+struct Task {
+    child: Child,
+    pipe: Receiver<Notice>,
+    status: Option<ExitStatus>,
+    stopping: Option<Instant>,
+    error: Option<String>,
+    completed: bool,
+    colab_client: bool,
+    receipt: Option<PathBuf>,
+}
+
+impl Task {
+    fn spawn(
+        kind: Kind,
+        root: &Path,
+        mut command: Command,
+        body: Option<Vec<u8>>,
+    ) -> Result<Self, String> {
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            command.process_group(0);
+        }
+        let mut child = command
+            .current_dir(root)
+            .stdin(if body.is_some() {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            })
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| {
+                format!(
+                    "Could not launch {} ({e})",
+                    command.get_program().to_string_lossy()
+                )
+            })?;
+        let (tx, pipe) = mpsc::sync_channel(1024);
+        let stdout = child.stdout.take().unwrap();
+        let stderr = child.stderr.take().unwrap();
+        if let Some(bytes) = body {
+            let mut input = child.stdin.take().unwrap();
+            worker(tx.clone(), move |_| input.write_all(&bytes));
+        }
+        worker(tx.clone(), move |tx| logs(stderr, kind, tx));
+        worker(tx, move |tx| match kind {
+            Kind::Server => logs(stdout, kind, tx),
+            Kind::Job => result(stdout, tx),
+            Kind::Chat => stream(stdout, tx),
+        });
+        Ok(Self {
+            child,
+            pipe,
+            status: None,
+            stopping: None,
+            error: None,
+            completed: kind == Kind::Server,
+            colab_client: false,
+            receipt: None,
+        })
+    }
+
+    fn signal(&mut self, force: bool) {
+        if self.status.is_some() {
+            return;
+        }
+        #[cfg(unix)]
+        {
+            let pid = self.child.id() as libc::pid_t;
+            // SAFETY: spawn created this group. Do not reap its leader before the
+            // final signal, so this PID cannot be reused for an unrelated process.
+            if pid > 1
+                && unsafe { libc::killpg(pid, if force { libc::SIGKILL } else { libc::SIGTERM }) }
+                    == 0
+            {
+                return;
+            }
+        }
+        let _ = self.child.kill();
+    }
+
+    fn stop(&mut self) {
+        if self.stopping.is_none() && self.status.is_none() {
+            self.stopping = Some(Instant::now());
+            self.signal(false);
+        }
+    }
+
+    // Keep the UI responsive even if a child floods stderr.
+    fn poll(&mut self, kind: Kind, events: &mut Vec<Event>) -> bool {
+        if self.status.is_none() {
+            if let Some(stamp) = self.stopping {
+                if stamp.elapsed() < Duration::from_millis(600) {
+                    return false;
+                }
+                self.signal(true);
+            }
+            match self.child.try_wait() {
+                Ok(status) => self.status = status,
+                Err(e) => {
+                    self.error = Some(format!("Cannot check {kind:?} ({e})"));
+                    self.stop();
+                }
+            }
+        }
+        let mut drained = false;
+        for _ in 0..256 {
+            match self.pipe.try_recv() {
+                Ok(_) if self.stopping.is_some() => (),
+                Ok(Notice::Failed(error)) => {
+                    self.error.get_or_insert(error);
+                }
+                Ok(Notice::Send(event)) => {
+                    if self.colab_client
+                        && self.receipt.is_none()
+                        && let Event::Log(Kind::Job, line) = &event
+                        && let Some(path) = line.strip_prefix("Submitted to Colab. Reconnect with ")
+                    {
+                        self.receipt = Some(PathBuf::from(path));
+                    }
+                    if matches!(event, Event::Result(_)) {
+                        self.completed = true;
+                    }
+                    events.push(event);
+                }
+                Ok(Notice::StreamEnd) => self.completed = true,
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => {
+                    drained = true;
+                    break;
+                }
+            }
+        }
+        let Some(status) = self.status else {
+            return false;
+        };
+        if !drained && self.stopping.is_none() {
+            return false;
+        }
+        if self.colab_client && self.stopping.is_some() {
+            events.push(Event::Finished(
+                kind,
+                true,
+                "Detached from Colab. Reconnect with the saved receipt.json.".into(),
+            ));
+            return true;
+        }
+        let ok =
+            self.stopping.is_none() && status.success() && self.error.is_none() && self.completed;
+        let message = if self.stopping.is_some() {
+            "Stopped".to_string()
+        } else if let Some(err) = self.error.take() {
+            err
+        } else if !status.success() {
+            format!("{kind:?} exited with {status}")
+        } else if !self.completed {
+            "No complete result received".into()
+        } else {
+            "Completed".into()
+        };
+        events.push(Event::Finished(kind, ok, message));
+        true
+    }
+}
+
+impl Drop for Task {
+    fn drop(&mut self) {
+        if self.status.is_none() {
+            self.signal(true);
+            let _ = self.child.wait();
+        }
+    }
+}
+
+pub struct Engine {
+    root: PathBuf,
+    machine: machine::Settings,
+    tasks: HashMap<Kind, Task>,
+    endpoint: Option<Endpoint>,
+    ready: bool,
+    probe: Option<Receiver<bool>>,
+    next_probe: Instant,
+}
+
+impl Engine {
+    pub fn new(root: PathBuf) -> Self {
+        Self {
+            root,
+            machine: machine::Settings::load(),
+            tasks: HashMap::new(),
+            endpoint: None,
+            ready: false,
+            probe: None,
+            next_probe: Instant::now(),
+        }
+    }
+
+    pub fn active(&self, kind: Kind) -> bool {
+        self.tasks.contains_key(&kind)
+    }
+    pub fn ready(&self) -> bool {
+        self.ready
+    }
+    pub fn machine_settings(&mut self, ui: &mut eframe::egui::Ui) {
+        self.machine.show(ui, &self.root);
+    }
+    pub fn launch_hint(&self, model: &str) -> &'static str {
+        self.machine.launch_hint(model)
+    }
+
+    fn launch(&mut self, kind: Kind, cmd: Command, input: Option<Vec<u8>>) -> Result<(), String> {
+        if self.active(kind) {
+            return Err(format!("{kind:?} is already running."));
+        }
+        let task = Task::spawn(kind, &self.root, cmd, input)?;
+        self.tasks.insert(kind, task);
+        Ok(())
+    }
+
+    fn launch_job(&mut self, cmd: Command, colab: bool) -> Result<(), String> {
+        self.launch(Kind::Job, cmd, None)?;
+        self.tasks.get_mut(&Kind::Job).unwrap().colab_client = colab;
+        Ok(())
+    }
+
+    pub fn remote_job(&self) -> bool {
+        self.tasks
+            .get(&Kind::Job)
+            .is_some_and(|task| task.colab_client)
+    }
+
+    pub fn receipt(&self) -> Option<&Path> {
+        self.tasks.get(&Kind::Job)?.receipt.as_deref()
+    }
+
+    pub fn start_plan(&mut self, run: &Run) -> Result<(), String> {
+        self.launch_job(run_command(&self.root, run, false)?, run.colab.enabled)
+    }
+
+    pub fn start_study(&mut self, run: &Run) -> Result<(), String> {
+        self.launch_job(run_command(&self.root, run, true)?, run.colab.enabled)
+    }
+
+    pub fn reconnect(&mut self, receipt: &Path, weights: bool) -> Result<(), String> {
+        let path = self.root.join(receipt);
+        self.launch_job(reconnect_command(&path, weights)?, true)?;
+        self.tasks.get_mut(&Kind::Job).unwrap().receipt = Some(path);
+        Ok(())
+    }
+
+    pub fn start_server_with_context(&mut self, model: &str, context: u32) -> Result<(), String> {
+        if !matches!(model, "12gb" | "15gb") {
+            return Err("Select the published 12gb or 15gb release.".into());
+        }
+        if !(1024..=131_072).contains(&context) {
+            return Err("Choose a context between 1,024 and 131,072 tokens.".into());
+        }
+        let (folder, server) = self.machine.selected(&self.root, model)?;
+        let port = free_port(8125).map_err(|e| format!("Cannot bind local server ({e})"))?;
+        let endpoint = Endpoint {
+            alias: format!("rotquant-qwen4-{model}"),
+            port,
+        };
+        let cmd = server_command(model, &endpoint, context, folder, server)?;
+        self.launch(Kind::Server, cmd, None)?;
+        self.endpoint = Some(endpoint);
+        self.ready = false;
+        self.probe = None;
+        self.next_probe = Instant::now() + Duration::from_millis(500);
+        Ok(())
+    }
+
+    pub fn chat(&mut self, request: Value) -> Result<(), String> {
+        let endpoint = self
+            .endpoint
+            .as_ref()
+            .filter(|_| self.ready)
+            .ok_or("Start the model and wait for it to load.")?;
+        let messages = request["messages"]
+            .as_array()
+            .ok_or("Missing chat messages.")?;
+        if messages.is_empty()
+            || messages.iter().any(|m| {
+                !matches!(m["role"].as_str(), Some("system" | "user" | "assistant"))
+                    || !m["content"].is_string()
+            })
+        {
+            return Err("Expected chat messages with a role and text content.".into());
+        }
+        let (cmd, body) = endpoint.chat(request);
+        self.launch(Kind::Chat, cmd, Some(body))
+    }
+
+    pub fn stop(&mut self, kind: Kind) {
+        if kind == Kind::Job && self.remote_job() && self.receipt().is_none() {
+            // Until submission is acknowledged the client is still staging the remote worker.
+            return;
+        }
+        if kind == Kind::Server {
+            self.ready = false;
+            self.probe = None;
+            self.endpoint = None;
+            self.stop(Kind::Chat);
+        }
+        if let Some(task) = self.tasks.get_mut(&kind) {
+            task.stop();
+        }
+    }
+
+    fn check_ready(&mut self, events: &mut Vec<Event>) {
+        let Some(endpoint) = self.endpoint.as_ref() else {
+            return;
+        };
+        if self.ready {
+            return;
+        }
+        if let Some(probe) = self.probe.as_ref() {
+            match probe.try_recv() {
+                Ok(true) => {
+                    self.ready = true;
+                    self.probe = None;
+                    events.push(Event::Ready(endpoint.base()));
+                }
+                Err(TryRecvError::Empty) => (),
+                _ => {
+                    self.probe = None;
+                    self.next_probe = Instant::now() + Duration::from_secs(1);
+                }
+            }
+        } else if Instant::now() >= self.next_probe {
+            let endpoint = endpoint.clone();
+            let (tx, rx) = mpsc::channel();
+            self.probe = Some(rx);
+            thread::spawn(move || {
+                let _ = tx.send(endpoint.ready());
+            });
+        }
+    }
+
+    pub fn poll(&mut self) -> Vec<Event> {
+        let mut events = Vec::new();
+        self.tasks
+            .retain(|&kind, task| !task.poll(kind, &mut events));
+        if self
+            .tasks
+            .get(&Kind::Server)
+            .is_some_and(|task| task.status.is_none() && task.stopping.is_none())
+        {
+            self.check_ready(&mut events);
+        } else if self.endpoint.is_some() {
+            self.stop(Kind::Server);
+        }
+        events
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn root() -> PathBuf {
+        std::env::current_dir().unwrap()
+    }
+
+    fn drive(engine: &mut Engine, until: impl Fn(&Engine) -> bool) -> Vec<Event> {
+        let start = Instant::now();
+        let mut events = Vec::new();
+        while !until(engine) {
+            events.extend(engine.poll());
+            assert!(
+                start.elapsed() < Duration::from_secs(5),
+                "timed out: {events:?}"
+            );
+            thread::sleep(Duration::from_millis(10));
+        }
+        events
+    }
+
+    fn args(command: Command) -> Vec<String> {
+        command
+            .get_args()
+            .map(|value| value.to_str().unwrap().to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn cli_arguments_are_literal_and_plan_cannot_promote() {
+        let mut run = Run {
+            recipe: std::env::current_exe()
+                .unwrap()
+                .to_string_lossy()
+                .to_string(),
+            model: "a checkpoint; echo bad".into(),
+            data: "--agent".into(),
+            output_root: "output one".into(),
+            cache_dir: "cache".into(),
+            holdout_data: "new".into(),
+            holdout_ledger: "ledger".into(),
+            tiers: vec!["RQ1".into(), "RQ8".into()],
+            rounds: 4,
+            confirm: true,
+            offline: true,
+            ..Default::default()
+        };
+        let study = run_command(&root(), &run, true).unwrap();
+        assert_eq!(study.get_program(), "uv");
+        let study = args(study);
+        assert_eq!(&study[..4], ["run", "--no-sync", "rotquant", "study"]);
+        assert!(study.contains(&"--model=a checkpoint; echo bad".into()));
+        assert!(study.contains(&"--data=--agent".into()));
+        assert_eq!(
+            &study[study.len() - 6..],
+            [
+                "--offline",
+                "--tiers",
+                "RQ1,RQ8",
+                "--rounds",
+                "4",
+                "--confirm"
+            ]
+        );
+        let plan = args(run_command(&root(), &run, false).unwrap());
+        assert_eq!(plan[3], "recipe");
+        assert!(plan.contains(&"--plan-only".into()));
+        assert!(!plan.contains(&"--confirm".into()));
+        run.tiers.push("RQ8".into());
+        assert!(run_command(&root(), &run, true).is_err());
+        run.tiers = vec!["RQ7".into()];
+        assert!(run_command(&root(), &run, true).is_err());
+        run.tiers = vec!["RQ1".into()];
+        run.rounds = 0;
+        assert!(run_command(&root(), &run, true).is_err());
+    }
+
+    fn remote_run() -> Run {
+        Run {
+            recipe: std::env::current_exe()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned(),
+            data: "development.jsonl".into(),
+            model: "Qwen/Qwen2.5-0.5B".into(),
+            holdout_data: "fresh".into(),
+            holdout_ledger: "history.sqlite".into(),
+            output_root: "local results".into(),
+            cache_dir: "/private/unused".into(),
+            tiers: vec!["RQ1".into(), "RQ4".into()],
+            rounds: 3,
+            offline: true,
+            confirm: true,
+            colab: Colab {
+                enabled: true,
+                ..Default::default()
+            },
+        }
+    }
+
+    #[test]
+    fn colab_session_requires_a_name_and_never_allocates_implicitly() {
+        let mut run = remote_run();
+        for invalid in ["", "  ", "--new-gpu", "a\nb"] {
+            run.colab.session = invalid.into();
+            assert!(run_command(&root(), &run, true).is_err());
+        }
+        run.colab.session = "rotquant-01".into();
+        let flags = args(run_command(&root(), &run, true).unwrap());
+        assert_eq!(
+            &flags[..6],
+            ["run", "--no-sync", "python", "-m", "rotquant.colab", "run"]
+        );
+        assert_eq!(
+            &flags[7..],
+            [
+                "--session",
+                "rotquant-01",
+                "--model=Qwen/Qwen2.5-0.5B",
+                "--data=development.jsonl",
+                "--holdout-data=fresh",
+                "--output-root=local results",
+                "--holdout-ledger=history.sqlite",
+                "--tiers",
+                "RQ1,RQ4",
+                "--rounds",
+                "3",
+                "--confirm"
+            ]
+        );
+        run.confirm = false;
+        let flags = args(run_command(&root(), &run, true).unwrap());
+        assert!(flags.iter().all(|v| !v.starts_with("--holdout-data")));
+        assert!(flags.contains(&"--holdout-ledger=history.sqlite".to_owned()));
+    }
+
+    #[test]
+    fn colab_gpu_and_model_transfer_are_separate_choices() {
+        let mut run = remote_run();
+        run.colab.session = "old-session".into();
+        run.model = root().to_string_lossy().into_owned();
+        run.colab.new_gpu = Some("T4");
+        assert!(
+            run_command(&root(), &run, true)
+                .unwrap_err()
+                .contains("upload")
+        );
+        run.colab.upload_model = true;
+        run.colab.weights = true;
+        run.colab.offline = true;
+        for gpu in GPUS {
+            run.colab.new_gpu = Some(gpu);
+            let study = args(run_command(&root(), &run, true).unwrap());
+            assert_eq!(&study[7..9], ["--new-gpu", gpu]);
+            for option in ["--upload-model", "--weights", "--offline"] {
+                assert!(study.iter().any(|v| v == option));
+            }
+            assert!(
+                study
+                    .iter()
+                    .all(|v| v != "--session" && !v.starts_with("--cache-dir"))
+            );
+            let plan = args(run_command(&root(), &run, false).unwrap());
+            assert!(plan.iter().any(|v| v == "--plan-only"));
+            assert!(
+                plan.iter().all(|v| v != "--confirm"
+                    && v != "--weights"
+                    && !v.starts_with("--holdout-data"))
+            );
+        }
+        run.colab.new_gpu = Some("unknown");
+        assert!(run_command(&root(), &run, true).is_err());
+        run.colab.enabled = false;
+        let local = args(run_command(&root(), &run, true).unwrap());
+        assert_eq!(&local[..4], ["run", "--no-sync", "rotquant", "study"]);
+        assert!(
+            local
+                .iter()
+                .all(|v| !matches!(v.as_str(), "--weights" | "--upload-model" | "--new-gpu"))
+        );
+    }
+
+    #[test]
+    fn reconnect_only_uses_the_saved_receipt_and_optional_download_flag() {
+        let receipt = std::env::current_exe().unwrap();
+        let plain = args(reconnect_command(&receipt, false).unwrap());
+        assert_eq!(
+            &plain[..],
+            [
+                "run",
+                "--no-sync",
+                "python",
+                "-m",
+                "rotquant.colab",
+                "resume",
+                receipt.to_str().unwrap()
+            ]
+        );
+        let download = args(reconnect_command(&receipt, true).unwrap());
+        assert_eq!(&download[..plain.len()], plain.as_slice());
+        assert_eq!(&download[plain.len()..], ["--weights"]);
+        assert!(reconnect_command(&root(), false).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn detaching_stops_only_the_local_colab_client() {
+        let mut engine = Engine::new(root());
+        engine.launch_job(sleeping(), true).unwrap();
+        engine.launch(Kind::Server, sleeping(), None).unwrap();
+        assert!(engine.remote_job());
+        engine.stop(Kind::Job);
+        assert!(engine.tasks[&Kind::Job].stopping.is_none());
+        engine.tasks.get_mut(&Kind::Job).unwrap().receipt = Some(root().join("receipt.json"));
+        engine.stop(Kind::Job);
+        let events = drive(&mut engine, |e| !e.active(Kind::Job));
+        assert!(
+            matches!(&events[..],[Event::Finished(Kind::Job,true,s)] if s.contains("Detached"))
+        );
+        assert!(!engine.remote_job());
+        assert!(
+            engine
+                .tasks
+                .get_mut(&Kind::Server)
+                .unwrap()
+                .child
+                .try_wait()
+                .unwrap()
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn retained_server_preserves_verification_alias_and_low_reasoning() {
+        let catalogue: Value =
+            serde_json::from_str(include_str!("../../docs/catalogue/manifest.json")).unwrap();
+        for model in ["12gb", "15gb"] {
+            let endpoint = Endpoint {
+                alias: format!("rotquant-qwen4-{model}"),
+                port: 8137,
+            };
+            let download = server_command(model, &endpoint, 16_384, None, None).unwrap();
+            assert_eq!(download.get_program(), "bash");
+            assert_eq!(
+                args(download),
+                [
+                    "./run.sh",
+                    "--model",
+                    model,
+                    "--api-only",
+                    "--no-open",
+                    "--ctx-size",
+                    "16384",
+                    "--port",
+                    "8137"
+                ]
+            );
+            let folder = PathBuf::from("/Volumes/Model Storage/model");
+            let server = PathBuf::from("/opt/rotquant/llama-server");
+            assert!(server_command(model, &endpoint, 8192, Some(folder.clone()), None).is_err());
+            let local =
+                server_command(model, &endpoint, 32_768, Some(folder), Some(server)).unwrap();
+            let receipt = catalogue["rows"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|r| {
+                    r["download"]
+                        .as_str()
+                        .unwrap()
+                        .to_ascii_lowercase()
+                        .contains(model)
+                })
+                .unwrap();
+            assert_eq!(local.get_program(), "uv");
+            assert_eq!(
+                args(local),
+                [
+                    "run",
+                    "--no-sync",
+                    "python",
+                    "-m",
+                    "scripts.qwen4_hybrid",
+                    "serve",
+                    "--model",
+                    "/Volumes/Model Storage/model",
+                    "--digest",
+                    receipt["manifest_sha256"].as_str().unwrap(),
+                    "--server",
+                    "/opt/rotquant/llama-server",
+                    "--alias",
+                    &endpoint.alias,
+                    "--decode-threads",
+                    "2",
+                    "--reasoning-budget",
+                    "512",
+                    "--ctx-size",
+                    "32768",
+                    "--port",
+                    "8137",
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn streamed_usage_and_timing_are_combined_without_reasoning_text() {
+        let (tx, rx) = mpsc::sync_channel(8);
+        let chunks = concat!(
+            "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"thinking\"}}]}\n",
+            "data: {\"choices\":[{\"delta\":{\"content\":\"answer\"}}],\"usage\":null}\n",
+            "data: {\"timings\":{\"predicted_per_second\":26.75},\"choices\":[]}\n",
+            "data: {\"usage\":{\"completion_tokens\":28},\"choices\":[]}\n",
+            "data: [DONE]\n"
+        );
+        stream(chunks.as_bytes(), &tx).unwrap();
+        assert!(matches!(rx.recv().unwrap(), Notice::Send(Event::Delta(s)) if s=="answer"));
+        assert!(
+            matches!(rx.recv().unwrap(), Notice::Send(Event::Usage(data))
+            if data["timings"]["predicted_per_second"]==26.75 && data["usage"]["completion_tokens"]==28)
+        );
+        assert!(matches!(rx.recv().unwrap(), Notice::StreamEnd));
+    }
+
+    #[test]
+    fn stream_requires_answer_and_completion_marker() {
+        let (tx, rx) = mpsc::sync_channel(8);
+        let line = "data: {\"choices\":[{\"delta\":{\"content\":\"partial\"}}]}\n";
+        assert!(stream(line.as_bytes(), &tx).is_err());
+        assert!(matches!(rx.recv().unwrap(),Notice::Send(Event::Delta(x)) if x=="partial"));
+        assert!(stream("data: [DONE]\n".as_bytes(), &tx).is_err());
+        assert!(stream("data: invalid\n".as_bytes(), &tx).is_err());
+        let err = stream(r#"{"error":{"message":"context full"}}"#.as_bytes(), &tx).unwrap_err();
+        assert!(err.to_string().contains("context full"));
+    }
+
+    #[test]
+    fn colliding_port_is_skipped_and_arbitrary_models_are_rejected() {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        assert_ne!(free_port(port).unwrap(), port);
+        let mut engine = Engine::new(root());
+        assert!(engine.start_server_with_context("12gb;true", 8192).is_err());
+        for invalid in [0, 1023, 131_073, u32::MAX] {
+            assert!(engine.start_server_with_context("12gb", invalid).is_err());
+        }
+        assert!(
+            engine
+                .chat(json!({"messages":[{"role":"user","content":"abc"}]}))
+                .is_err()
+        );
+        assert!(!engine.active(Kind::Server));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn nonblocking_job_captures_result_before_exit() {
+        let mut engine = Engine::new(root());
+        let bytes = b"loading\n{\n  \"status\": \"passed\"\n}\n";
+        engine
+            .launch(Kind::Job, Command::new("cat"), Some(bytes.to_vec()))
+            .unwrap();
+        let events = drive(&mut engine, |e| !e.active(Kind::Job));
+        assert!(matches!(&events[..],
+            [Event::Log(Kind::Job,s),Event::Result(v),Event::Finished(Kind::Job,true,_)]
+            if s=="loading" && v["status"]=="passed"
+        ));
+    }
+
+    #[cfg(unix)]
+    fn sleeping() -> Command {
+        let mut cmd = Command::new("sleep");
+        cmd.arg("25");
+        cmd
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn stops_only_owned_job_then_reaps_on_drop() {
+        let mut engine = Engine::new(root());
+        engine.launch(Kind::Job, sleeping(), None).unwrap();
+        engine.launch(Kind::Server, sleeping(), None).unwrap();
+        let server = engine.tasks[&Kind::Server].child.id();
+        assert!(engine.launch(Kind::Job, sleeping(), None).is_err());
+        engine.stop(Kind::Job);
+        engine.stop(Kind::Job);
+        let events = drive(&mut engine, |e| !e.active(Kind::Job));
+        assert!(matches!(&events[..],[Event::Finished(Kind::Job,false,msg)] if msg=="Stopped"));
+        assert!(
+            engine
+                .tasks
+                .get_mut(&Kind::Server)
+                .unwrap()
+                .child
+                .try_wait()
+                .unwrap()
+                .is_none()
+        );
+        drop(engine);
+        // SAFETY: Signal zero performs a liveness check and sends no signal.
+        assert_eq!(unsafe { libc::kill(server as i32, 0) }, -1);
+        assert_eq!(io::Error::last_os_error().raw_os_error(), Some(libc::ESRCH));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn loopback_model_identity_then_streamed_answer() {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = thread::spawn(move || {
+            for (path, body) in [
+                ("GET /health ", r#"{"status":"ok"}"#),
+                (
+                    "GET /v1/models ",
+                    r#"{"data":[{"id":"rotquant-qwen4-12gb"}]}"#,
+                ),
+                (
+                    "POST /v1/chat/completions ",
+                    concat!(
+                        "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"internal\"}}]}\n\n",
+                        "data: {\"choices\":[{\"delta\":{\"content\":\"hello \"}}]}\n\n",
+                        "data: {\"choices\":[{\"delta\":{\"content\":\"world\"}}]}\n\n",
+                        "data: [DONE]\n\n"
+                    ),
+                ),
+            ] {
+                let (mut conn, _) = listener.accept().unwrap();
+                conn.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+                let mut reader = BufReader::new(&conn);
+                let mut first = String::new();
+                reader.read_line(&mut first).unwrap();
+                assert!(first.starts_with(path), "{first}");
+                let mut size = 0;
+                loop {
+                    let mut line = String::new();
+                    assert!(reader.read_line(&mut line).unwrap() > 0);
+                    if line == "\r\n" {
+                        break;
+                    }
+                    if let Some(n) = line.to_lowercase().strip_prefix("content-length:") {
+                        size = n.trim().parse::<usize>().unwrap();
+                    }
+                }
+                if path.starts_with("POST") {
+                    let mut data = vec![0u8; size];
+                    reader.read_exact(&mut data).unwrap();
+                    let message: Value = serde_json::from_slice(&data).unwrap();
+                    assert_eq!(message["model"], "rotquant-qwen4-12gb");
+                    assert_eq!(message["stream"], true);
+                    assert_eq!(message["stream_options"]["include_usage"], true);
+                    assert_eq!(message["messages"][0]["content"], "say 'hello'");
+                }
+                write!(
+                    conn,
+                    "HTTP/1.0 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                )
+                .unwrap();
+            }
+        });
+        let mut engine = Engine::new(root());
+        engine.launch(Kind::Server, sleeping(), None).unwrap();
+        let endpoint = Endpoint {
+            port,
+            alias: "rotquant-qwen4-12gb".into(),
+        };
+        let expected = endpoint.base();
+        engine.endpoint = Some(endpoint);
+        let events = drive(&mut engine, |e| e.ready());
+        assert!(matches!(&events[..],[Event::Ready(url)] if url==&expected));
+        engine
+            .chat(json!({"messages":[{"role":"user","content":"say 'hello'"}]}))
+            .unwrap();
+        let events = drive(&mut engine, |e| !e.active(Kind::Chat));
+        assert!(
+            matches!(&events[..],[Event::Delta(a),Event::Delta(b),Event::Finished(Kind::Chat,true,_)] if a=="hello " && b=="world"),
+            "{events:?}"
+        );
+        server.join().unwrap();
+        engine.stop(Kind::Server);
+        assert!(!engine.ready());
+    }
+}

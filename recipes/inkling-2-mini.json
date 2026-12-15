@@ -1,0 +1,9 @@
+{
+  "format": "rotquant-special-v1",
+  "model": "thinkingmachines/Inkling-2-Mini",
+  "revision": "5703cc202c340ac1bfcaa761345d5fd4cfc1d21c",
+  "bits": 3,
+  "core_bits": 4,
+  "maximum_input_tokens": 4096,
+  "max_new_tokens": 32
+}

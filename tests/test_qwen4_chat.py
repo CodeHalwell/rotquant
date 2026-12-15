@@ -97,6 +97,7 @@ def test_reuse_only_a_completed_build(tmp_path, monkeypatch):
     ([], "12gb", 8125, True, True),
     (["--model", "15gb", "--no-open"], "15gb", 8125, True, False),
     (["--api-only", "--port", "9040"], "12gb", 9040, False, False),
+    (["--api-only", "--ctx-size", "32768"], "12gb", 8125, False, False),
 ])
 def test_verified_server_command(tmp_path, monkeypatch, flags, size, port, ui, browser):
     monkeypatch.setenv("ROTQUANT_HOME", str(tmp_path))
@@ -113,7 +114,7 @@ def test_verified_server_command(tmp_path, monkeypatch, flags, size, port, ui, b
     assert opts["--digest"] == chat.RELEASES[size].manifest
     assert opts["--model"] == tmp_path / "model"
     assert opts["--alias"] == f"rotquant-qwen4-{size}"
-    assert opts["--ctx-size"] == "8192"
+    assert opts["--ctx-size"] == ("32768" if "--ctx-size" in flags else "8192")
     assert opts["--reasoning-budget"] == "512"
     assert opts["--port"] == str(port)
     assert ("--chat-ui" in opts) == ui

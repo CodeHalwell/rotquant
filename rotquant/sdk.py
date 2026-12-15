@@ -64,7 +64,7 @@ def _settings(values, base):
     return auto.CompressionConfig(**values)
 
 
-def _load(source, overrides):
+def _load(source, overrides, *, development_only=False):
     if isinstance(source, Mapping):
         values = dict(source)
         if isinstance(values.get("settings"), auto.CompressionConfig):
@@ -122,6 +122,10 @@ def _load(source, overrides):
     paths = {}
     defaults = {"output_root": "runs", "cache_dir": "~/.cache/rotquant"}
     for key in sorted(_PATHS):
+        if development_only and key == "holdout_data":
+            # A study can tune a recipe before any confirmation batch exists.
+            paths[key] = None
+            continue
         value = recipe.get(key, defaults.get(key))
         if overrides[key] is not None:
             paths[key] = _path(Path.cwd(), overrides[key])
@@ -259,6 +263,7 @@ def run_recipe(
             "paired_quality",
             "fidelity",
             "cache_fidelity",
+            "agent",
         ):
             if key in report:
                 summary[key] = report[key]

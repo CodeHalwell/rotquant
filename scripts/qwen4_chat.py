@@ -204,9 +204,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="./run.sh", description=__doc__)
     parser.add_argument("--model", choices=RELEASES, type=str.lower, default="12gb")
     parser.add_argument("--port", type=int, default=8125)
+    parser.add_argument("--ctx-size", type=int, default=8192, help="Context tokens (1024 to 131072)")
     parser.add_argument("--no-open", action="store_true", help="Serve the UI without opening a tab")
     parser.add_argument("--api-only", action="store_true", help="Skip Node, the UI and the browser")
     args = parser.parse_args(argv)
+    if not 1024 <= args.ctx_size <= 131072:
+        parser.error("--ctx-size must be between 1024 and 131072")
     ui = not args.api_only
     preflight(args.port)
     import fcntl
@@ -224,7 +227,7 @@ def main(argv=None):
         tools / "python", "-m", "scripts.qwen4_hybrid", "serve",
         "--model", model, "--digest", RELEASES[args.model].manifest,
         "--server", folder / "build/bin/llama-server", "--alias", f"rotquant-qwen4-{args.model}",
-        "--port", str(args.port), "--decode-threads", "2", "--ctx-size", "8192",
+        "--port", str(args.port), "--decode-threads", "2", "--ctx-size", str(args.ctx_size),
         "--reasoning-budget", "512",
     ]
     if ui:

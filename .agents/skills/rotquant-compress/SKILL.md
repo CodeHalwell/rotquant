@@ -11,6 +11,20 @@ ledger to get a fresh result.
 
 ## Choose the workflow
 
+- For a family of sizes, use [studies](../../../docs/studies.md) and the
+  [verification suite](../../../docs/verification_suite.md). Start RQ1 explicitly
+  when requested. A tier is a starting precision. Compare complete measured
+  bytes. Give the experiment adviser development metrics only. Freeze the
+  finalists before confirming each on its own unused batch. Keep rejected
+  points in the history and build the [catalogue](../../../docs/model_catalogue.md).
+- For a Colab study, use the [Studio guide](../../../docs/studio.md#run-on-colab).
+  Keep the receipt and the original ledger. Reconnect via `resume` and verify
+  collected files before reporting completion. To retain a confirmed checkpoint
+  request `--weights` at submission. [ACP assignment](../../../docs/agents.md)
+  supports one local study or an existing Colab session.
+- For Cloudflare/clef-2 or thinkingmachines/Inkling-2-Mini, use the
+  [specialist runners](../../../docs/special_models.md). These measure
+  source-dependent overlays on development data.
 - For supported dense decoders, read [the SDK guide](../../../docs/compression_sdk.md).
   Use `recipes/local-dense.json --model /absolute/path` for a full offline
   search on a new local decoder. Use `recipes/local-smoke.json` only for

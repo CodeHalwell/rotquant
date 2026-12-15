@@ -56,6 +56,7 @@ def parser():
     root = argparse.ArgumentParser(prog="rotquant")
     sub = root.add_subparsers(dest="command", required=True)
     sub.add_parser("recipe", help="run a versioned JSON compression recipe")
+    sub.add_parser("study", help="run a bounded agent-guided compression study")
     cmd = sub.add_parser(
         "compress",
         help="find the smallest verified packed model",
@@ -207,6 +208,10 @@ def main(argv=None):
     from .auto import CompressionConfig, compress
 
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "study":
+        from .study import main as study
+
+        return study(argv[1:])
     if argv and argv[0] == "recipe":
         from .sdk import main as run_recipe
 
@@ -233,7 +238,7 @@ def main(argv=None):
         print(f"rotquant failed · {exc}", file=sys.stderr)
         return 1
     summary = {"status": report["status"], "report": str(output / "report.json")}
-    for key in ("holdout", "paired_quality", "fidelity", "cache_fidelity"):
+    for key in ("holdout", "paired_quality", "fidelity", "cache_fidelity", "agent"):
         if key in report:
             summary[key] = report[key]
     if "plan" in report:

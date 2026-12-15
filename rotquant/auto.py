@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gc
+import hashlib
 import json
 import math
 import os
@@ -164,7 +165,7 @@ class CompressionConfig:
         if type(self.block_trials) is not int or self.block_trials < 0 or self.block_trials == 1:
             raise ValueError("block_trials must be zero or at least two")
         for value in (self.max_ppl_increase, self.compute_budget):
-            if not math.isfinite(value) or value <= 0:
+            if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
                 raise ValueError("quality and compute budgets must be finite and positive")
         if (
             not self.bits
@@ -294,12 +295,12 @@ def _split_metadata(rows, documents):
     }
 
 
-def _data(tokenizer, data, smoke, settings, check, holdout_data=None):
+def _data(tokenizer, data, smoke, settings, check, holdout_data=None, *, development_only=False):
     from .auto_eval import _digest, confirmation_windows, token_splits
 
     documents = {}
     length = min(settings.eval_length, settings.context_length)
-    separate = holdout_data is not None
+    separate = development_only or holdout_data is not None
     if isinstance(data, dict):
         rows = token_splits(data, length, len(tokenizer), development_only=separate)
         documents = {name: [_digest(x).hex() for x in split] for name, split in rows.items()}
@@ -318,7 +319,7 @@ def _data(tokenizer, data, smoke, settings, check, holdout_data=None):
             document_ids=documents, development_only=separate,
         )
         dataset = "smoke" if smoke else "user"
-    if separate and not Path(holdout_data).is_dir():
+    if holdout_data is not None and not development_only and not Path(holdout_data).is_dir():
         holdouts, identities = confirmation_windows(
             tokenizer, holdout_data, context_length=length, seed=settings.seed, check_budget=check
         )
@@ -337,24 +338,24 @@ def _reserve_confirmation(tokenizer, rows, dataset, settings, check, ledger, run
     from .eval.holdouts import claim_holdout
 
     splits = dataset["splits"]
-    queued = "test" not in splits
+    pending = Path(dataset["holdout_source"]) if "test" not in splits else None
+    queued = pending is not None and pending.is_dir()
     if queued:
-        directory = Path(dataset["holdout_source"])
         paths = sorted(
-            p for p in directory.iterdir()
+            p for p in pending.iterdir()
             if p.is_file() and not p.name.startswith(".") and p.suffix.lower() in {".txt", ".jsonl"}
         )
     else:
-        paths = [None]
+        paths = [pending]
     for index, path in enumerate(paths):
-        if queued:
+        if path is not None:
             check()
             length = min(settings.eval_length, settings.context_length)
             batch, ids = confirmation_windows(
                 tokenizer, path, context_length=length, seed=settings.seed, check_budget=check
             )
             info = _split_metadata(batch, ids)
-            if any(
+            if queued and any(
                 development.intersection(split[field])
                 for split in info.values() for field in ("documents", "windows")
             ):
@@ -367,14 +368,38 @@ def _reserve_confirmation(tokenizer, rows, dataset, settings, check, ledger, run
             confirmation=info["test"]["documents"] + info["long_test"]["documents"],
             windows=info["test"]["windows"] + info["long_test"]["windows"],
         )
-        if queued:
-            if not receipt["fresh"]:
-                continue
+        if queued and not receipt["fresh"]:
+            continue
+        if path is not None:
             rows.update(batch)
             splits.update(info)
+        if queued:
             receipt.update(batch=str(path.resolve()), skipped_batches=index)
         return receipt
     return {"status": "exhausted", "fresh": False, "skipped_batches": len(paths)}
+
+
+def _replay_digest(path, lock, selection_digest, artifact_bytes, check):
+    """Bind an independent export to exactly the same weights and inference metadata."""
+    manifest = verify_checkpoint(path, expected_manifest_sha256=lock["manifest_sha256"])
+    # Every valid export has a fresh UUID. Safetensors also serializes its metadata
+    # map in arbitrary key order. Normalize only these differences for replay.
+    manifest.pop("generation_id", None)
+    for name in (manifest["model_state"], manifest["packed_state"]):
+        with (path / name).open("rb") as stream:
+            length = int.from_bytes(stream.read(8), "little")
+            if not 0 < length <= 100_000_000:
+                raise ValueError("invalid safetensors header length")
+            header = json.loads(stream.read(length))
+            digest = hashlib.sha256(fingerprint(header).encode("ascii"))
+            for block in iter(lambda: stream.read(8 * 1024**2), b""):
+                check()
+                digest.update(block)
+        manifest["files_sha256"][name] = digest.hexdigest()
+    return fingerprint([
+        "rotquant-selection-v1", lock["source_hash"], lock["calibration_key"],
+        selection_digest, lock["recipe"], lock["cache_policy"], artifact_bytes, manifest,
+    ])
 
 
 def _identity(model, settings, source_hash, dataset):
@@ -715,6 +740,10 @@ def _screen(
         ),
     )
     ranked = rank_trials(trials, settings.objective)
+    if not ranked and trials and report.get("development_only"):
+        # Measure the true export cost even when a tier misses the PPL target.
+        # These trials can guide an experiment but can never qualify.
+        ranked = sorted(trials, key=lambda t: (t.delta, t.total_bytes))
     if not ranked:
         report["reason"] = (
             "No trial met the selection quality limit"
@@ -758,6 +787,7 @@ def _screen(
         receipt = save_packed_checkpoint(model, staging / "packed", **opts)
     receipt.pop("path")
     report["export"] = receipt
+    report["selection"] = winner.record()
     return {
         "recipe": winner.key,
         "cache_policy": report["cache_plan"]["policy"],
@@ -945,6 +975,8 @@ def compress(
     holdout_data=None,
     holdout_ledger=None,
     regression_only=False,
+    development_only=False,
+    expected_selection=None,
     revision=None,
     settings=CompressionConfig(),
     local_files_only=False,
@@ -959,6 +991,10 @@ def compress(
     and decode steps. The cache is private to this user and may contain activations.
     """
     started = time.monotonic()
+    if development_only and (holdout_data is not None or smoke or regression_only):
+        raise ValueError("development runs require development data only")
+    if expected_selection is not None and holdout_data is None:
+        raise ValueError("selection replay requires separate confirmation data")
     if (data is not None or holdout_data is not None) and smoke:
         raise ValueError("smoke uses its own built-in data")
     if regression_only and holdout_data is not None and Path(holdout_data).is_dir():
@@ -1039,7 +1075,9 @@ def compress(
         ):
             raise ValueError(plan["reason"])
         source = model_digest(model, check)
-        rows, dataset = _data(opts["tokenizer"], data, smoke, settings, check, holdout_data)
+        # Read separate confirmation files only after the selection has been locked.
+        rows, dataset = _data(opts["tokenizer"], data, smoke, settings, check, holdout_data,
+                              development_only=development_only or holdout_data is not None)
         from .eval.holdouts import record_development
 
         ledger = Path(holdout_ledger).expanduser() if holdout_ledger else cache / "holdouts.sqlite3"
@@ -1051,7 +1089,8 @@ def compress(
             record_development(ledger, development=development, run_id=run_id)
         environment, base, identity = _identity(model, settings, source, dataset)
         report.update(
-            environment=environment, dataset=dataset, source_hash=source, calibration_key=identity
+            environment=environment, dataset=dataset, source_hash=source, calibration_key=identity,
+            development_only=development_only,
         )
         update("Scoring the dense reference")
         with tempfile.TemporaryDirectory(dir=output) as tmp:
@@ -1074,6 +1113,17 @@ def compress(
             check()
             if lock is None:
                 report.update(status="no_qualified_model")
+                return report
+            if development_only or expected_selection is not None:
+                report["selection_id"] = lock["selection_id"] = _replay_digest(
+                    staging / "packed", lock, splits["selection"]["digest"],
+                    report["export"]["artifact_bytes"], check,
+                )
+            if expected_selection is not None and report["selection_id"] != expected_selection:
+                raise ValueError("selected export changed before confirmation")
+            if development_only:
+                _write(output / "selection-lock.json", lock)
+                report.update(status="development_only")
                 return report
             del model
             gc.collect()
@@ -1135,5 +1185,9 @@ def compress(
         raise
     finally:
         report.update(seconds=time.monotonic() - started)
+        if not plan_only:
+            from .adviser import advise, observe
+
+            report["agent"] = advise(observe(report))
         _write(output / "report.json", report)
     return report

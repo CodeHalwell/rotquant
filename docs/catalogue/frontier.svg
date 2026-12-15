@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d" viewBox="0 0 780 356">
+<title id="t">Complete package size and perplexity change</title>
+<desc id="d">Point labels correspond to card numbers in the adjacent table. Each point uses its own baseline. The dashed line marks +2%.</desc>
+<rect width="780" height="356" rx="12" fill="#f5f7fb"/>
+<g fill="#182b43" font-family="sans-serif" font-size="14">
+<text x="22" y="26">PPL change (%)</text>
+<text x="408" y="339" text-anchor="middle">Complete package (GB)</text>
+<text x="720" y="26" text-anchor="end" fill="#a44420">Dashed line · +2% limit</text>
+<text x="80" y="310" text-anchor="middle">0</text>
+<text x="240" y="310" text-anchor="middle">4.05</text>
+<text x="400" y="310" text-anchor="middle">8.1</text>
+<text x="560" y="310" text-anchor="middle">12.1</text>
+<text x="720" y="310" text-anchor="middle">16.2</text>
+<text x="69" y="275.0" text-anchor="end">-1.5</text>
+<path d="M80 270.0H720" stroke="#a2adbd"/>
+<text x="69" y="206.5" text-anchor="end">0</text>
+<path d="M80 201.5H720" stroke="#a2adbd"/>
+<text x="69" y="115.0" text-anchor="end">2</text>
+<path d="M80 110.0H720" stroke="#a44420" stroke-dasharray="6,5"/>
+<text x="69" y="67.0" text-anchor="end">3.05</text>
+<path d="M80 62.0H720" stroke="#a2adbd"/>
+<path d="M80 46V290H720" fill="none" stroke="#51647b"/>
+<path d="M553.92 157.42V62.00m-5 0h10M548.92 157.42h10" stroke="#32599b" stroke-width="2" fill="none"/>
+<circle cx="553.92" cy="111.15" r="6" fill="#32599b"><title>Card 01, +1.975%</title></circle>
+<text x="563.92" y="116.15" stroke="#f5f7fb" stroke-width="4" paint-order="stroke">01</text>
+<path d="M672.59 270.00V165.03m-5 0h10M667.59 270.00h10" stroke="#32599b" stroke-width="2" fill="none"/>
+<circle cx="672.59" cy="218.29" r="6" fill="#32599b"><title>Card 02, -0.366%</title></circle>
+<text x="682.59" y="223.29" stroke="#f5f7fb" stroke-width="4" paint-order="stroke">02</text>
+</g></svg>

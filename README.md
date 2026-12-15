@@ -1,5 +1,21 @@
 # rotquant-eval
 
+## RotQuant Studio
+
+The [Rust desktop app](docs/studio.md) plans compression, runs studies locally
+or on Google Colab and serves the two published Qwen4 releases with the patched
+Metal build. Check memory and KV estimates before loading a model, stream a
+chat and inspect saved experiments. To build on macOS with Rust and uv installed
+
+```bash
+uv sync --locked --extra eval
+app/package-macos.sh
+open app/dist/RotQuant.app
+```
+
+[Assign a study to Claude Code, Codex or Antigravity over ACP](docs/agents.md) ·
+[Colab MCP tools](docs/colab_mcp.md) · [Machine and memory estimates](docs/hardware.md)
+
 ## Quick start — Qwen4 chat on Apple Silicon
 
 Use an Apple Silicon Mac with the Xcode command-line tools, Git, CMake, uv
@@ -41,6 +57,15 @@ teacher fidelity. These historical runs predate the
 Qwen3.5 text scores do not measure vision quality.
 
 ## Compression workflow
+
+Start with a [multi-tier study](docs/studies.md) to explore RQ1, RQ2, RQ3,
+RQ4, RQ5, RQ6 or RQ8. The optimiser feeds each development measurement to a
+local policy or an external experiment adviser. Keep confirmation data out
+of this loop. Use the [verification suite](docs/verification_suite.md) to
+prepare independent data, then [build a catalogue](docs/model_catalogue.md)
+from the receipts. The [published models](docs/catalogue/README.md) and the
+[Clef-2 and Inkling-2-Mini experiments](docs/special_models.md) have separate
+architecture-specific paths.
 
 **Automate a run** with the [Python SDK and CLI](docs/compression_sdk.md),
 [versioned recipes](recipes/) or the [RotQuant agent skill](.agents/skills/rotquant-compress/SKILL.md).

@@ -1,0 +1,547 @@
+//! Per-release chat controls. Only typed numeric settings and toggles can reach disk.
+use super::style::{ERROR, MUTED, mono, small};
+use eframe::egui::{ComboBox, DragValue, Grid, TextEdit, Ui};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::{
+    collections::HashMap,
+    fs, io,
+    path::{Path, PathBuf},
+};
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Sampling {
+    temperature: f64,
+    top_p: f64,
+    top_k: i32,
+    min_p: f64,
+    repeat_penalty: f64,
+    presence_penalty: f64,
+    seed: i64,
+    max_tokens: u32,
+}
+
+const BALANCED: Sampling = Sampling {
+    temperature: 0.7,
+    top_p: 0.95,
+    top_k: -1,
+    min_p: 0.,
+    repeat_penalty: 1.,
+    presence_penalty: 0.,
+    seed: -1,
+    max_tokens: 0,
+};
+
+const PRESETS: [(&str, Sampling); 3] = [
+    ("Balanced", BALANCED),
+    (
+        "Precise",
+        Sampling {
+            temperature: 0.2,
+            top_p: 0.9,
+            top_k: 40,
+            ..BALANCED
+        },
+    ),
+    (
+        "Creative",
+        Sampling {
+            temperature: 1.0,
+            top_p: 0.98,
+            ..BALANCED
+        },
+    ),
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Controls {
+    sampling: Sampling,
+    enter_sends: bool,
+    show_context: bool,
+}
+
+impl Default for Controls {
+    fn default() -> Self {
+        Self {
+            sampling: BALANCED,
+            enter_sends: true,
+            show_context: true,
+        }
+    }
+}
+
+impl Controls {
+    fn checked(self) -> io::Result<Self> {
+        let s = self.sampling;
+        if !(0.0..=2.0).contains(&s.temperature)
+            || !(0.0..=1.0).contains(&s.top_p)
+            || !(-1..=248_320).contains(&s.top_k)
+            || !(0.0..=1.0).contains(&s.min_p)
+            || !(0.1..=2.0).contains(&s.repeat_penalty)
+            || !(-2.0..=2.0).contains(&s.presence_penalty)
+            || !(-1..=i64::from(u32::MAX)).contains(&s.seed)
+            || s.max_tokens > 131_072
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "Sampling settings outside the supported range",
+            ));
+        }
+        Ok(self)
+    }
+
+    fn load(path: &Path) -> io::Result<Self> {
+        let meta = path.symlink_metadata()?;
+        if !meta.is_file() || meta.len() > 4096 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "Expected a small settings file",
+            ));
+        }
+        serde_json::from_slice::<Self>(&fs::read(path)?)?.checked()
+    }
+
+    fn save(self, path: &Path) -> io::Result<()> {
+        use std::io::Write;
+        let bytes = serde_json::to_vec_pretty(&self.checked()?)?;
+        fs::create_dir_all(path.parent().unwrap())?;
+        let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+        let mut f = fs::File::create_new(&tmp)?;
+        let result = f
+            .write_all(&bytes)
+            .and_then(|_| f.sync_all())
+            .and_then(|_| fs::rename(&tmp, path));
+        if result.is_err() {
+            let _ = fs::remove_file(tmp);
+        }
+        result
+    }
+}
+
+fn settings_path(model: &str) -> Option<PathBuf> {
+    if !matches!(model, "12gb" | "15gb") {
+        return None;
+    }
+    let home = PathBuf::from(std::env::var_os("HOME")?);
+    #[cfg(target_os = "macos")]
+    let folder = home.join("Library/Application Support");
+    #[cfg(not(target_os = "macos"))]
+    let folder = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home.join(".config"));
+    Some(
+        folder
+            .join("RotQuant/Studio")
+            .join(format!("chat-{model}.json")),
+    )
+}
+
+#[derive(Default)]
+pub struct Settings {
+    profiles: HashMap<String, Profile>,
+}
+
+impl Settings {
+    pub fn profile(&mut self, model: &str) -> &mut Profile {
+        self.profiles
+            .entry(model.to_owned())
+            .or_insert_with(|| Profile::load(settings_path(model)))
+    }
+
+    pub fn record(&mut self, model: &str, data: &Value) {
+        self.profile(model).usage = Some(Usage::from_server(data));
+    }
+}
+
+struct Usage {
+    prompt: Option<u64>,
+    output: Option<u64>,
+    decode_ms: Option<f64>,
+    rate: Option<f64>,
+}
+
+impl Usage {
+    fn from_server(data: &Value) -> Self {
+        let usage = &data["usage"];
+        let times = &data["timings"];
+        let prompt = usage["prompt_tokens"].as_u64().or_else(|| {
+            times["prompt_n"]
+                .as_u64()?
+                .checked_add(times["cache_n"].as_u64()?)
+        });
+        let output = usage["completion_tokens"]
+            .as_u64()
+            .or_else(|| times["predicted_n"].as_u64());
+        let decode_ms = times["predicted_ms"]
+            .as_f64()
+            .filter(|v| v.is_finite() && *v > 0.);
+        // The pinned server counts the first generated token during prefill.
+        let rate = times["predicted_per_second"]
+            .as_f64()
+            .filter(|v| v.is_finite() && *v > 0.)
+            .or_else(|| {
+                Some((times["predicted_n"].as_u64()?.checked_sub(1)? as f64) * 1000. / decode_ms?)
+            })
+            .filter(|v| v.is_finite() && *v > 0.);
+        Self {
+            prompt,
+            output,
+            decode_ms,
+            rate,
+        }
+    }
+
+    fn summary(&self, context: u32, show_context: bool) -> String {
+        let mut fields = vec![];
+        if let Some(tokens) = self.output {
+            fields.push(format!("{tokens} tokens"));
+        }
+        if let Some(ms) = self.decode_ms {
+            fields.push(format!("{:.2} s", ms / 1000.));
+        }
+        if let Some(rate) = self.rate {
+            fields.push(format!("{rate:.2} tokens/s"));
+        }
+        if show_context
+            && let (Some(before), Some(generated)) = (self.prompt, self.output)
+            && let Some(total) = before.checked_add(generated)
+        {
+            fields.push(format!("{total} / {context} context"));
+        }
+        fields.join("   ·   ")
+    }
+}
+
+#[derive(Default)]
+pub struct Profile {
+    controls: Controls,
+    path: Option<PathBuf>,
+    saved: Option<Controls>,
+    error: Option<String>,
+    system: String,
+    stops: String,
+    usage: Option<Usage>,
+}
+
+impl Profile {
+    fn load(path: Option<PathBuf>) -> Self {
+        let mut profile = Self {
+            path,
+            ..Default::default()
+        };
+        if let Some(file) = profile.path.as_ref() {
+            match Controls::load(file) {
+                Ok(c) => {
+                    profile.controls = c;
+                    profile.saved = Some(c);
+                }
+                Err(e) if e.kind() == io::ErrorKind::NotFound => (),
+                Err(e) => profile.error = Some(format!("Could not load chat settings ({e})")),
+            }
+        }
+        profile
+    }
+
+    fn save(&mut self) {
+        let Some(path) = self.path.as_ref() else {
+            self.error = Some("No user settings directory is available.".into());
+            return;
+        };
+        match self.controls.save(path) {
+            Ok(()) => {
+                self.saved = Some(self.controls);
+                self.error = None;
+            }
+            Err(e) => self.error = Some(format!("Could not save chat settings ({e})")),
+        }
+    }
+
+    pub fn enter_sends(&self) -> bool {
+        self.controls.enter_sends
+    }
+    pub fn reset_usage(&mut self) {
+        self.usage = None;
+    }
+    pub fn summary(&self, context: u32) -> String {
+        self.usage.as_ref().map_or_else(String::new, |u| {
+            u.summary(context, self.controls.show_context)
+        })
+    }
+
+    pub fn request(&self, history: &[Value], context: u32) -> Value {
+        let mut messages = Vec::with_capacity(history.len() + 1);
+        if !self.system.trim().is_empty() {
+            messages.push(json!({"role":"system","content":self.system.trim()}));
+        }
+        messages.extend_from_slice(history);
+        let options = self.controls.sampling;
+        let mut body = json!({
+            "messages":messages,
+            "temperature":options.temperature, "top_p":options.top_p,
+            "top_k":options.top_k, "min_p":options.min_p,
+            "repeat_penalty":options.repeat_penalty, "presence_penalty":options.presence_penalty,
+            "chat_template_kwargs":{"enable_thinking":true}, "reasoning_format":"auto",
+            "reasoning_control":true, "reasoning_budget_tokens":512
+        });
+        if options.max_tokens > 0 {
+            body["max_tokens"] = json!(options.max_tokens.min(context));
+        }
+        if options.seed >= 0 {
+            body["seed"] = json!(options.seed);
+        }
+        let stops: Vec<_> = self.stops.lines().filter(|s| !s.is_empty()).collect();
+        if !stops.is_empty() {
+            body["stop"] = json!(stops);
+        }
+        body
+    }
+
+    pub fn controls(&mut self, ui: &mut Ui, context: u32) {
+        ui.collapsing("Run settings", |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.label("Preset");
+                let name = if self.saved == Some(self.controls) {
+                    "Saved"
+                } else {
+                    PRESETS
+                        .iter()
+                        .find(|(_, s)| self.controls.sampling == *s)
+                        .map_or("Custom", |(label, _)| label)
+                };
+                ComboBox::from_id_salt("chat-preset")
+                    .selected_text(name)
+                    .show_ui(ui, |ui| {
+                        for (label, options) in PRESETS {
+                            if ui.selectable_label(name == label, label).clicked() {
+                                self.controls.sampling = options;
+                            }
+                        }
+                        if let Some(saved) = self.saved
+                            && ui.selectable_label(name == "Saved", "Saved").clicked()
+                        {
+                            self.controls = saved;
+                        }
+                    });
+                if ui.button("Save settings").clicked() {
+                    self.save();
+                }
+            });
+            ui.label(small(
+                "Save sampling and chat preferences for this model. All text stays in memory.",
+            ));
+            if let Some(error) = &self.error {
+                ui.colored_label(ERROR, error);
+            }
+            ui.collapsing("Edit system prompt", |ui| {
+                ui.add(
+                    TextEdit::multiline(&mut self.system)
+                        .hint_text("How should the model respond?")
+                        .desired_rows(3)
+                        .desired_width(f32::INFINITY),
+                );
+            });
+            ui.label(mono("SAMPLING", MUTED));
+            let s = &mut self.controls.sampling;
+            Grid::new("chat-sampling")
+                .num_columns(4)
+                .spacing([13., 7.])
+                .show(ui, |ui| {
+                    ui.label("Temperature");
+                    ui.add(
+                        DragValue::new(&mut s.temperature)
+                            .range(0.0..=2.0)
+                            .speed(0.01)
+                            .max_decimals(2),
+                    );
+                    ui.label("Top P");
+                    ui.add(
+                        DragValue::new(&mut s.top_p)
+                            .range(0.0..=1.0)
+                            .speed(0.01)
+                            .max_decimals(2),
+                    );
+                    ui.end_row();
+                    ui.label("Top K");
+                    ui.add(DragValue::new(&mut s.top_k).range(-1..=248_320))
+                        .on_hover_text("Set to -1 to keep the full vocabulary.");
+                    ui.label("Min P");
+                    ui.add(
+                        DragValue::new(&mut s.min_p)
+                            .range(0.0..=1.0)
+                            .speed(0.01)
+                            .max_decimals(2),
+                    );
+                    ui.end_row();
+                    ui.label("Repetition penalty");
+                    ui.add(
+                        DragValue::new(&mut s.repeat_penalty)
+                            .range(0.1..=2.0)
+                            .speed(0.01)
+                            .custom_formatter(|n, _| {
+                                if n == 1.0 {
+                                    "Off".into()
+                                } else {
+                                    format!("{n:.2}")
+                                }
+                            }),
+                    );
+                    ui.label("Presence penalty");
+                    ui.add(
+                        DragValue::new(&mut s.presence_penalty)
+                            .range(-2.0..=2.0)
+                            .speed(0.01)
+                            .custom_formatter(|n, _| {
+                                if n == 0.0 {
+                                    "Off".into()
+                                } else {
+                                    format!("{n:.2}")
+                                }
+                            }),
+                    );
+                    ui.end_row();
+                    ui.label("Max tokens");
+                    ui.add(
+                        DragValue::new(&mut s.max_tokens)
+                            .range(0..=context)
+                            .speed(8.)
+                            .custom_formatter(|n, _| {
+                                if n == 0.0 {
+                                    "Max".into()
+                                } else {
+                                    format!("{n:.0}")
+                                }
+                            }),
+                    )
+                    .on_hover_text("Set to 0 to use the remaining context.");
+                    ui.label("Seed");
+                    ui.add(
+                        DragValue::new(&mut s.seed)
+                            .range(-1..=i64::from(u32::MAX))
+                            .custom_formatter(|n, _| {
+                                if n < 0. {
+                                    "Random".into()
+                                } else {
+                                    format!("{n:.0}")
+                                }
+                            }),
+                    );
+                    ui.end_row();
+                });
+            ui.collapsing("Stop sequences", |ui| {
+                ui.add(
+                    TextEdit::multiline(&mut self.stops)
+                        .hint_text("One literal sequence per line")
+                        .desired_rows(2)
+                        .desired_width(f32::INFINITY),
+                );
+            });
+            ui.horizontal_wrapped(|ui| {
+                ui.checkbox(&mut self.controls.enter_sends, "Enter sends");
+                ui.checkbox(&mut self.controls.show_context, "Show context usage");
+            });
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chat_request_keeps_display_history_separate() {
+        let history = [json!({"role":"user","content":"Hello"})];
+        let mut p = Profile::default();
+        let base = p.request(&history, 8192);
+        assert_eq!(base["temperature"], 0.7);
+        assert_eq!(base["top_p"], 0.95);
+        assert_eq!(base["top_k"], -1);
+        assert_eq!(base["repeat_penalty"], 1.);
+        assert_eq!(base["presence_penalty"], 0.);
+        assert_eq!(base["reasoning_budget_tokens"], 512);
+        for key in ["max_tokens", "seed", "stop"] {
+            assert!(base.get(key).is_none());
+        }
+        p.system = "Give short answers.".into();
+        p.stops = "END\n\n###".into();
+        p.controls.sampling = Sampling {
+            seed: 42,
+            max_tokens: 4096,
+            ..PRESETS[1].1
+        };
+        let v = p.request(&history, 2048);
+        assert_eq!(v["messages"][0]["role"], "system");
+        assert_eq!(v["messages"][1], history[0]);
+        assert_eq!(v["stop"], json!(["END", "###"]));
+        assert_eq!(v["max_tokens"], 2048);
+        assert_eq!(v["seed"], 42);
+        assert_eq!(v["temperature"], 0.2);
+    }
+
+    #[test]
+    fn only_explicitly_saved_controls_survive_per_model() {
+        let folder = std::env::temp_dir().join(format!(
+            "rq-chat-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let path = folder.join("chat-12gb.json");
+        let mut p = Profile::load(Some(path.clone()));
+        p.system = "private prompt".into();
+        p.stops = "private stop".into();
+        p.controls.sampling.seed = 73;
+        p.controls.enter_sends = false;
+        assert!(!path.exists());
+        p.save();
+        assert!(p.error.is_none());
+        let raw = fs::read_to_string(&path).unwrap();
+        assert!(!raw.contains("private") && !raw.contains("messages") && !raw.contains("system"));
+        let restored = Profile::load(Some(path.clone()));
+        assert_eq!(restored.controls, p.controls);
+        assert!(restored.system.is_empty() && restored.stops.is_empty());
+        let other = Profile::load(Some(folder.join("chat-15gb.json")));
+        assert_eq!(other.controls, Controls::default());
+        let mut data: Value = serde_json::from_str(&raw).unwrap();
+        data["sampling"]["temperature"] = json!(3.0);
+        fs::write(&path, data.to_string()).unwrap();
+        let rejected = Profile::load(Some(path.clone()));
+        assert!(rejected.error.is_some());
+        assert_eq!(rejected.controls, Controls::default());
+        assert!(settings_path("../invalid").is_none());
+        fs::remove_file(&path).unwrap();
+        fs::remove_dir(folder).unwrap();
+    }
+
+    #[test]
+    fn decode_speed_is_from_server_and_usage_is_scoped_to_one_model() {
+        let mut prefs = Settings::default();
+        let record = json!({
+            "usage":{"prompt_tokens":98,"completion_tokens":42},
+            "timings":{"predicted_n":42,"predicted_ms":1000,"predicted_per_second":40.96}
+        });
+        prefs.record("first", &record);
+        let p = prefs.profile("first");
+        let text = p.summary(8192);
+        assert!(
+            text.contains("40.96 tokens/s")
+                && text.contains("42 tokens")
+                && text.contains("140 / 8192")
+        );
+        p.controls.show_context = false;
+        assert!(!p.summary(8192).contains("context"));
+        assert!(prefs.profile("other").summary(8192).is_empty());
+        let t = Usage::from_server(&json!({"timings":{"predicted_n":9,"predicted_ms":200}}));
+        assert_eq!(t.rate, Some(40.));
+        assert!(
+            Usage::from_server(&json!({}))
+                .summary(8192, true)
+                .is_empty()
+        );
+        prefs.profile("first").reset_usage();
+        assert!(prefs.profile("first").summary(8192).is_empty());
+    }
+}

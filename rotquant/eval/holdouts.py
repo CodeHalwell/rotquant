@@ -5,7 +5,12 @@ from __future__ import annotations
 import hashlib
 import sqlite3
 from contextlib import closing
+from contextvars import ContextVar
 from pathlib import Path
+
+# A Colab worker uses the controller's shared ledger for confirmation.
+# No remote path is allowed to choose the controller's database.
+ledger_controller = ContextVar("ledger_controller", default=None)
 
 
 def _keys(values):
@@ -30,6 +35,9 @@ def _record(path, development, confirmation, run_id, *, skip_reused=False):
         raise ValueError("duplicate confirmation document")
     if set(development).intersection(confirmation):
         raise ValueError("development and confirmation documents overlap")
+    controller = ledger_controller.get()
+    if controller is not None:
+        return controller(development, confirmation, run_id, skip_reused)
     # A concurrent process must observe our reservation before reading any scores.
     # A failed or interrupted attempt never releases its documents.
     with closing(_open(path)) as db, db:
