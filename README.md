@@ -21,8 +21,9 @@ the local server streams separately. Chat keeps this out of subsequent prompts.
 
 [Serve Glimmer 1.5 on Apple silicon](docs/glimmer_serving.md) from **Models →
 Chat models → Glimmer 1.5 · 11 GB → Open chat** or through the local chat API.
-This uses the local RQGLM3D checkpoint, the trained hidden-state draft and
-rotated 8-bit keys and values.
+Send a message to download [the 11 GB checkpoint](https://huggingface.co/HallD/Muse-Glimmer-1.5-30B-RotQuant-11GB)
+and prepare the tokenizer automatically. Studio verifies and caches the files
+for local Metal inference with the trained hidden-state draft and rotated KV8.
 
 Build on macOS with Rust and uv installed.
 

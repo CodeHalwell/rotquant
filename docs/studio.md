@@ -34,10 +34,13 @@ If a long passage repeats exactly, Studio stops that request. **Show stopped out
 ### Serve Glimmer on Metal
 
 Choose **Models → Chat models → Glimmer 1.5 · 11 GB → Open chat**.
-Send a prompt or use **Load model**. If the checkpoint is outside the checkout,
+Send a prompt or use **Load model**. On first use Studio downloads the public
+[11 GB checkpoint](https://huggingface.co/HallD/Muse-Glimmer-1.5-30B-RotQuant-11GB),
+verifies it and prepares the tokenizer. Your first prompt stays queued until
+Metal is ready. Later launches use the cached files. To use an existing copy,
 select its folder in **System → Local models → Glimmer 11 GB** and **Save paths**.
-The [Glimmer serving guide](glimmer_serving.md) covers dependencies, checkpoint
-discovery and the local API. Glimmer has a fixed 2,048-token context and
+The [Glimmer serving guide](glimmer_serving.md) covers disk space, the cache
+and the local API. Glimmer has a fixed 2,048-token context and
 uses greedy decoding. Its settings omit llama.cpp sampling and DRY controls.
 
 ### Add a GGUF

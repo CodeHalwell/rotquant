@@ -6,6 +6,7 @@ use serde_json::json;
 pub struct Desk {
     recent: VecDeque<Conversation>,
     pub queued: bool,
+    pub setup: Option<glimmer::Setup>,
     preferences: bool,
     number: u64,
 }
@@ -436,13 +437,22 @@ impl Studio {
                     }
                 } else {
                     ui.spinner();
-                    ui.label(small(if self.desk.queued {
-                        "Loading to send…"
+                    if let Some(stage) = &self.desk.setup {
+                        ui.label(small(stage.label()));
                     } else {
-                        "Loading model…"
-                    }));
+                        ui.label(small(if self.desk.queued {
+                            "Loading to send…"
+                        } else {
+                            "Loading model…"
+                        }));
+                    }
                 }
-                if quiet(ui, "Unload").clicked() {
+                let stop = if self.desk.setup.is_some() {
+                    "Cancel"
+                } else {
+                    "Unload"
+                };
+                if quiet(ui, stop).clicked() {
                     self.desk.queued = false;
                     self.engine.stop(Kind::Server);
                     self.address = None;
@@ -460,7 +470,9 @@ impl Studio {
                 if quiet(ui, "New chat").clicked() {
                     self.open_chat(None);
                 }
-                if ready && quiet(ui, "Logs").clicked() {
+                if (ready || (self.release == glimmer::ID && (live || self.error.is_some())))
+                    && quiet(ui, "Logs").clicked()
+                {
                     self.tab = 3;
                 }
             });
@@ -618,7 +630,7 @@ mod tests {
     use super::*;
 
     #[test]
-    #[ignore = "Requires the local 11 GB RQGLM3D checkpoint and Apple Metal"]
+    #[ignore = "Downloads Glimmer 11 GB on first use and requires Apple Metal"]
     fn glimmer_studio_chat() {
         let ctx = egui::Context::default();
         let mut studio = Studio::new(&ctx);
@@ -631,7 +643,8 @@ mod tests {
         .unwrap();
         assert!(models::choices(&studio.models.library).any(|id| id == glimmer::ID));
         studio.switch_model(glimmer::ID.into());
-        let deadline = std::time::Instant::now() + Duration::from_secs(360);
+        let mut deadline = std::time::Instant::now() + Duration::from_secs(3600);
+        let mut loaded = false;
         for (i, turn) in reference["chats"].as_array().unwrap().iter().enumerate() {
             studio.draft = turn["prompt"].as_str().unwrap().to_owned();
             if i == 0 {
@@ -640,8 +653,19 @@ mod tests {
                 studio.submit_chat(false);
             }
             let mut streamed = false;
+            let mut stage = String::new();
             loop {
                 studio.handle(&ctx);
+                if let Some(progress) = &studio.desk.setup
+                    && stage != progress.label()
+                {
+                    stage = progress.label();
+                    println!("{stage}");
+                }
+                if !loaded && studio.engine.ready() {
+                    loaded = true;
+                    deadline = std::time::Instant::now() + Duration::from_secs(360);
+                }
                 assert!(studio.error.is_none(), "{:?}", studio.error);
                 assert!(std::time::Instant::now() < deadline, "Glimmer timed out");
                 if studio.engine.active(Kind::Chat) {

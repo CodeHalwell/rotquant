@@ -12,55 +12,57 @@ uses the native Metal decoder, the [final-layer draft](glimmer_hidden_2026_12_20
 and rotated 8-bit keys and values. The full model verifies draft tokens
 before clients see them. **Thinking** and the visible answer stream separately.
 
-## Files and setup
+## First load
 
-- Keep `model.json` and `model.rqmx` from the [11 GB text checkpoint](glimmer_budget_2026_12_20.md)
-  together. The weights are 10,999,463,664 bytes with SHA-256
-  `e0326435f1c90763ef631a7399e8423c12179c9bf1b9a5614d0c9c14ef17db71`.
-  They stay local. Studio neither downloads nor copies them.
-- For a custom location use **System → Local models → Glimmer 11 GB → Save paths**
-  or set `ROTQUANT_GLIMMER_MODEL` to the folder before launch.
-  With no override, the server checks `models/glimmer-11gb` and then searches
-  `runs/glimmer-*/model` for a matching receipt and weight file.
-  On the development Mac it finds `runs/glimmer-budget-cabggbRJ/model`.
-- Keep `final.json`, `final.npz`, `fallback.json` and `final.profile.json` together
-  in [the draft directory](../research/results/glimmer_hidden_2026_12_20/).
-  The reader also verifies the [Glimmer index](../research/results/glimmer_2026_12_19/glimmer15.json).
-- Allow about **15.2 GiB of unified memory** plus room for other apps.
-  Metal expands the compressed projections into 14.10 GB of buffers. The
-  estimate includes up to 53.63 MiB of KV and a 2 GiB workspace allowance.
-  Keep at least 6 GiB free on both the checkout and model volumes.
+Leave **System → Local models → Glimmer 11 GB** blank for automatic setup.
+Studio downloads [the public release](https://huggingface.co/HallD/Muse-Glimmer-1.5-30B-RotQuant-11GB/tree/c1b28555175f9bc5b3d0e1f3fb1d9573cd10880b)
+without a Hugging Face login. The chat header shows progress while Studio
+prepares Python, downloads and verifies the two files, builds the tokenizer
+and loads Metal. **Cancel** stops setup. Retry with **Load model** or send
+your prompt again. Completed, verified files are reused. Open **Logs** to
+diagnose a failed download or build.
 
-For a new checkout use Xcode command-line tools, Git, Rust, uv and Homebrew
-on Apple silicon. Run from the repo root. Homebrew supplies
-`/opt/homebrew/bin/llama-tokenize`. For GGUF metadata validation use the
-same pinned source as the [Qwen4 build](../scripts/build_rotquant_llama_cpp.sh).
-Skip the Git steps if that checkout is already present.
+- Allow about **20 GiB free on disk** for setup and **15.2 GiB of unified
+  memory** plus room for other apps. The server needs 6 GiB free on both
+  the checkout and model volumes. Metal expands the projections into 14.10 GB
+  of buffers, with up to 53.63 MiB of KV and a 2 GiB workspace allowance.
+- Studio uses the same locked Python environment and setup lock as Qwen4
+  under `~/Library/Caches/RotQuant` (override with `ROTQUANT_HOME`).
+  `models/glimmer-11gb/c1b28555175f9bc5b3d0e1f3fb1d9573cd10880b/`
+  holds `model.json` and `model.rqmx`. Both files are checked by size and
+  SHA-256. The 10,999,463,664-byte [text checkpoint](glimmer_budget_2026_12_20.md)
+  has SHA-256 `e0326435f1c90763ef631a7399e8423c12179c9bf1b9a5614d0c9c14ef17db71`.
+- The [launcher](../scripts/glimmer_setup.py) builds a standalone
+  `llama-tokenize` and caches the matching GGUF reader from llama.cpp
+  1.2.0 (`7b923e60af99239b876f33c192b736623ab573cf`) under `builds/`.
+  This version supports Glimmer’s `inkling2` pre-tokenizer.
+  It uses uv to supply CMake if needed. The [draft](../research/results/glimmer_hidden_2026_12_20/)
+  and [index](../research/results/glimmer_2026_12_19/glimmer15.json) ship
+  in the checkout. No separate llama.cpp install or checkout is required.
+- To reuse your own model, select the folder containing both files in
+  **System → Local models → Glimmer 11 GB → Save paths**. Studio validates
+  this folder and leaves it untouched. Clear the field and save to switch
+  back to the managed cache. To use `ROTQUANT_GLIMMER_MODEL` with saved
+  settings, choose **Use environment → Save paths**.
+
+If building Studio from source, use an Apple silicon Mac with Xcode command
+line tools, Git, Rust and uv. Run from the repository root and keep the
+checkout in place after packaging.
 
 ```bash
-brew install llama.cpp
-uv sync --locked --extra eval
-if [ ! -e third_party/llama.cpp ]; then
-  git clone --filter=blob:none --no-checkout https://github.com/ggml-org/llama.cpp.git third_party/llama.cpp
-  git -C third_party/llama.cpp checkout --detach 17252c769a63c1cb650ce98ae309cf4de0da7778
-fi
 app/package-macos.sh
 open app/dist/RotQuant.app
 ```
 
-The Mac bundle points to this checkout and its `.venv`. Keep them in place.
-Rebuild the bundle if you move the checkout. Glimmer does not need a running
-llama-server or a Qwen4 checkpoint.
-
 ## Local API
 
-To serve outside Studio, run the following in a terminal. Omit `--model`
-to use auto-detection. Stop with Ctrl-C. To reuse a loaded Studio model,
-skip this command and use **Copy API URL** in the example client instead.
+To reuse a running Studio model, click **Copy API URL** and use that URL
+as `base` in the example client below. To start the same automatic setup
+outside Studio, run this command from the checkout. Add `--model /path/to/folder`
+for an explicit local copy. Stop with Ctrl-C.
 
 ```bash
-.venv/bin/python -Bu -m scripts.glimmer_server --port 18943 \
-  --model runs/glimmer-budget-cabggbRJ/model
+uv run --no-project --python 3.12 python -Bu -m scripts.glimmer_setup --port 18943
 ```
 
 ```bash
@@ -93,11 +95,14 @@ The streamed first turn generated 936 tokens at 35.45 decode tokens/s. The
 JSON follow-up generated 861 at 28.76. Decode rates exclude loading, prefill
 and the first token. These two turns do not establish sustained 36 tokens/s.
 
-The opt-in Studio test loads the real checkpoint, sends both turns, checks
-the visible replies and separate thinking events, unloads and switches back
-to Qwen4. Run the first command for HTTP tests without weights.
+The opt-in Studio test downloads the checkpoint if needed, sends both turns,
+checks the visible replies and separate thinking events, unloads and switches
+back to Qwen4. The template includes the date in the prompt. The test uses
+20 December 2026 to reproduce the original input token hashes. Normal Studio
+chats use the current date. The first command runs installer and HTTP tests
+without weights in the development environment.
 
 ```bash
-.venv/bin/python -B -m pytest -q tests/test_glimmer_server.py
+.venv/bin/python -B -m pytest -q tests/test_glimmer_setup.py tests/test_glimmer_server.py
 cargo test --manifest-path app/Cargo.toml --locked glimmer_studio_chat -- --ignored --nocapture
 ```

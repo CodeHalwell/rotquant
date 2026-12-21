@@ -3,12 +3,14 @@
 import argparse
 import contextlib
 import json
+import os
 import shutil
 import struct
 import subprocess
 import sys
 import tempfile
 import time
+from datetime import date
 from functools import partial
 from pathlib import Path
 
@@ -56,6 +58,10 @@ def vocabulary(header):
 def prompt(reader, text, vocab, template, *, history=()):
     from transformers.utils.chat_template_utils import render_jinja_template
 
+    # The original template inserts today's date. Freeze it only for a dated
+    # reference replay, otherwise leave the template's default intact.
+    replay = os.environ.get("ROTQUANT_GLIMMER_REPLAY_DATE")
+    variables = {"current_date": date.fromisoformat(replay).isoformat()} if replay else {}
     rendered, _ = render_jinja_template(
         conversations=[[*history, {"role": "user", "content": text}]],
         chat_template=template,
@@ -63,6 +69,7 @@ def prompt(reader, text, vocab, template, *, history=()):
         reasoning_effort="low",
         bos_token=vocab[200000],
         eos_token=vocab[200001],
+        **variables,
     )
     with tempfile.TemporaryDirectory() as d:
         model = Path(d) / "header.gguf"

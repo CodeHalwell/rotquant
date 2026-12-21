@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -195,12 +196,20 @@ class Runtime:
             raise RuntimeError("Glimmer requires Apple Metal and PyTorch MPS.")
         if not os.access(chat.gl.fetch.TOK, os.X_OK):
             raise RuntimeError(f"Missing llama-tokenize at {chat.gl.fetch.TOK}.")
-        if not (ROOT / "third_party/llama.cpp/gguf-py/gguf/__init__.py").is_file():
+        if not (chat.gl.hub.GGUF_PACKAGE / "gguf/__init__.py").is_file():
             raise RuntimeError(
                 "Missing pinned gguf-py. Follow the setup in docs/glimmer_serving.md."
             )
         self.reader = chat.mix.Reader(self.folder)
         self.vocab, self.template = chat.vocabulary(self.reader.header)
+        # A tokenizer can be executable yet reject this GGUF vocabulary.
+        # Exercise the real chat path before allocating Metal buffers or reporting ready.
+        try:
+            chat.prompt(self.reader, "Hello", self.vocab, self.template)
+        except (subprocess.CalledProcessError, ValueError) as exc:
+            raise RuntimeError(
+                "Glimmer tokenizer check failed. Use the Studio launcher with inkling2 support."
+            ) from exc
         self.draft = chat.hidden.Hidden.load(manifest, self.reader.receipt["sha256"], self.vocab)
         self.profile = json.loads((draft_dir / "final.profile.json").read_bytes())
         chat.glimmer_draft.profile_for(self.profile, self.draft, chat.command.VARIANTS)
@@ -408,12 +417,16 @@ def main():
         "--model", type=Path, default=os.environ.get("ROTQUANT_GLIMMER_MODEL") or None
     )
     parser.add_argument("--port", type=int, default=8125)
+    parser.add_argument("--runtime", type=Path, help="Studio tokenizer and gguf-py directory")
     parser.add_argument("--context", type=int, default=2048)
     args = parser.parse_args()
     if not 1 <= args.port <= 65535 or not 1 <= args.context <= 2048:
         parser.error("Choose a valid port and a context of at most 2048.")
     if shutil.disk_usage(ROOT).free < 6 << 30:
         parser.error("Glimmer needs 6 GiB of free disk space before loading.")
+    if args.runtime:
+        chat.gl.fetch.TOK = args.runtime / "llama-tokenize"
+        chat.gl.hub.GGUF_PACKAGE = args.runtime / "gguf-py"
     try:
         runtime = Runtime(args.model, args.context)
         server = Server(args.port, runtime)

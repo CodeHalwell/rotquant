@@ -268,6 +268,12 @@ impl Settings {
     pub(super) fn launch_hint(&self, release: &str) -> &'static str {
         if self.load_error.is_some() || self.draft != self.active {
             "Review local paths in System before starting."
+        } else if release == crate::glimmer::ID {
+            if self.active.glimmer.trim().is_empty() {
+                "First load downloads 11 GB from Hugging Face and prepares the Metal runtime."
+            } else {
+                "Uses your local checkpoint and prepares the Metal runtime."
+            }
         } else if self
             .active
             .model(release)
@@ -334,10 +340,10 @@ impl Settings {
                 ui,
                 "Glimmer 11 GB",
                 &mut self.draft.glimmer,
-                "Auto-detect local Glimmer",
+                "Automatic download from Hugging Face",
                 true,
             );
-            ui.label(style::small("Choose the folder with model.json and model.rqmx, or leave blank for auto-detection. Glimmer runs on Metal with rotated KV8."));
+            ui.label(style::small("Leave blank to download Glimmer once and reuse the cached files. To use your own copy, choose the folder with model.json and model.rqmx."));
             ui.separator();
             ui.label(style::bold("Qwen4 files", 16., WHITE));
             ui.label(style::small("Choose a model folder and a trusted, patched llama-server. A blank model path uses the standard launcher on Start server."));
@@ -404,7 +410,17 @@ mod tests {
             serde_json::from_str(r#"{"model_12gb":"","model_15gb":"","llama_server":""}"#).unwrap();
         let fixture = Fixture::new();
         assert_eq!(paths.glimmer_folder(&fixture.0).unwrap(), None);
+        assert!(
+            Settings::from_file(None, paths.clone())
+                .launch_hint(crate::glimmer::ID)
+                .contains("Hugging Face")
+        );
         paths.glimmer = fixture.0.to_str().unwrap().to_owned();
+        assert!(
+            Settings::from_file(None, paths.clone())
+                .launch_hint(crate::glimmer::ID)
+                .contains("local checkpoint")
+        );
         assert!(paths.glimmer_folder(&fixture.0).is_err());
     }
 

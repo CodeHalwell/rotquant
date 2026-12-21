@@ -912,9 +912,6 @@ impl Engine {
         self.machine.show(ui, &self.root);
     }
     pub fn launch_hint(&self, model: &str) -> &'static str {
-        if model == glimmer::ID {
-            return "Native Metal · 7.7 MB hidden-state draft. Auto-detect the local checkpoint or choose a folder in System.";
-        }
         if crate::library::valid_id(model) {
             return "Studio checks the local GGUF and starts llama-server with its model template.";
         }
