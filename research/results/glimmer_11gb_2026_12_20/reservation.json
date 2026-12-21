@@ -1,0 +1,11 @@
+{
+  "digest": "61703161ca8d9e44dd2ad6f0755ee67a5f442bc66b3c71a5bfd4a1c2db1bb5f9",
+  "documents": 160,
+  "fresh": true,
+  "lock_sha256": "c832c5221a6a9bb170f27e016f9dd40012a0d9006ebd6e5eaabef06367087aea",
+  "overlap_count": 0,
+  "previous_runs": [],
+  "run_id": "runs/glimmer-110-CxLJMEZK/held/c832c5221a6a9bb170f27e016f9dd40012a0d9006ebd6e5eaabef06367087aea",
+  "source_keys": 320,
+  "status": "fresh"
+}

@@ -1,0 +1,30 @@
+{
+  "compact": {
+    "cache_bytes": 13171514208,
+    "driver_after_run": 15301541888,
+    "load_seconds": 10.121664541016798,
+    "tensors_after_load": 13341309952,
+    "tokens_per_second": {
+      "grouped": 18.359529153060997,
+      "native": 18.314833458452352
+    }
+  },
+  "control": {
+    "cache_bytes": 14802731008,
+    "driver_after_run": 17440636928,
+    "load_seconds": 13.688808334001806,
+    "tensors_after_load": 14934685696,
+    "tokens_per_second": {
+      "grouped": 21.408812988721227
+    }
+  },
+  "entropy": {
+    "cache_bytes": 10994739724,
+    "driver_after_run": 11929321472,
+    "load_seconds": 6.342398250009865,
+    "tensors_after_load": 11122151936,
+    "tokens_per_second": {
+      "entropy": 1.2292852416491813
+    }
+  }
+}

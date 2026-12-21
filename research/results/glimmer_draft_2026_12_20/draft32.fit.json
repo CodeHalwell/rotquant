@@ -1,0 +1,519 @@
+{
+  "contexts": 4846,
+  "curve": [
+    {
+      "epoch": 1,
+      "hits": 155,
+      "loss": 0.050169117748737335
+    },
+    {
+      "epoch": 2,
+      "hits": 181,
+      "loss": 0.04425298050045967
+    },
+    {
+      "epoch": 3,
+      "hits": 194,
+      "loss": 0.042112357914447784
+    },
+    {
+      "epoch": 4,
+      "hits": 201,
+      "loss": 0.041453488171100616
+    },
+    {
+      "epoch": 5,
+      "hits": 200,
+      "loss": 0.04083898663520813
+    },
+    {
+      "epoch": 6,
+      "hits": 203,
+      "loss": 0.04082972928881645
+    },
+    {
+      "epoch": 7,
+      "hits": 203,
+      "loss": 0.04018912464380264
+    },
+    {
+      "epoch": 8,
+      "hits": 204,
+      "loss": 0.04015247896313667
+    },
+    {
+      "epoch": 9,
+      "hits": 204,
+      "loss": 0.03994857892394066
+    },
+    {
+      "epoch": 10,
+      "hits": 206,
+      "loss": 0.03954244405031204
+    },
+    {
+      "epoch": 11,
+      "hits": 209,
+      "loss": 0.039645519107580185
+    },
+    {
+      "epoch": 12,
+      "hits": 208,
+      "loss": 0.039416421204805374
+    },
+    {
+      "epoch": 13,
+      "hits": 206,
+      "loss": 0.03949850797653198
+    },
+    {
+      "epoch": 14,
+      "hits": 210,
+      "loss": 0.03905726224184036
+    },
+    {
+      "epoch": 15,
+      "hits": 210,
+      "loss": 0.03904423490166664
+    },
+    {
+      "epoch": 16,
+      "hits": 210,
+      "loss": 0.03926210477948189
+    },
+    {
+      "epoch": 17,
+      "hits": 215,
+      "loss": 0.0388554148375988
+    },
+    {
+      "epoch": 18,
+      "hits": 216,
+      "loss": 0.03909699246287346
+    },
+    {
+      "epoch": 19,
+      "hits": 215,
+      "loss": 0.038731399923563004
+    },
+    {
+      "epoch": 20,
+      "hits": 219,
+      "loss": 0.038717690855264664
+    },
+    {
+      "epoch": 21,
+      "hits": 218,
+      "loss": 0.038546621799468994
+    },
+    {
+      "epoch": 22,
+      "hits": 217,
+      "loss": 0.0387863926589489
+    },
+    {
+      "epoch": 23,
+      "hits": 211,
+      "loss": 0.03878222778439522
+    },
+    {
+      "epoch": 24,
+      "hits": 212,
+      "loss": 0.03856521472334862
+    },
+    {
+      "epoch": 25,
+      "hits": 214,
+      "loss": 0.03878740221261978
+    },
+    {
+      "epoch": 26,
+      "hits": 211,
+      "loss": 0.038237810134887695
+    },
+    {
+      "epoch": 27,
+      "hits": 217,
+      "loss": 0.0383613184094429
+    },
+    {
+      "epoch": 28,
+      "hits": 216,
+      "loss": 0.038274262100458145
+    },
+    {
+      "epoch": 29,
+      "hits": 210,
+      "loss": 0.038275785744190216
+    },
+    {
+      "epoch": 30,
+      "hits": 215,
+      "loss": 0.03819987550377846
+    },
+    {
+      "epoch": 31,
+      "hits": 218,
+      "loss": 0.038538433611392975
+    },
+    {
+      "epoch": 32,
+      "hits": 223,
+      "loss": 0.038435447961091995
+    },
+    {
+      "epoch": 33,
+      "hits": 220,
+      "loss": 0.038411419838666916
+    },
+    {
+      "epoch": 34,
+      "hits": 216,
+      "loss": 0.03822697326540947
+    },
+    {
+      "epoch": 35,
+      "hits": 224,
+      "loss": 0.038363344967365265
+    },
+    {
+      "epoch": 36,
+      "hits": 216,
+      "loss": 0.03899647295475006
+    },
+    {
+      "epoch": 37,
+      "hits": 217,
+      "loss": 0.0394228994846344
+    },
+    {
+      "epoch": 38,
+      "hits": 218,
+      "loss": 0.03814222291111946
+    },
+    {
+      "epoch": 39,
+      "hits": 215,
+      "loss": 0.03985191881656647
+    },
+    {
+      "epoch": 40,
+      "hits": 214,
+      "loss": 0.03823312744498253
+    }
+  ],
+  "dev_covered": 465,
+  "dev_positions": 892,
+  "draft_bytes": 2872714,
+  "draft_sha256": "a2138406dfbae4cd7d2fdf6ea617cefa48863858169540b1fe674de4b9c92c8e",
+  "lookup": {
+    "accepted": 58,
+    "batch1": 736,
+    "batch2": 81,
+    "batch4": 17,
+    "proposed": 132,
+    "threshold": null,
+    "tokens": 892,
+    "wide": null
+  },
+  "parameters": 1281,
+  "prompts": [
+    {
+      "free": 15890448384,
+      "generated": 224,
+      "prompt": "Explain how ocean tides work to a ten-year-old using two simple analogies.",
+      "split": "train"
+    },
+    {
+      "free": 15902625792,
+      "generated": 224,
+      "prompt": "Write a Python generator that yields chunks from a large CSV. Include a unit test.",
+      "split": "train"
+    },
+    {
+      "free": 15883120640,
+      "generated": 224,
+      "prompt": "Tell a funny story about two dogs in a rowing boat. Aim for 300 words.",
+      "split": "train"
+    },
+    {
+      "free": 15882633216,
+      "generated": 224,
+      "prompt": "Plan a weekend cycling trip in Cornwall with a friend. List what we need to pack.",
+      "split": "train"
+    },
+    {
+      "free": 15908782080,
+      "generated": 224,
+      "prompt": "Convert these two records into an example SQL schema with inserts and a join. Customers: Ada, Mo. Orders: Ada 13, Mo 57.",
+      "split": "train"
+    },
+    {
+      "free": 15756632064,
+      "generated": 224,
+      "prompt": "How do I diagnose leaves turning brown on a tomato plant? Give step by step instructions.",
+      "split": "train"
+    },
+    {
+      "free": 15817723904,
+      "generated": 224,
+      "prompt": "Give a TypeScript example of a paginated client with retries and backoff.",
+      "split": "train"
+    },
+    {
+      "free": 15816032256,
+      "generated": 224,
+      "prompt": "Describe a walk through a bustling spice market in the first person.",
+      "split": "train"
+    },
+    {
+      "free": 15813767168,
+      "generated": 224,
+      "prompt": "Create a weekly shopping list and a meal plan for two vegetarian students.",
+      "split": "train"
+    },
+    {
+      "free": 15810588672,
+      "generated": 224,
+      "prompt": "In Python use a dataclass to represent a rectangle with methods for area and perimeter. Include a demonstration.",
+      "split": "train"
+    },
+    {
+      "free": 15809679360,
+      "generated": 206,
+      "prompt": "Draft an email asking a colleague for feedback on a presentation about trees.",
+      "split": "train"
+    },
+    {
+      "free": 15809396736,
+      "generated": 224,
+      "prompt": "Explain why dividing by zero is undefined. Include examples and a short proof.",
+      "split": "train"
+    },
+    {
+      "free": 15807365120,
+      "generated": 224,
+      "prompt": "Make a command-line tool in Rust that counts words in a file and handles errors.",
+      "split": "train"
+    },
+    {
+      "free": 15804448768,
+      "generated": 224,
+      "prompt": "Tell a long bedtime story about a dragon learning how to knit.",
+      "split": "train"
+    },
+    {
+      "free": 15795163136,
+      "generated": 224,
+      "prompt": "Give me a guide to making sourdough bread in a small kitchen with no scales.",
+      "split": "train"
+    },
+    {
+      "free": 15791443968,
+      "generated": 224,
+      "prompt": "Document this interface with usage examples: track add NAME, track list, track remove NAME.",
+      "split": "train"
+    },
+    {
+      "free": 15793041408,
+      "generated": 224,
+      "prompt": "Implement an asynchronous Python function to fetch several web pages concurrently and report errors.",
+      "split": "train"
+    },
+    {
+      "free": 15801798656,
+      "generated": 224,
+      "prompt": "Write an introduction to the geology of the Alps and how it affects the landscapes.",
+      "split": "train"
+    },
+    {
+      "free": 15686733824,
+      "generated": 101,
+      "prompt": "Turn the following notes into meeting minutes. Alice to call suppliers, Lee to review budget, both to present on Tuesday.",
+      "split": "train"
+    },
+    {
+      "free": 15980072960,
+      "generated": 224,
+      "prompt": "Write a bash loop for backing up pictures by date, using a dry run and checking exit status.",
+      "split": "train"
+    },
+    {
+      "free": 15983751168,
+      "generated": 224,
+      "prompt": "Explain what a compiler does and give a detailed example in C.",
+      "split": "dev"
+    },
+    {
+      "free": 15983517696,
+      "generated": 224,
+      "prompt": "Write a 400 word detective story set in a greenhouse in winter.",
+      "split": "dev"
+    },
+    {
+      "free": 15985242112,
+      "generated": 224,
+      "prompt": "Give me a Python script to group photos by file extension and print counts as JSON.",
+      "split": "dev"
+    },
+    {
+      "free": 15983964160,
+      "generated": 224,
+      "prompt": "Plan a workshop on using a pottery wheel for the first time.",
+      "split": "dev"
+    }
+  ],
+  "selected_epoch": 38,
+  "sha256": "e0326435f1c90763ef631a7399e8423c12179c9bf1b9a5614d0c9c14ef17db71",
+  "support": 32,
+  "sweep": [
+    {
+      "accepted": 190,
+      "batch1": 4,
+      "batch2": 636,
+      "batch4": 62,
+      "proposed": 822,
+      "threshold": 0,
+      "tokens": 892,
+      "wide": 0.25
+    },
+    {
+      "accepted": 179,
+      "batch1": 4,
+      "batch2": 683,
+      "batch4": 26,
+      "proposed": 761,
+      "threshold": 0,
+      "tokens": 892,
+      "wide": 0.55
+    },
+    {
+      "accepted": 158,
+      "batch1": 4,
+      "batch2": 730,
+      "proposed": 730,
+      "threshold": 0,
+      "tokens": 892,
+      "wide": 1.0
+    },
+    {
+      "accepted": 168,
+      "batch1": 291,
+      "batch2": 371,
+      "batch4": 62,
+      "proposed": 557,
+      "threshold": 0.08,
+      "tokens": 892,
+      "wide": 0.25
+    },
+    {
+      "accepted": 157,
+      "batch1": 291,
+      "batch2": 419,
+      "batch4": 25,
+      "proposed": 494,
+      "threshold": 0.08,
+      "tokens": 892,
+      "wide": 0.55
+    },
+    {
+      "accepted": 136,
+      "batch1": 291,
+      "batch2": 465,
+      "proposed": 465,
+      "threshold": 0.08,
+      "tokens": 892,
+      "wide": 1.0
+    },
+    {
+      "accepted": 148,
+      "batch1": 457,
+      "batch2": 225,
+      "batch4": 62,
+      "proposed": 411,
+      "threshold": 0.15,
+      "tokens": 892,
+      "wide": 0.25
+    },
+    {
+      "accepted": 136,
+      "batch1": 458,
+      "batch2": 273,
+      "batch4": 25,
+      "proposed": 348,
+      "threshold": 0.15,
+      "tokens": 892,
+      "wide": 0.55
+    },
+    {
+      "accepted": 115,
+      "batch1": 458,
+      "batch2": 319,
+      "proposed": 319,
+      "threshold": 0.15,
+      "tokens": 892,
+      "wide": 1.0
+    },
+    {
+      "accepted": 130,
+      "batch1": 588,
+      "batch2": 108,
+      "batch4": 66,
+      "proposed": 306,
+      "threshold": 0.25,
+      "tokens": 892,
+      "wide": 0.25
+    },
+    {
+      "accepted": 118,
+      "batch1": 591,
+      "batch2": 158,
+      "batch4": 25,
+      "proposed": 233,
+      "threshold": 0.25,
+      "tokens": 892,
+      "wide": 0.55
+    },
+    {
+      "accepted": 97,
+      "batch1": 593,
+      "batch2": 202,
+      "proposed": 202,
+      "threshold": 0.25,
+      "tokens": 892,
+      "wide": 1.0
+    },
+    {
+      "accepted": 117,
+      "batch1": 669,
+      "batch2": 43,
+      "batch4": 63,
+      "proposed": 232,
+      "threshold": 0.4,
+      "tokens": 892,
+      "wide": 0.25
+    },
+    {
+      "accepted": 106,
+      "batch1": 673,
+      "batch2": 88,
+      "batch4": 25,
+      "proposed": 163,
+      "threshold": 0.4,
+      "tokens": 892,
+      "wide": 0.55
+    },
+    {
+      "accepted": 85,
+      "batch1": 676,
+      "batch2": 131,
+      "proposed": 131,
+      "threshold": 0.4,
+      "tokens": 892,
+      "wide": 1.0
+    }
+  ],
+  "trace_sha256": "5e94880451dd11a3e8248305717a224c6c81213fe88befacf90e2ae9e0b04a73",
+  "train_candidates": 205738,
+  "train_positions": 4319
+}

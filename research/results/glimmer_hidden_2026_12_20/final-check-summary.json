@@ -1,0 +1,203 @@
+{
+  "complete": true,
+  "development": {
+    "both": {
+      "correct": 267,
+      "coverage": 483,
+      "estimated_seconds": 36.71119550487492,
+      "policy": {
+        "accepted": 144,
+        "batch1": 563,
+        "batch2": 164,
+        "batch4": 21,
+        "drafted": 227,
+        "threshold": 0.32,
+        "tokens": 892,
+        "wide": 0.55
+      },
+      "positions": 892
+    },
+    "final": {
+      "correct": 261,
+      "coverage": 483,
+      "estimated_seconds": 36.83708206086885,
+      "policy": {
+        "accepted": 145,
+        "batch1": 582,
+        "batch2": 124,
+        "batch4": 41,
+        "drafted": 247,
+        "threshold": 0.32,
+        "tokens": 892,
+        "wide": 0.4
+      },
+      "positions": 892
+    },
+    "middle": {
+      "correct": 247,
+      "coverage": 472,
+      "estimated_seconds": 36.88216979353456,
+      "policy": {
+        "accepted": 152,
+        "batch1": 567,
+        "batch2": 119,
+        "batch4": 54,
+        "drafted": 281,
+        "threshold": 0.32,
+        "tokens": 892,
+        "wide": 0.25
+      },
+      "positions": 892
+    }
+  },
+  "missing": [],
+  "resumed": [],
+  "selected": "both",
+  "sha256": "e0326435f1c90763ef631a7399e8423c12179c9bf1b9a5614d0c9c14ef17db71",
+  "state": {
+    "all": {
+      "accepted": 701,
+      "draft_seconds": 1.5502378529054113,
+      "drafted": 1021,
+      "elapsed": 145.0312423329451,
+      "hidden_seconds": 0.3471677636844106,
+      "min_64": 21.023151339235035,
+      "passes": 2498,
+      "rate": 26.570269533228267,
+      "seconds": 120.3977248329902,
+      "sustained_36": false,
+      "tokens": 3199,
+      "tokens_per_pass": 1.2806244995996798,
+      "wall_rate": 22.098686796341095
+    },
+    "chats": {
+      "advice": {
+        "accepted": 39,
+        "draft_seconds": 0.12490158289438114,
+        "drafted": 55,
+        "driver": 15760818176,
+        "elapsed": 12.381615665974095,
+        "first_token": 2.6060202500084415,
+        "hidden_seconds": 0.030714209366124123,
+        "kv_bytes": 12080640,
+        "matches_baseline": true,
+        "min_64": 25.71895187013905,
+        "passes": 216,
+        "rate": 26.149072049384184,
+        "seconds": 9.751780082995538,
+        "tokens": 255
+      },
+      "code": {
+        "accepted": 76,
+        "draft_seconds": 0.13910992228193209,
+        "drafted": 108,
+        "driver": 15760818176,
+        "elapsed": 17.11823679204099,
+        "first_token": 2.6649087499827147,
+        "hidden_seconds": 0.034652045695111156,
+        "kv_bytes": 15540096,
+        "matches_baseline": true,
+        "min_64": 23.840420053640923,
+        "passes": 307,
+        "rate": 26.555533799859237,
+        "seconds": 14.422605958010536,
+        "tokens": 383
+      },
+      "edit": {
+        "accepted": 103,
+        "draft_seconds": 0.08013700193259865,
+        "drafted": 130,
+        "driver": 15767109632,
+        "elapsed": 12.76321183302207,
+        "first_token": 4.061540041991975,
+        "hidden_seconds": 0.019637378223706037,
+        "kv_bytes": 13920192,
+        "matches_baseline": true,
+        "min_64": 26.853574430152403,
+        "passes": 152,
+        "rate": 29.366325228881127,
+        "seconds": 8.683415375009645,
+        "tokens": 255
+      },
+      "story": {
+        "accepted": 39,
+        "draft_seconds": 0.2487447885214351,
+        "drafted": 74,
+        "driver": 15769206784,
+        "elapsed": 30.81659508298617,
+        "first_token": 5.143684500013478,
+        "hidden_seconds": 0.061555705149658024,
+        "kv_bytes": 19027008,
+        "matches_baseline": true,
+        "min_64": 22.23007640129053,
+        "passes": 472,
+        "rate": 23.851013732580213,
+        "seconds": 21.4246658749762,
+        "tokens": 511
+      },
+      "turn1": {
+        "accepted": 227,
+        "draft_seconds": 0.39099837851244956,
+        "drafted": 357,
+        "driver": 15777595392,
+        "elapsed": 36.59425783396,
+        "first_token": 2.3615759579697624,
+        "hidden_seconds": 0.0861307496088557,
+        "kv_bytes": 33359040,
+        "matches_baseline": true,
+        "min_64": 21.023151339235035,
+        "passes": 708,
+        "rate": 27.333892470843097,
+        "seconds": 34.206617334042676,
+        "tokens": 935
+      },
+      "turn2": {
+        "accepted": 217,
+        "draft_seconds": 0.5663461787626147,
+        "drafted": 297,
+        "driver": 15798566912,
+        "elapsed": 35.35732512496179,
+        "first_token": 3.4259732080390677,
+        "hidden_seconds": 0.11447767564095557,
+        "kv_bytes": 37038144,
+        "matches_baseline": true,
+        "min_64": 23.157876641574155,
+        "passes": 643,
+        "rate": 26.951947635348645,
+        "seconds": 31.908640207955614,
+        "tokens": 860
+      }
+    },
+    "dialogue": {
+      "accepted": 444,
+      "draft_seconds": 0.9573445572750643,
+      "drafted": 654,
+      "elapsed": 71.95158295892179,
+      "hidden_seconds": 0.20060842524981126,
+      "min_64": 21.023151339235035,
+      "passes": 1351,
+      "rate": 27.149557707761556,
+      "seconds": 66.11525754199829,
+      "sustained_36": false,
+      "tokens": 1795,
+      "tokens_per_pass": 1.3286454478164322,
+      "wall_rate": 24.975128080586266
+    },
+    "four": {
+      "accepted": 257,
+      "draft_seconds": 0.592893295630347,
+      "drafted": 367,
+      "elapsed": 73.07965937402332,
+      "hidden_seconds": 0.14655933843459934,
+      "min_64": 22.23007640129053,
+      "passes": 1147,
+      "rate": 25.86470494190288,
+      "seconds": 54.28246729099192,
+      "sustained_36": false,
+      "tokens": 1404,
+      "tokens_per_pass": 1.2240627724498692,
+      "wall_rate": 19.266646999458832
+    }
+  },
+  "tested_head": "final"
+}

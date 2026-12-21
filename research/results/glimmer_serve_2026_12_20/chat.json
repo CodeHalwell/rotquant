@@ -1,0 +1,63 @@
+{
+  "model": "rotquant-glimmer-11gb",
+  "model_sha256": "e0326435f1c90763ef631a7399e8423c12179c9bf1b9a5614d0c9c14ef17db71",
+  "serial_reference": "research/results/glimmer_draft_2026_12_20/conversation-serial.json",
+  "turns": [
+    {
+      "stream": true,
+      "usage": {
+        "prompt_tokens": 192,
+        "completion_tokens": 936,
+        "total_tokens": 1128
+      },
+      "timings": {
+        "prompt_n": 192,
+        "cache_n": 0,
+        "predicted_n": 936,
+        "predicted_ms": 26375.376542040613,
+        "predicted_per_second": 35.449730869611344
+      },
+      "rotquant": {
+        "kv_bits": 8,
+        "kv_bytes": 33359040,
+        "hidden_layers": [
+          52
+        ],
+        "draft_sha256": "1dd7f2d1594f3d8b5be771bbfab9695d68a698e28d9ee0f71bb8aac9a33f5f4d",
+        "output_sha256": "691ce4386e89feb05cc08ea83edbe5d640e8c4ac58d40e71d4a9c1cffd25d633"
+      },
+      "answer_match": true,
+      "tokens_match": true,
+      "reasoning_split": true
+    },
+    {
+      "stream": false,
+      "usage": {
+        "prompt_tokens": 326,
+        "completion_tokens": 861,
+        "total_tokens": 1187
+      },
+      "timings": {
+        "prompt_n": 326,
+        "cache_n": 0,
+        "predicted_n": 861,
+        "predicted_ms": 29904.493916023057,
+        "predicted_per_second": 28.75821949754533
+      },
+      "rotquant": {
+        "kv_bits": 8,
+        "kv_bytes": 37038144,
+        "hidden_layers": [
+          52
+        ],
+        "draft_sha256": "1dd7f2d1594f3d8b5be771bbfab9695d68a698e28d9ee0f71bb8aac9a33f5f4d",
+        "output_sha256": "a764ebc8ce5e30d58b13a0e2e50779b716174aea9e22c6f85668b012f46b1dd6"
+      },
+      "answer_match": true,
+      "tokens_match": true,
+      "reasoning_split": true
+    }
+  ],
+  "studio_test": "desk::tests::glimmer_studio_chat",
+  "studio_visible_replies_matched": 2
+}

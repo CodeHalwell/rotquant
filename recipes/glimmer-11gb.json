@@ -1,0 +1,10 @@
+{
+  "source": "muse-glimmer-1.5-30b-ud-q4.json",
+  "target_bytes": 11000000000,
+  "manifest_reserve": 32000,
+  "vocab_cutoff": 73728,
+  "trials": {"paired": 23850, "fit": 24050, "taper": 24050, "reverse": 24050},
+  "slope": 8000,
+  "max_ppl_change_percent": 2,
+  "selection": "lowest full-vocabulary KL among passing development arms, then top-1, then perplexity"
+}

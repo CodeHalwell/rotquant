@@ -1,0 +1,11 @@
+{
+  "bytes": 11997077923,
+  "checked_calls": 441,
+  "input_id": 19873,
+  "max_relative_l2": 2.5153033220703946e-06,
+  "next_id": 13,
+  "retained": false,
+  "reused_bytes": 8108482720,
+  "seconds": 464.03543079202063,
+  "sha256": "a3f6c4954d03202d677a94944916abef8ca18c5f2ec0ecec805c040cb7302fd7"
+}

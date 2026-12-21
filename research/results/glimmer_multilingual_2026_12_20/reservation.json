@@ -1,0 +1,11 @@
+{
+  "digest": "b946367b7115e9989e340cac3eab742295ea50ec5557347c806f886f32af1e14",
+  "documents": 160,
+  "fresh": true,
+  "lock_sha256": "4dcde4758b554a00132272f3d45709b629c62a43a99125b75592668be6408128",
+  "overlap_count": 0,
+  "previous_runs": [],
+  "run_id": "runs/glimmer-115-PtyFFeNN/held/4dcde4758b554a00132272f3d45709b629c62a43a99125b75592668be6408128",
+  "source_keys": 320,
+  "status": "fresh"
+}

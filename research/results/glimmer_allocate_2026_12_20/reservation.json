@@ -1,0 +1,11 @@
+{
+  "aliases": 2048,
+  "digest": "317939160da7d2bcb8ea4941a29d06b1ecbc4bb85702876d8d21ce106dd5d58d",
+  "documents": 512,
+  "fresh": true,
+  "lock_sha256": "9d499e2d3ae515b3de042f61709756920a50e6a172614899a24ee6f853570a30",
+  "overlap_count": 0,
+  "previous_runs": [],
+  "run_id": "runs/glimmer-allocate-byTJJ1Kf/held/9d499e2d3ae515b3de042f61709756920a50e6a172614899a24ee6f853570a30",
+  "status": "fresh"
+}

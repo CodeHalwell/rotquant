@@ -1,0 +1,3587 @@
+{
+  "lookup": {
+    "after": {
+      "driver": 14706999296,
+      "free": 9510404096,
+      "ram_available": 12160221184,
+      "rustc": 1,
+      "swap_used": 25192366080,
+      "tensors": 14252182784
+    },
+    "answer": "A doubled bill is rarely just \"prices went up\" \u2014 in a cafe it's almost always one of three things: 1) a billing/tariff change, 2) a piece of equipment running badly, or 3) a change in how/when you use power. You need to separate those in 7 days before you spend money.\n\n### What to check first (30 minutes, before you change anything)\n\n**1. Is the bill actually comparable?**\nPull",
+    "batched": true,
+    "before": {
+      "driver": 14638841856,
+      "free": 11763802112,
+      "ram_available": 12996608000,
+      "rustc": 1,
+      "swap_used": 25200754688,
+      "tensors": 14251330816
+    },
+    "driver_bytes": {
+      "after_prefill": 15795421184,
+      "before_decode": 14721679360,
+      "first_token": 14721679360
+    },
+    "elapsed": 16.637344208022114,
+    "first_token_seconds": 3.0044966660207137,
+    "generated_tokens": 256,
+    "input_sha256": "c9f3171b7f564c981316845542e19e4db7075081e8905d1b7bd41285ea306d1a",
+    "kv_bits": 32,
+    "kv_bytes": 46858240,
+    "kv_capacity": 440,
+    "limit": 256,
+    "min_match": 2,
+    "output_sha256": "081e70582f5892c310a2f51783d981e814ab048c6c578e5bce2b3721e03aa4c8",
+    "prompt": "I run a small cafe and the electricity bill has doubled. What should I check first? Give a practical seven-day plan and explain how to tell if it worked.",
+    "prompt_tokens": 185,
+    "rounds": [
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 3.0044966660207137
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.039711166988126934
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.040951041970402
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04045337502611801
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.04390520800370723
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04325479199178517
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04329620802309364
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04171291698003188
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04610745800891891
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04231587500544265
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04454537498531863
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04154341696994379
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.042392333038151264
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.043510374962352216
+      },
+      {
+        "accepted": 3,
+        "batch": 4,
+        "emitted": 4,
+        "seconds": 0.08473641704767942
+      },
+      {
+        "accepted": 3,
+        "batch": 4,
+        "emitted": 4,
+        "seconds": 0.08992558298632503
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05116091697709635
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048401208012364805
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05135791702196002
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04908683296525851
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05099483300000429
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04968854202888906
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051642749982420355
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.06181920802919194
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050221749988850206
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05095025000628084
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05104183399816975
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0519009159761481
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048148542002309114
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05837158299982548
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05009224999230355
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052567334030754864
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04898341599619016
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04808433400467038
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.057074874988757074
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05431220796890557
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05556291702669114
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053105916013009846
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04948399995919317
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04848941700765863
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04882975004147738
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05736091698054224
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0551644999650307
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.054706750030163676
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.055100583005696535
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050996624981053174
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05229729198617861
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05375729105435312
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.06234299996867776
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05618866701843217
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05330287496326491
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053749000013340265
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04843516700202599
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05385095800738782
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05627479200484231
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05020387499826029
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.057545874966308475
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05183679104084149
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.056468124967068434
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05142249999335036
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051865542016457766
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04790975002106279
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04984762496314943
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05155316705349833
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04853312496561557
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05042587500065565
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046359832980670035
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05060850002337247
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047893457987811416
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06556466699112207
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05559520801762119
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04947179200826213
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05499841697746888
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047264583001378924
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05108925001695752
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04427870799554512
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05045662500197068
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052057875029277056
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05256320897024125
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.05616295803338289
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05350666696904227
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05242020799778402
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050570083025377244
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04879308398813009
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051483499992173165
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052776374970562756
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04911016603000462
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05339850002201274
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05522799998288974
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05386008397908881
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0532410410232842
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06143708399031311
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.059121457976289093
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05940079200081527
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06689429102698341
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06510858400724828
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06527675001416355
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06238570797722787
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06244662497192621
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07649670803220943
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05551749997539446
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.059178250026889145
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052209499990567565
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05574295902624726
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04785112495301291
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05851987504865974
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047528124996460974
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047310707974247634
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05600195802981034
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05522208398906514
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.12821720796637237
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05087295803241432
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04276129195932299
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0564322920399718
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.08134929096559063
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0481956250150688
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048860875016544014
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050565042009111494
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04917529196245596
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045290415990166366
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04968825000105426
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050785375002305955
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04981183400377631
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04842137504601851
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048637624946422875
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048282833013217896
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04976254201028496
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05236145801609382
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0507026250124909
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046416582947131246
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04861929203616455
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05189054197398946
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051171666011214256
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04903850000118837
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05514279199996963
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05330754199530929
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.06127837498206645
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05710804101545364
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0527572919963859
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0513274580007419
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.049082125013228506
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05745341698639095
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05433654203079641
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05585545796202496
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0515224170521833
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.059824249998200685
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0643492909730412
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.06197266699746251
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048882167029660195
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04829904099460691
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07805587496841326
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04895270901033655
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053114207985345274
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05834412499098107
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05390491703292355
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.054014749999623746
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05479395797010511
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05436508299317211
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05327204201603308
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053071542002726346
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05374554102309048
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05796674999874085
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05515749996993691
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.056566250044852495
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05217620899202302
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.055510624952148646
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06663504103198647
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05848766700364649
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06189016700955108
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06426191597711295
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06973620899952948
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06961524998769164
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06357995799044147
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.0800101250060834
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.060653791995719075
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06500629102811217
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0583732919767499
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.056156333012040704
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06439379201037809
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.060920917021576315
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06188137497520074
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06282345799263567
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.06534020800609142
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05308383400551975
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04923933302052319
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05361391697078943
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.06382904102792963
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06909729196922854
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05559312499826774
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051350458001252264
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05263187503442168
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053747708967421204
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053260707994922996
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06417725002393126
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05729804199654609
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05907762498827651
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04852349997963756
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.06953537504887208
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06074866600101814
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06071824999526143
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.060183666995726526
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06151754199527204
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06123254098929465
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06835820898413658
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07712241599801928
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06957770901499316
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06276083301054314
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05918187496718019
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07508854201296344
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05523054103832692
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.09033141698455438
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.17069941700901836
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05409674998372793
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06691624998347834
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05426637502387166
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050281041010748595
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05240945896366611
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04974791599670425
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.056921750016044825
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05377424997277558
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06316662504104897
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07545704196672887
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.059061833017040044
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07342775003053248
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05217816698132083
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04543150000972673
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04613841697573662
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044877708016429096
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04541220801183954
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04341937496792525
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04229387501254678
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04517779202433303
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04269962495891377
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04572191700572148
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04555183299817145
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04551316698780283
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043671000050380826
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.042497165966778994
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05054433399345726
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.054295165988150984
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04798770899651572
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07467670802725479
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.058725374983623624
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05394325003726408
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05878704198403284
+      }
+    ],
+    "speculate": 4,
+    "stop": "limit",
+    "tokens_per_second": 18.816761858642902
+  },
+  "name": "advice",
+  "order": [
+    "rq8-lookup",
+    "rq8",
+    "lookup",
+    "single"
+  ],
+  "rq8": {
+    "after": {
+      "driver": 14655619072,
+      "free": 11773968384,
+      "ram_available": 12267634688,
+      "rustc": 1,
+      "swap_used": 25200754688,
+      "tensors": 14252182784
+    },
+    "answer": "A doubled bill is rarely just \"prices went up.\" For a cafe, it's almost always one of 3 things:\n\n1.  **A billing / tariff change** - longer billing period, moved to a higher unit rate, lost a discount, or a new standing charge.\n2.  **A new load** - a new fridge/freezer, espresso machine, oven, or a piece of equipment left on 24/7.\n3.  **A fault** - a fridge compressor running constantly, a faulty timer, lights left on, or a heater element stuck on.\n\nDon't start by replacing everything. Start by finding *where* the extra kWh are going. This 7-day plan does that without needing an electrician on day 1.\n\n### What to check first (30 minutes, today",
+    "batched": true,
+    "before": {
+      "driver": 14638841856,
+      "free": 11947294720,
+      "ram_available": 13192724480,
+      "rustc": 1,
+      "swap_used": 25200754688,
+      "tensors": 14251330816
+    },
+    "decode_seconds": [
+      0.0350944580277428,
+      0.03690891701262444,
+      0.03588120796484873,
+      0.03948466700967401,
+      0.040993041009642184,
+      0.04841737501556054,
+      0.04285799997160211,
+      0.04134554200572893,
+      0.04556645802222192,
+      0.07216499996138737,
+      0.037469917035195976,
+      0.053159791976213455,
+      0.05069900001399219,
+      0.05668058298761025,
+      0.06806916696950793,
+      0.04478554101660848,
+      0.04081641702214256,
+      0.057982207974419,
+      0.05311091704061255,
+      0.05643787496956065,
+      0.07206587499240413,
+      0.1032648750115186,
+      0.05545870802598074,
+      0.06194862496340647,
+      0.054618499998468906,
+      0.061037209001369774,
+      0.0769774159998633,
+      0.05776441702619195,
+      0.08243337500607595,
+      0.04914374998770654,
+      0.056290749984327704,
+      0.048963457986246794,
+      0.049141791998408735,
+      0.04321550001623109,
+      0.043057958013378084,
+      0.03845491696847603,
+      0.04278537502977997,
+      0.03779683297034353,
+      0.04184875002829358,
+      0.04870949999894947,
+      0.04491591698024422,
+      0.03858450002735481,
+      0.045305666979402304,
+      0.04788608301896602,
+      0.041855832969304174,
+      0.0442369170486927,
+      0.04034112498629838,
+      0.07214912498602644,
+      0.043159292021300644,
+      0.03917266597272828,
+      0.046032416983507574,
+      0.04304041701834649,
+      0.03978616598760709,
+      0.04268883401528001,
+      0.04558525001630187,
+      0.04380416596541181,
+      0.04159858403727412,
+      0.04993295797612518,
+      0.04080825002165511,
+      0.04334074998041615,
+      0.04195575002813712,
+      0.040717832976952195,
+      0.047634500020649284,
+      0.04347141698235646,
+      0.046783416997641325,
+      0.059035291022155434,
+      0.04455816699191928,
+      0.04272441699868068,
+      0.04412258299998939,
+      0.0419755419716239,
+      0.05395249999128282,
+      0.05704554100520909,
+      0.04926391702610999,
+      0.04303445800906047,
+      0.04059687495464459,
+      0.04886958404676989,
+      0.04395729099633172,
+      0.04508924996480346,
+      0.043552667018957436,
+      0.04401399998459965,
+      0.04143662500428036,
+      0.05311104201246053,
+      0.042679250007495284,
+      0.040589458018075675,
+      0.0455752499983646,
+      0.043882999976631254,
+      0.04318854201119393,
+      0.04909012501593679,
+      0.044905415968969464,
+      0.04314100003102794,
+      0.03998045896878466,
+      0.04383858299115673,
+      0.04367816698504612,
+      0.04348116600885987,
+      0.04706020903540775,
+      0.056136249972041696,
+      0.04345216602087021,
+      0.04422754200641066,
+      0.043152457976248115,
+      0.04727745900163427,
+      0.04490833298768848,
+      0.05778041703160852,
+      0.04555866599548608,
+      0.04986662499140948,
+      0.049630208988673985,
+      0.05631608300609514,
+      0.044246917008422315,
+      0.05454629100859165,
+      0.08177374996012077,
+      0.07050500001059845,
+      0.05880491703283042,
+      0.06836966698756441,
+      0.10211383301066235,
+      0.046922874986194074,
+      0.07718708302127197,
+      0.10174441698472947,
+      0.05688091699266806,
+      0.04946991597535089,
+      0.04187000001547858,
+      0.04417095903772861,
+      0.04546029097400606,
+      0.04274087498197332,
+      0.05414650001330301,
+      0.058901374984998256,
+      0.0529107500333339,
+      0.05679095897357911,
+      0.053120916010811925,
+      0.07491066702641547,
+      0.048720457998570055,
+      0.08267683396115899,
+      0.054915125016123056,
+      0.04419712501112372,
+      0.04816095798742026,
+      0.04225712502375245,
+      0.04717020795214921,
+      0.04541087499819696,
+      0.06311804201686755,
+      0.04841591703006998,
+      0.036589541006833315,
+      0.039720417000353336,
+      0.037534582952503115,
+      0.05195145902689546,
+      0.04746870801318437,
+      0.04726224998012185,
+      0.036019833001773804,
+      0.03929904202232137,
+      0.042920916981529444,
+      0.040941082988865674,
+      0.041158583015203476,
+      0.03905249998206273,
+      0.0554254170274362,
+      0.04924862500047311,
+      0.0414295420050621,
+      0.04282954096561298,
+      0.05185370898107067,
+      0.05978487501852214,
+      0.07220287498785183,
+      0.08997641602763906,
+      0.04734454199206084,
+      0.04185891698580235,
+      0.0870382499997504,
+      0.0774894580245018,
+      0.049147917015943676,
+      0.03905920794932172,
+      0.0455423750099726,
+      0.04529037501197308,
+      0.04305008298251778,
+      0.04474924999522045,
+      0.0611143340356648,
+      0.058305707992985845,
+      0.04232954198960215,
+      0.042407583037856966,
+      0.045600749959703535,
+      0.042658874997869134,
+      0.041332416993100196,
+      0.04036391602130607,
+      0.03720766701735556,
+      0.05678162496769801,
+      0.055487708013970405,
+      0.04029533400898799,
+      0.04062379099195823,
+      0.04127612500451505,
+      0.03643095900770277,
+      0.037358874978963286,
+      0.03825045801931992,
+      0.04102529201190919,
+      0.04724120796890929,
+      0.04762633302016184,
+      0.04740012501133606,
+      0.04212283395463601,
+      0.11661637504585087,
+      0.09687037498224527,
+      0.0734369580168277,
+      0.053820874949451536,
+      0.046368833049200475,
+      0.0600896249525249,
+      0.05355333402985707,
+      0.0765081659774296,
+      0.05353983404347673,
+      0.04447633295785636,
+      0.04177129198797047,
+      0.07283808302599937,
+      0.06089108297601342,
+      0.0734037920483388,
+      0.0688648329814896,
+      0.060040458978619426,
+      0.05317000002833083,
+      0.05615379096707329,
+      0.04667675000382587,
+      0.05118266702629626,
+      0.04314829199574888,
+      0.04383479099487886,
+      0.04340104199945927,
+      0.08051674999296665,
+      0.06444258301053196,
+      0.04251162498258054,
+      0.046998417004942894,
+      0.038214500003959984,
+      0.04306762502528727,
+      0.045294999959878623,
+      0.04309820802882314,
+      0.04103387502254918,
+      0.043374499946366996,
+      0.04290837503504008,
+      0.043164666974917054,
+      0.04179233300965279,
+      0.042720167024526745,
+      0.043326166982296854,
+      0.04498750000493601,
+      0.04968320799525827,
+      0.04788479197304696,
+      0.04903125000419095,
+      0.04800091602373868,
+      0.04825720901135355,
+      0.047414041007868946,
+      0.051611792005132884,
+      0.04343087499728426,
+      0.04660495795542374,
+      0.045218874991405755,
+      0.0481489590019919,
+      0.04396020801505074,
+      0.03953154198825359,
+      0.05081308301305398,
+      0.04466962500009686,
+      0.04868599999463186,
+      0.04187804204411805,
+      0.043974957952741534,
+      0.044891833036672324,
+      0.045378124981652945,
+      0.044557333982083946,
+      0.04533391603035852,
+      0.04288749996339902,
+      0.045997042034287006,
+      0.04419945797417313,
+      0.053272875025868416
+    ],
+    "driver_bytes": {
+      "after_prefill": 15752429568,
+      "before_decode": 14678687744,
+      "first_token": 14678687744
+    },
+    "elapsed": 15.488380916998722,
+    "first_token_seconds": 2.696066083968617,
+    "generated_tokens": 256,
+    "input_sha256": "c9f3171b7f564c981316845542e19e4db7075081e8905d1b7bd41285ea306d1a",
+    "kv_bits": 8,
+    "kv_bytes": 12080640,
+    "kv_capacity": 440,
+    "limit": 256,
+    "output_sha256": "f5db8f2f13e01329246fb28ef06b13003b1c4948361c16f3eca37ac468d65a0a",
+    "prompt": "I run a small cafe and the electricity bill has doubled. What should I check first? Give a practical seven-day plan and explain how to tell if it worked.",
+    "prompt_tokens": 185,
+    "stop": "limit",
+    "tokens_per_second": 19.95934607438764
+  },
+  "rq8-lookup": {
+    "after": {
+      "driver": 14664007680,
+      "free": 11947311104,
+      "ram_available": 13069975552,
+      "rustc": 1,
+      "swap_used": 25200754688,
+      "tensors": 14252182784
+    },
+    "answer": "A doubled bill is rarely just \"prices went up.\" For a cafe, it's almost always one of 3 things:\n\n1.  **A billing / tariff change** - longer billing period, moved to a higher unit rate, lost a discount, or a new standing charge.\n2.  **A new load** - a new fridge/freezer, espresso machine, oven, or a piece of equipment left on 24/7.\n3.  **A fault** - a fridge compressor running constantly, a faulty timer, lights left on, or a heater element stuck on.\n\nDon't start by replacing everything. Start by finding *where* the extra kWh are going. This 7-day plan does that without needing an electrician on day 1.\n\n### What to check first (30 minutes, today",
+    "batched": true,
+    "before": {
+      "driver": 14638841856,
+      "free": 11853344768,
+      "ram_available": 14510620672,
+      "rustc": 2,
+      "swap_used": 25200754688,
+      "tensors": 14251330816
+    },
+    "driver_bytes": {
+      "after_prefill": 15760818176,
+      "before_decode": 14687076352,
+      "first_token": 14687076352
+    },
+    "elapsed": 16.99790854199091,
+    "first_token_seconds": 5.284286083013285,
+    "generated_tokens": 256,
+    "input_sha256": "c9f3171b7f564c981316845542e19e4db7075081e8905d1b7bd41285ea306d1a",
+    "kv_bits": 8,
+    "kv_bytes": 12080640,
+    "kv_capacity": 440,
+    "limit": 256,
+    "min_match": 2,
+    "output_sha256": "f5db8f2f13e01329246fb28ef06b13003b1c4948361c16f3eca37ac468d65a0a",
+    "prompt": "I run a small cafe and the electricity bill has doubled. What should I check first? Give a practical seven-day plan and explain how to tell if it worked.",
+    "prompt_tokens": 185,
+    "rounds": [
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 5.284286083013285
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03764333401340991
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03901787498034537
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04285850003361702
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.04294766596285626
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03995500004384667
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.041544374951627105
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.041349667008034885
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04261558299185708
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.039473375014495105
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04085216700332239
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04560570803005248
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03712404199177399
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.04678529198281467
+      },
+      {
+        "accepted": 3,
+        "batch": 4,
+        "emitted": 4,
+        "seconds": 0.07301541598280892
+      },
+      {
+        "accepted": 3,
+        "batch": 4,
+        "emitted": 4,
+        "seconds": 0.09039374999701977
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04363679204834625
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04229020798811689
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.041002124955412
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045679458999074996
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03922629100270569
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048603709030430764
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04822987498482689
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.06176212499849498
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05244812503224239
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07076699996832758
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.09717958298278973
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0592274580267258
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05034145899116993
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07282304100226611
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051696292008273304
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0483966669999063
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04457000002730638
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04637770797125995
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03977412497624755
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046775167051237077
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04927287495229393
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03867600002558902
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043200583022553474
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03948854195186868
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.041821958031505346
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044876291998662055
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04389158298727125
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04756012500729412
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048934708000160754
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.039880874974187464
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03919333399971947
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05586991604650393
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04395837499760091
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.05503545899409801
+      },
+      {
+        "accepted": 2,
+        "batch": 4,
+        "emitted": 3,
+        "seconds": 0.09847795800305903
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04972520796582103
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0845007500029169
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.14851441700011492
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.1541120830224827
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06096666696248576
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0400992920040153
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0377191660227254
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04361450002761558
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03778354194946587
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04166937503032386
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03930629201931879
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03786637500161305
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.03930912498617545
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03807829099241644
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03970991697860882
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0407833750359714
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04509787500137463
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04560341697651893
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04275195801164955
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04069995798636228
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047412084008101374
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044091165997087955
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03737362497486174
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04128512501483783
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04445312498137355
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04509454203071073
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04646929202135652
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04692024999530986
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.03982624999480322
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046693457989022136
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04656195797724649
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.054796542041003704
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06028116698144004
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05393045797245577
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05581812502350658
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.055576833023224026
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04127629200229421
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03929904196411371
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043193207995500416
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04445175000000745
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06670437502907589
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.08759537496371195
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04198508302215487
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048732083989307284
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05131829099263996
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.039209875045344234
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045810666983015835
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04447058297228068
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03852608404122293
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.038600999978370965
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.056678749970160425
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0580292500089854
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.054102250025607646
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03848195797763765
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03751295799156651
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04741691704839468
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07652549998601899
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06984916696092114
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06321533303707838
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06730679201427847
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.059242332994472235
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05108995799673721
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04960629198467359
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04611737502273172
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06169245799537748
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053914541960693896
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07803229201817885
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07517983298748732
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05940858303802088
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.039245833992026746
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.12463966599898413
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06983804196352139
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03707808302715421
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04194708401337266
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.038649249996524304
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04212412500055507
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03710608300752938
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04115216695936397
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03692275000503287
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04312262503663078
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.035966499999631196
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04109574999893084
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03676291595911607
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.036116834031417966
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.039937291003298014
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04550070897676051
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.041933000029530376
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04035904095508158
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03911537502426654
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.03966870898148045
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.07860275002894923
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03818683297140524
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04107525001745671
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03914670797530562
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.0550135420053266
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04099775000941008
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04292174999136478
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043326750048436224
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0433296249830164
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043096792011056095
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03839804098242894
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.042885958973784
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04310395801439881
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04179237503558397
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045259666978381574
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0399738330161199
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.04494266695110127
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.049618458026088774
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0404932500096038
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.041861417004838586
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04396858299151063
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.049132624990306795
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043771542026661336
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046507082995958626
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043700332986190915
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.042369999981019646
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04692654201062396
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.054025207995437086
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.060040874988771975
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.06216237501939759
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.11879129201406613
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04902004200266674
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0401446659816429
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.04556354199303314
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04315229202620685
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043998415989335626
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04915116698248312
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.042857374995946884
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03884958301205188
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04269108397420496
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04572700004791841
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04406987497350201
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03765812498750165
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04470416600815952
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.041237458994146436
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04561299999477342
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04055204102769494
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.042945874971337616
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04994670901214704
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04677862499374896
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04529583302792162
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.038708416977897286
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04441504098940641
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05430191702907905
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050852041982579976
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04094233299838379
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045490666991099715
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04338816599920392
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052682959008961916
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.054854415997397155
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052345542004331946
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04364533303305507
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04550629196455702
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.042569832992739975
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.042141459009144455
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04200845799641684
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04246491700178012
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03982229100074619
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04134104202967137
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04458754195366055
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04476483300095424
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03825454204343259
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043948707985691726
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046050457982346416
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03974412503885105
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03841275000013411
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05120337498374283
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05876425001770258
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07483149995096028
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04884433402912691
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04846741596702486
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05641520902281627
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06420604098821059
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04272816702723503
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03766329196514562
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.038033457996789366
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04598666704259813
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04417337500490248
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03796287497971207
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03930016601225361
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.040544459014199674
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03780824999557808
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03996666596503928
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04187858401564881
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053727250022348017
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04345604096306488
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04354195902124047
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03716137498850003
+      }
+    ],
+    "speculate": 4,
+    "stop": "limit",
+    "tokens_per_second": 21.973721531796684
+  },
+  "single": {
+    "after": {
+      "driver": 14698610688,
+      "free": 10103668736,
+      "ram_available": 12969951232,
+      "rustc": 0,
+      "swap_used": 25192366080,
+      "tensors": 14252182784
+    },
+    "answer": "A doubled bill is rarely just \"prices went up\" \u2014 in a cafe it's almost always one of three things: 1) a billing/tariff change, 2) a piece of equipment running badly, or 3) a change in how/when you use power. You need to separate those in 7 days before you spend money.\n\n### What to check first (30 minutes, before you change anything)\n\n**1. Is the bill actually comparable?**\nPull",
+    "batched": true,
+    "before": {
+      "driver": 14639890432,
+      "free": 9508835328,
+      "ram_available": 12158058496,
+      "rustc": 1,
+      "swap_used": 25192366080,
+      "tensors": 14251330816
+    },
+    "decode_seconds": [
+      0.0432178329792805,
+      0.045152332982979715,
+      0.04683229199144989,
+      0.046066957991570234,
+      0.04730900004506111,
+      0.048447542008943856,
+      0.045002374972682446,
+      0.04739037499530241,
+      0.049171917024068534,
+      0.047700374969281256,
+      0.04659133299719542,
+      0.049186291988007724,
+      0.046168833039700985,
+      0.048670749994926155,
+      0.04678904201136902,
+      0.05097383295651525,
+      0.04923779203090817,
+      0.05173312500119209,
+      0.050536333001218736,
+      0.05268662498565391,
+      0.05262262502219528,
+      0.051460832997690886,
+      0.04993275000015274,
+      0.05679245898500085,
+      0.05755000002682209,
+      0.05423033295664936,
+      0.061009875033050776,
+      0.05692741699749604,
+      0.058828749984968454,
+      0.0592713329824619,
+      0.05865779204759747,
+      0.0604848749935627,
+      0.05618454096838832,
+      0.06037016701884568,
+      0.057022999972105026,
+      0.057843875023536384,
+      0.05783629202051088,
+      0.053875124955084175,
+      0.05455237504793331,
+      0.06000920798396692,
+      0.05268612498184666,
+      0.058629458013456315,
+      0.056697791966143996,
+      0.05194420804036781,
+      0.06075454200617969,
+      0.053196624969132245,
+      0.05361816700315103,
+      0.0525290000368841,
+      0.05743229098152369,
+      0.06171583401737735,
+      0.06025387498084456,
+      0.058299541007727385,
+      0.05773279198911041,
+      0.06335037498502061,
+      0.054805041989311576,
+      0.058831541042309254,
+      0.053974042006302625,
+      0.051100291952025145,
+      0.05015441600698978,
+      0.05556629202328622,
+      0.054631375009194016,
+      0.06141424999805167,
+      0.062159291992429644,
+      0.05332999996608123,
+      0.05316866602515802,
+      0.05376408400479704,
+      0.0551494579995051,
+      0.051950042019598186,
+      0.05602949997410178,
+      0.053525416005868465,
+      0.05564858397701755,
+      0.05964749999111518,
+      0.055194958054926246,
+      0.05598983296658844,
+      0.05167916702339426,
+      0.04939979198388755,
+      0.04840408300515264,
+      0.048315374995581806,
+      0.05267104197992012,
+      0.05465491599170491,
+      0.06004029203904793,
+      0.05092320800758898,
+      0.05012645898386836,
+      0.04988379101268947,
+      0.054285749967675656,
+      0.05454195901984349,
+      0.055696833005640656,
+      0.05708429199876264,
+      0.05633691599359736,
+      0.05650041700573638,
+      0.05531970801530406,
+      0.05312029196647927,
+      0.05267595802433789,
+      0.054048084013629705,
+      0.05526112497318536,
+      0.05091670801630244,
+      0.06035824998980388,
+      0.05392299999948591,
+      0.05245433299569413,
+      0.05685549997724593,
+      0.05150654201861471,
+      0.05753883300349116,
+      0.05415391700807959,
+      0.04970787500496954,
+      0.05229145800694823,
+      0.05136333400150761,
+      0.05582645797403529,
+      0.050680666987318546,
+      0.051806500006932765,
+      0.05361137498402968,
+      0.05726562504423782,
+      0.051693374989554286,
+      0.053808540978934616,
+      0.04954733402701095,
+      0.05382183298934251,
+      0.05402779200812802,
+      0.04980549996253103,
+      0.05533937504515052,
+      0.051046415988821536,
+      0.05222433398012072,
+      0.06376670801546425,
+      0.06308066699421033,
+      0.06720241601578891,
+      0.05421454197494313,
+      0.05802699999185279,
+      0.049353625043295324,
+      0.06740408297628164,
+      0.06572133401641622,
+      0.058236207987647504,
+      0.056301957985851914,
+      0.05685233400436118,
+      0.05802529101492837,
+      0.04756333399564028,
+      0.057245458010584116,
+      0.046057416999246925,
+      0.05598924995865673,
+      0.06285229104105383,
+      0.061713417002465576,
+      0.05047695798566565,
+      0.05825141700915992,
+      0.054600958013907075,
+      0.04555283399531618,
+      0.05025441595353186,
+      0.05451904202345759,
+      0.0476842499920167,
+      0.05695220798952505,
+      0.05193033401155844,
+      0.05372249998617917,
+      0.05046812503132969,
+      0.04503479099366814,
+      0.047546249988954514,
+      0.05546591698657721,
+      0.05157754203537479,
+      0.05793904099846259,
+      0.062246749992482364,
+      0.05894874996738508,
+      0.055764875025488436,
+      0.05783945898292586,
+      0.052460541017353535,
+      0.0514647500240244,
+      0.05444070900557563,
+      0.05546112498268485,
+      0.05544729100074619,
+      0.054006374964956194,
+      0.05211150000104681,
+      0.049132667016237974,
+      0.04647129197837785,
+      0.04752920800819993,
+      0.04998170799808577,
+      0.051824791997205466,
+      0.05914112500613555,
+      0.05993341701105237,
+      0.05826154100941494,
+      0.056404875009320676,
+      0.06488345901016146,
+      0.06063204095698893,
+      0.05695166700752452,
+      0.05969654204091057,
+      0.05714537494350225,
+      0.05246720800641924,
+      0.051090250024572015,
+      0.05113450001226738,
+      0.05173154198564589,
+      0.05433412501588464,
+      0.05189879098907113,
+      0.053665458981413394,
+      0.049681166012305766,
+      0.0557109999936074,
+      0.059271167032420635,
+      0.055661666963715106,
+      0.05657229101052508,
+      0.06009279197314754,
+      0.059691958012990654,
+      0.055558166990522295,
+      0.06093875004444271,
+      0.05517820798559114,
+      0.05726774997310713,
+      0.058357166999485344,
+      0.05585208302363753,
+      0.05546345899347216,
+      0.05608179100090638,
+      0.06473774998448789,
+      0.04853341699345037,
+      0.0548596250009723,
+      0.05627454200293869,
+      0.05886675004148856,
+      0.053399749973323196,
+      0.05649137502769008,
+      0.05228912498569116,
+      0.05284379096701741,
+      0.057486417004838586,
+      0.05655770801240578,
+      0.056228167028166354,
+      0.057649082969874144,
+      0.05712737503927201,
+      0.05529583396855742,
+      0.056983457994647324,
+      0.056428125011734664,
+      0.05616304196882993,
+      0.06053945800522342,
+      0.058767792012076825,
+      0.0597074159886688,
+      0.05700470902957022,
+      0.05364158301381394,
+      0.05768291698768735,
+      0.06031087500741705,
+      0.05996812495868653,
+      0.05375995801296085,
+      0.059947417001239955,
+      0.05413879099069163,
+      0.059138417011126876,
+      0.058887000021059066,
+      0.06191812496399507,
+      0.054125791997648776,
+      0.058901833021081984,
+      0.059744999976828694,
+      0.05948645801981911,
+      0.06131675001233816,
+      0.06058087496785447,
+      0.05951779201859608,
+      0.05758995801443234,
+      0.057999541983008385,
+      0.05771958304103464,
+      0.06068170897196978,
+      0.0631443330203183,
+      0.061088541988283396,
+      0.06233666598564014,
+      0.05963670898927376,
+      0.06261379102943465,
+      0.06401033396832645,
+      0.062230125011410564,
+      0.060211165982764214,
+      0.061586374999023974,
+      0.05753266700776294,
+      0.062446792027913034
+    ],
+    "driver_bytes": {
+      "after_prefill": 15795421184,
+      "before_decode": 14721679360,
+      "first_token": 14721679360
+    },
+    "elapsed": 16.991483583988156,
+    "first_token_seconds": 2.887920667009894,
+    "generated_tokens": 256,
+    "input_sha256": "c9f3171b7f564c981316845542e19e4db7075081e8905d1b7bd41285ea306d1a",
+    "kv_bits": 32,
+    "kv_bytes": 46858240,
+    "kv_capacity": 440,
+    "limit": 256,
+    "output_sha256": "081e70582f5892c310a2f51783d981e814ab048c6c578e5bce2b3721e03aa4c8",
+    "prompt": "I run a small cafe and the electricity bill has doubled. What should I check first? Give a practical seven-day plan and explain how to tell if it worked.",
+    "prompt_tokens": 185,
+    "stop": "limit",
+    "tokens_per_second": 18.10135154364385
+  }
+}

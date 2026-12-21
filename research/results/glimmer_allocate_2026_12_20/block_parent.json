@@ -1,0 +1,379 @@
+{
+  "bytes": 10993239961,
+  "cutoff": 65536,
+  "end": 196608,
+  "format": "RQGLMB1",
+  "layers": [
+    {
+      "padding": 18111,
+      "paired_blocks": [
+        407605,
+        217331
+      ]
+    },
+    {
+      "padding": 1418,
+      "paired_blocks": [
+        364489,
+        261097
+      ]
+    },
+    {
+      "padding": 6584,
+      "paired_blocks": [
+        366600,
+        259038
+      ]
+    },
+    {
+      "padding": 11925,
+      "paired_blocks": [
+        341912,
+        283492
+      ]
+    },
+    {
+      "padding": 13331,
+      "paired_blocks": [
+        317663,
+        307403
+      ]
+    },
+    {
+      "padding": 11541,
+      "paired_blocks": [
+        344996,
+        279940
+      ]
+    },
+    {
+      "padding": 30409,
+      "paired_blocks": [
+        352229,
+        273019
+      ]
+    },
+    {
+      "padding": 2750,
+      "paired_blocks": [
+        338077,
+        287171
+      ]
+    },
+    {
+      "padding": 10591,
+      "paired_blocks": [
+        363971,
+        261303
+      ]
+    },
+    {
+      "padding": 19757,
+      "paired_blocks": [
+        356864,
+        268072
+      ]
+    },
+    {
+      "padding": 26416,
+      "paired_blocks": [
+        367702,
+        256948
+      ]
+    },
+    {
+      "padding": 13506,
+      "paired_blocks": [
+        349940,
+        274372
+      ]
+    },
+    {
+      "padding": 11281,
+      "paired_blocks": [
+        362178,
+        262004
+      ]
+    },
+    {
+      "padding": 13042,
+      "paired_blocks": [
+        370014,
+        254038
+      ]
+    },
+    {
+      "padding": 13136,
+      "paired_blocks": [
+        372662,
+        251286
+      ]
+    },
+    {
+      "padding": 8846,
+      "paired_blocks": [
+        361396,
+        262552
+      ]
+    },
+    {
+      "padding": 12376,
+      "paired_blocks": [
+        355086,
+        269444
+      ]
+    },
+    {
+      "padding": 14732,
+      "paired_blocks": [
+        371387,
+        252899
+      ]
+    },
+    {
+      "padding": 12994,
+      "paired_blocks": [
+        384652,
+        239634
+      ]
+    },
+    {
+      "padding": 9326,
+      "paired_blocks": [
+        415497,
+        209283
+      ]
+    },
+    {
+      "padding": 14749,
+      "paired_blocks": [
+        420654,
+        203840
+      ]
+    },
+    {
+      "padding": 19326,
+      "paired_blocks": [
+        438199,
+        186243
+      ]
+    },
+    {
+      "padding": 20526,
+      "paired_blocks": [
+        423288,
+        200894
+      ]
+    },
+    {
+      "padding": 24286,
+      "paired_blocks": [
+        391089,
+        232989
+      ]
+    },
+    {
+      "padding": 24150,
+      "paired_blocks": [
+        384653,
+        239711
+      ]
+    },
+    {
+      "padding": 24154,
+      "paired_blocks": [
+        382481,
+        242273
+      ]
+    },
+    {
+      "padding": 27151,
+      "paired_blocks": [
+        403310,
+        221756
+      ]
+    },
+    {
+      "padding": 32594,
+      "paired_blocks": [
+        398418,
+        226648
+      ]
+    },
+    {
+      "padding": 37946,
+      "paired_blocks": [
+        390383,
+        234787
+      ]
+    },
+    {
+      "padding": 29573,
+      "paired_blocks": [
+        404000,
+        221352
+      ]
+    },
+    {
+      "padding": 34176,
+      "paired_blocks": [
+        405475,
+        219695
+      ]
+    },
+    {
+      "padding": 35746,
+      "paired_blocks": [
+        393782,
+        231206
+      ]
+    },
+    {
+      "padding": 38037,
+      "paired_blocks": [
+        398605,
+        226175
+      ]
+    },
+    {
+      "padding": 38098,
+      "paired_blocks": [
+        405060,
+        219746
+      ]
+    },
+    {
+      "padding": 38789,
+      "paired_blocks": [
+        422436,
+        202318
+      ]
+    },
+    {
+      "padding": 36971,
+      "paired_blocks": [
+        402264,
+        222334
+      ]
+    },
+    {
+      "padding": 38523,
+      "paired_blocks": [
+        417323,
+        207171
+      ]
+    },
+    {
+      "padding": 29017,
+      "paired_blocks": [
+        429047,
+        195707
+      ]
+    },
+    {
+      "padding": 40191,
+      "paired_blocks": [
+        422365,
+        202155
+      ]
+    },
+    {
+      "padding": 42459,
+      "paired_blocks": [
+        411732,
+        212658
+      ]
+    },
+    {
+      "padding": 37316,
+      "paired_blocks": [
+        406493,
+        217897
+      ]
+    },
+    {
+      "padding": 36579,
+      "paired_blocks": [
+        394177,
+        230161
+      ]
+    },
+    {
+      "padding": 23289,
+      "paired_blocks": [
+        410430,
+        213934
+      ]
+    },
+    {
+      "padding": 32202,
+      "paired_blocks": [
+        414234,
+        209922
+      ]
+    },
+    {
+      "padding": 38070,
+      "paired_blocks": [
+        393705,
+        230269
+      ]
+    },
+    {
+      "padding": 42059,
+      "paired_blocks": [
+        383807,
+        240063
+      ]
+    },
+    {
+      "padding": 40583,
+      "paired_blocks": [
+        374346,
+        249446
+      ]
+    },
+    {
+      "padding": 39978,
+      "paired_blocks": [
+        357935,
+        265883
+      ]
+    },
+    {
+      "padding": 34855,
+      "paired_blocks": [
+        361881,
+        261911
+      ]
+    },
+    {
+      "padding": 25740,
+      "paired_blocks": [
+        359843,
+        264027
+      ]
+    },
+    {
+      "padding": 39978,
+      "paired_blocks": [
+        349065,
+        274857
+      ]
+    },
+    {
+      "padding": 21250,
+      "paired_blocks": [
+        336418,
+        287634
+      ]
+    }
+  ],
+  "mapping": "5c901f11394cb81b31874ef870cdf8f4dd32f252583f70e94143ba6ed6d68048",
+  "padding": 6582771,
+  "parent": "740707f2c33c360c0b5265787dbc03786b72cc12502553eb6eb7056c5bfb46c8",
+  "precision": "efcdac97c8f3f89c8c9926dbd433ba89069f41e77bd46c6f1c4a61624ee53be6",
+  "sha256": "0b2507dc366c64838403a8c7388c65433ccdf22da73b536703c74844da9b930b",
+  "source": "638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa",
+  "vocabulary_parent": "555749f8a4e7062041906d8da14bfd3ffc2caddbdb5e4d094aeb8b5b179aeabe"
+}

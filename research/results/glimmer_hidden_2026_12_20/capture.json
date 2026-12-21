@@ -1,0 +1,381 @@
+{
+  "after_load": {
+    "driver": 14638841856,
+    "tensors": 14251330816
+  },
+  "before": {
+    "driver": 458752,
+    "tensors": 0
+  },
+  "cache_bytes": 14104605072,
+  "kv_bits": 8,
+  "layers": [
+    36,
+    52
+  ],
+  "load_seconds": 21.88993283401942,
+  "sha256": "e0326435f1c90763ef631a7399e8423c12179c9bf1b9a5614d0c9c14ef17db71",
+  "trace_sha256": "5e94880451dd11a3e8248305717a224c6c81213fe88befacf90e2ae9e0b04a73",
+  "trials": [
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 12061159424,
+        "ram_available": 13281476608,
+        "rustc": 4,
+        "swap_used": 26255884288,
+        "tensors": 14274541312
+      },
+      "index": 0,
+      "sha256": "91f9f93c89c525a548aed04d32035be9b59c4ab22b39fe02aff77626b2c63652",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 12017815552,
+        "ram_available": 13565444096,
+        "rustc": 2,
+        "swap_used": 26255884288,
+        "tensors": 14275621120
+      },
+      "index": 1,
+      "sha256": "4328db435c5e97b5760ce387ef9d683767cdde23d0af21bb14c3f06527805d02",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 11970998272,
+        "ram_available": 14083162112,
+        "rustc": 2,
+        "swap_used": 26239107072,
+        "tensors": 14274249984
+      },
+      "index": 2,
+      "sha256": "531c8cefb4407c933b61623a4dfe2a97d3c05e43d1dbb4ac615c8966dd6ef04f",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 11932962816,
+        "ram_available": 13268271104,
+        "rustc": 12,
+        "swap_used": 26230718464,
+        "tensors": 14274861824
+      },
+      "index": 3,
+      "sha256": "f6e790b1994c8364d457a245bb3f34c9b8d2b7ad43006625946c9ec53c29be31",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 11813498880,
+        "ram_available": 13973422080,
+        "rustc": 13,
+        "swap_used": 26222329856,
+        "tensors": 14273949952
+      },
+      "index": 4,
+      "sha256": "cbdd053ae738cb5f1029ca49d6b7c7276b20f831c607963750450f22ee5f00bd",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 12871389184,
+        "ram_available": 13405896704,
+        "rustc": 7,
+        "swap_used": 26222329856,
+        "tensors": 14274861824
+      },
+      "index": 5,
+      "sha256": "9a3e807bfbac36df9acf9e31bde2b797cdf40f74a5032f6d3c131a715bbfd6de",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 12755304448,
+        "ram_available": 13140885504,
+        "rustc": 7,
+        "swap_used": 26222329856,
+        "tensors": 14274328320
+      },
+      "index": 6,
+      "sha256": "285d1f4c631f7d0020f58f94efca67f76e5590c55c4199518c3348b704e440a8",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 12653981696,
+        "ram_available": 13174276096,
+        "rustc": 6,
+        "swap_used": 26213941248,
+        "tensors": 14274726144
+      },
+      "index": 7,
+      "sha256": "62c9a877c769e3cb1c38d0144da1b16b1e2521ed6b7ac5223174b4e85588b307",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 12553990144,
+        "ram_available": 12927451136,
+        "rustc": 5,
+        "swap_used": 26213941248,
+        "tensors": 14274753280
+      },
+      "index": 8,
+      "sha256": "dc53ae8dbb2c7a0e6c9c6a5544d2b105b1a1745b53d3ad73643f26706fc7ac21",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 12450144256,
+        "ram_available": 13019037696,
+        "rustc": 8,
+        "swap_used": 26205552640,
+        "tensors": 14274916096
+      },
+      "index": 9,
+      "sha256": "b0cb4aca1a5b87bdecf884cb2801fea32fcbd1cacb92bb90ad4cd116ae7f1d5a",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5484672,
+      "host": {
+        "driver": 14664007680,
+        "free": 12353482752,
+        "ram_available": 12958351360,
+        "rustc": 7,
+        "swap_used": 26197164032,
+        "tensors": 14275457024
+      },
+      "index": 10,
+      "sha256": "d4d3aa47e8b42dd8186611c2578f28d6af49017845329eae33a93d76a85be97b",
+      "split": "train",
+      "tokens": 206
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 12264546304,
+        "ram_available": 11916066816,
+        "rustc": 7,
+        "swap_used": 26197164032,
+        "tensors": 14272863488
+      },
+      "index": 11,
+      "sha256": "a76a63ee20033fbfe51a340827f78defdd8738e0e41f875bc953a7629fbab4f6",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 12188479488,
+        "ram_available": 12805996544,
+        "rustc": 6,
+        "swap_used": 26197164032,
+        "tensors": 14274834688
+      },
+      "index": 12,
+      "sha256": "e8043187faa15bfd7cb5edb7e5f165972832daa662ae63a51adda3e169ad711f",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 12093796352,
+        "ram_available": 11799871488,
+        "rustc": 7,
+        "swap_used": 26197164032,
+        "tensors": 14274753280
+      },
+      "index": 13,
+      "sha256": "9d6e8aa06291072260aa072653fe2e646167cadc040e5025f30be8bc4882fa31",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 11947962368,
+        "ram_available": 12694896640,
+        "rustc": 6,
+        "swap_used": 26197164032,
+        "tensors": 14274861824
+      },
+      "index": 14,
+      "sha256": "0c446fed930c8134f2d99f84650b88bc7a1cf180ef2c61e38f4814d2f8a2c64d",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 11877720064,
+        "ram_available": 12693291008,
+        "rustc": 6,
+        "swap_used": 26197164032,
+        "tensors": 14274489088
+      },
+      "index": 15,
+      "sha256": "eed6ced3505aa14562df964207ffe48321441cca08eb0671b36d6811f3670d34",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 11744030720,
+        "ram_available": 12540362752,
+        "rustc": 6,
+        "swap_used": 26171998208,
+        "tensors": 14274780416
+      },
+      "index": 16,
+      "sha256": "a141f0c6b585999b1c1ccbf1767fc095d4c426d73ed289676010ca910a9d0d9c",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 11583950848,
+        "ram_available": 12277088256,
+        "rustc": 5,
+        "swap_used": 26155220992,
+        "tensors": 14274807552
+      },
+      "index": 17,
+      "sha256": "dfbdc4adc862f049f701af77464f18b987364cd12b9aac60138107a0afbff9b0",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 2689152,
+      "host": {
+        "driver": 14684979200,
+        "free": 11517861888,
+        "ram_available": 12790038528,
+        "rustc": 6,
+        "swap_used": 26155220992,
+        "tensors": 14269071872
+      },
+      "index": 18,
+      "sha256": "ba61360dc5729a581a59c7a277fb65d5a060457fd68686a71050a2cac20ccc60",
+      "split": "train",
+      "tokens": 101
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 11406274560,
+        "ram_available": 12828213248,
+        "rustc": 3,
+        "swap_used": 26155220992,
+        "tensors": 14274916096
+      },
+      "index": 19,
+      "sha256": "7bcc9d775a94ed9c2c157114e497b884e616a1131eb667b7cf8562fa46a45a2f",
+      "split": "train",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 11343323136,
+        "ram_available": 12657197056,
+        "rustc": 4,
+        "swap_used": 26155220992,
+        "tensors": 14274726144
+      },
+      "index": 20,
+      "sha256": "e9881447e6b59025e333667e374f11bdea25f128591b8500776b075b1da885d7",
+      "split": "dev",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 11228073984,
+        "ram_available": 12648808448,
+        "rustc": 7,
+        "swap_used": 26155220992,
+        "tensors": 14274753280
+      },
+      "index": 21,
+      "sha256": "c50a1d3b8bdf70c60bd24a2d6c3653d125c04e89fdb52ff7f4b3cd297c971696",
+      "split": "dev",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 11059900416,
+        "ram_available": 13000851456,
+        "rustc": 7,
+        "swap_used": 26155220992,
+        "tensors": 14274408704
+      },
+      "index": 22,
+      "sha256": "324bda1f4e23e1c147433f0e8a188166e36190cfa749bee875000acfeb72274d",
+      "split": "dev",
+      "tokens": 224
+    },
+    {
+      "bytes": 5963904,
+      "host": {
+        "driver": 14664007680,
+        "free": 10881462272,
+        "ram_available": 12816039936,
+        "rustc": 7,
+        "swap_used": 26138443776,
+        "tensors": 14274726144
+      },
+      "index": 23,
+      "sha256": "1370c2f959161f3d4f96379b7b33114b389beae4b9aafc5636e5b6e4a4d9e326",
+      "split": "dev",
+      "tokens": 224
+    }
+  ]
+}

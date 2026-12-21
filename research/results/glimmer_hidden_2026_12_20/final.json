@@ -1,0 +1,9 @@
+{
+  "fallback_sha256": "95240fd65d4fca8e4eefe6a7ca21adaac93a9ce292252201319a52c8c439d3b6",
+  "format": "glimmer-hidden-v1",
+  "kv_bits": 8,
+  "layers": "final",
+  "sha256": "e0326435f1c90763ef631a7399e8423c12179c9bf1b9a5614d0c9c14ef17db71",
+  "trace_sha256": "5e94880451dd11a3e8248305717a224c6c81213fe88befacf90e2ae9e0b04a73",
+  "weights_sha256": "fce09dff375619c4d370ef8dc4674cb3ea648004ff1e390040eb6faaf984722a"
+}

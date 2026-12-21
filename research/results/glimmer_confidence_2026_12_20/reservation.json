@@ -1,0 +1,11 @@
+{
+  "aliases": 2048,
+  "digest": "52f6b8b8b5230b1fb92f0bda332b1956d618d5fc1cd089789b7ea97b0d8aa866",
+  "documents": 512,
+  "fresh": true,
+  "lock_sha256": "8be5d716d70979e5de9723a2b610b7e81ce9f3519a7589ebd551e57ac23c3e49",
+  "overlap_count": 0,
+  "previous_runs": [],
+  "run_id": "runs/glimmer-confidence-mSYgzHbT/held/8be5d716d70979e5de9723a2b610b7e81ce9f3519a7589ebd551e57ac23c3e49",
+  "status": "fresh"
+}

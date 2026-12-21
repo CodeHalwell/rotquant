@@ -1,0 +1,65 @@
+{
+  "draft_sha256": "3f8d40471f214054aaef44cf76125b57e1b272476c0fa44a293f8774372f2cd8",
+  "kernels": [
+    {
+      "base": 0.045528854010626674,
+      "seconds": 0.045528854010626674,
+      "threads": 64,
+      "variant": "base",
+      "width": 1
+    },
+    {
+      "base": 0.05754645849810913,
+      "seconds": 0.05754645849810913,
+      "threads": 64,
+      "variant": "base",
+      "width": 2
+    },
+    {
+      "base": 0.10221508351969533,
+      "seconds": 0.0781348334858194,
+      "threads": 128,
+      "variant": "base",
+      "width": 4
+    }
+  ],
+  "scenarios": {
+    "best_width": {
+      "batch1": 487,
+      "batch2": 102,
+      "batch4": 58,
+      "estimated_rate": 27.383709709438218,
+      "estimated_seconds": 32.57411101215985,
+      "tokens": 892
+    },
+    "chosen": {
+      "accepted": 144,
+      "batch1": 563,
+      "batch2": 164,
+      "batch4": 21,
+      "drafted": 227,
+      "estimated_rate": 24.297764966045584,
+      "estimated_seconds": 36.71119550487492,
+      "threshold": 0.32,
+      "tokens": 892,
+      "wide": 0.55
+    },
+    "perfect_all": {
+      "batch1": 4,
+      "batch2": 4,
+      "batch4": 220,
+      "estimated_rate": 50.67616140659674,
+      "estimated_seconds": 17.60196461691521,
+      "tokens": 892
+    },
+    "perfect_first": {
+      "batch1": 4,
+      "batch2": 306,
+      "batch4": 78,
+      "estimated_rate": 37.344287412362185,
+      "estimated_seconds": 23.885848728357814,
+      "tokens": 892
+    }
+  },
+  "split": "dev"
+}

@@ -1,0 +1,12 @@
+{
+  "mapping": "9ebe5effe2caeae4381087b7a758ae2a94f704e99394df372cd5167fd54f18aa",
+  "parent": "6f38b52799cc7ba29cd90f210ecd66bf52c9ddb95ed9fc4a1bb60b864cf1d3be",
+  "precision": "277cd2417973f059f2ec0e41731e1ee88280d7c80351ad780b87476303177a2d",
+  "rate": "9fadb2b9cdd6f67cc8bb027f5056dd6da5a036e59c8fc72b6576fef1818391bb",
+  "selection": "2bb25c8705d7ccb77b76a3941040f4c64ab5757c89de4c5504a729d7a2444424",
+  "trials": [
+    {
+      "cut": 65536
+    }
+  ]
+}

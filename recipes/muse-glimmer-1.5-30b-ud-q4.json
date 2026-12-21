@@ -1,0 +1,10 @@
+{
+  "key": "glimmer15",
+  "control": false,
+  "gguf": "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+  "revision": "2f2d818a542e31d00203291df69713c8fbbf11bf",
+  "file": "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf",
+  "tier": "UD-Q4_K_XL",
+  "sha256": "638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa",
+  "bytes": 15686273120
+}
