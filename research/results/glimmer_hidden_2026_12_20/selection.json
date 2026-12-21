@@ -1,0 +1,16 @@
+{
+  "costs": {
+    "both": 36.71119550487492,
+    "final": 36.83708206086885,
+    "middle": 36.88216979353456
+  },
+  "host": {
+    "driver": 458752,
+    "free": 9865916416,
+    "ram_available": 24860835840,
+    "rustc": 16,
+    "swap_used": 26104889344,
+    "tensors": 0
+  },
+  "selected": "both"
+}

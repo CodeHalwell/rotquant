@@ -254,6 +254,10 @@ def load_body(output, manifest_sha256, device="cuda"):
     if _sha256(path) != manifest_sha256:
         raise ValueError("Wrong body manifest digest")
     meta = json.loads(path.read_bytes())
+    if meta.get("format") == "rotquant-qwen4-mixed-body-v2":
+        from scripts import qwen4_reference_body
+
+        return qwen4_reference_body.load(output, manifest_sha256, device)
     if meta["format"] != FORMAT or meta["revision"] != prep.REVISION:
         raise ValueError("Unexpected Qwen4 body revision or format")
     if _sha256(output / PAYLOAD) != meta["payload_sha256"]:

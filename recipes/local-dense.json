@@ -1,0 +1,16 @@
+{
+  "format": "rotquant-recipe-v1",
+  "model": "../model",
+  "output_root": "../runs",
+  "offline": true,
+  "data": "../data/development.jsonl",
+  "holdout_data": "../data/confirmation",
+  "holdout_ledger": "../runs/holdouts.sqlite3",
+  "settings": {
+    "objective": "smallest",
+    "bits": [3, 4, 5, 6, 8],
+    "max_ppl_increase": 0.02,
+    "teacher_top_k": 64,
+    "compute_budget": 3600
+  }
+}

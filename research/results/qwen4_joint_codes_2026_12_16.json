@@ -1,0 +1,450 @@
+{
+  "format": "qwen4-joint-code-study-v1",
+  "run": "qwen4-gate-codes-20261216-dfNbGgKG",
+  "ranking_sha256": "b5704fe2ba1539daccd82a312b3652c6f2e5a55549226f23affdd4eb615c48c2",
+  "development": {
+    "format": "qwen4-gate-rank-v1",
+    "split": "development",
+    "source": "5754d54108838c66e904365697f25be902e804ec4d08b5725efd4df336cfe4cc",
+    "budget_bytes": 11994454509,
+    "baseline": {
+      "comparison_sha256": "cc2a4b69e227b02af0faf0cca40cf90210385341341a7ffacf24ed1a416a0d42",
+      "manifest_sha256": "48dc9d9591e0ce3a7340efe00c45f7daf7b711871afb74365ed1d9e39eddd564",
+      "artifact_bytes": 11994169531
+    },
+    "rule": "Lower C4 and no higher pooled domain PPL within budget, then lowest C4, domains, name",
+    "arms": {
+      "direct": {
+        "comparison_sha256": "edc436ab1733d9acbf7115f34794714d2beacc026dd9f8e99bd4b15dd738be54",
+        "manifest_sha256": "2f0f999b122f28034348b555f9948a92e681d345c0ec2385b5e4e0a8e24e51c8",
+        "artifact_bytes": 11994139130,
+        "result_sha256": "5b86ffec57accf08e8aa866bd96777e62ea5e0ffb1fcfc6a19573d6bdda04bae",
+        "selection_sha256": "143c1102161ab3c3ddcbe72ca0a7601b6dfefe238738615e516f768f1adac0ba",
+        "selected_layers": 33,
+        "paired_sha256": "d5123e47110a62c1098f2432ee9296d6008796666ee00b749b7c3f9a0f562c28",
+        "c4": {
+          "documents": 32,
+          "scored_tokens": 4064,
+          "nll": 2.737594136587448,
+          "teacher_kl": 0.4155310303683761,
+          "top1_agreement": 0.7140748031496063,
+          "ppl": 15.44977031032244,
+          "top8_overlap": 0.797735595703125,
+          "baseline_ppl": 15.474219782487339,
+          "vs_baseline": {
+            "change_percent": -0.1580013241931987,
+            "ci95": [
+              -0.8134537672690676,
+              0.5330010332899053
+            ],
+            "one_sided_upper_95_percent": 0.41041021147440815,
+            "wins": 18,
+            "ties": 0,
+            "losses": 14
+          },
+          "vs_bf16": {
+            "change_percent": 12.13529709951771,
+            "ci95": [
+              7.798330151147874,
+              16.877812487133326
+            ],
+            "one_sided_upper_95_percent": 16.094563363627294,
+            "wins": 4,
+            "ties": 0,
+            "losses": 28
+          }
+        },
+        "domains": {
+          "documents": 25,
+          "scored_tokens": 2225,
+          "nll": 2.540559065102629,
+          "teacher_kl": 0.38177951191878134,
+          "top1_agreement": 0.7447191011235955,
+          "ppl": 12.686761714295413,
+          "top8_overlap": 0.7750569444444444,
+          "baseline_ppl": 12.733037784579915,
+          "vs_baseline": {
+            "change_percent": -0.3634330712545273,
+            "ci95": [
+              -1.9496975549314288,
+              1.1332045868676035
+            ],
+            "one_sided_upper_95_percent": 0.936759753370388,
+            "wins": 14,
+            "ties": 0,
+            "losses": 11
+          },
+          "vs_bf16": {
+            "change_percent": 8.19445506147539,
+            "ci95": [
+              1.5314714353147265,
+              15.228606350355447
+            ],
+            "one_sided_upper_95_percent": 14.288673470848234,
+            "wins": 6,
+            "ties": 0,
+            "losses": 19
+          }
+        },
+        "code": {
+          "documents": 5,
+          "scored_tokens": 445,
+          "nll": 2.6810600957286472,
+          "teacher_kl": 0.37389055477391403,
+          "top1_agreement": 0.7325842696629213,
+          "ppl": 14.60056308926787,
+          "baseline_ppl": 15.00668847372044,
+          "vs_baseline": {
+            "change_percent": -2.70629583044767,
+            "ci95": [
+              -5.861264000565919,
+              -0.1566352199170477
+            ],
+            "one_sided_upper_95_percent": -0.5661119973325481,
+            "wins": 4,
+            "ties": 0,
+            "losses": 1
+          },
+          "vs_bf16": {
+            "change_percent": 15.766294628228877,
+            "ci95": [
+              5.154999190729877,
+              28.378190991835368
+            ],
+            "one_sided_upper_95_percent": 26.21362205352677,
+            "wins": 1,
+            "ties": 0,
+            "losses": 4
+          }
+        }
+      },
+      "residual": {
+        "comparison_sha256": "0b73172ecb2bd2573a22e8a9cb045eecfc481fc1e0b111ad9a4860f02d575e03",
+        "manifest_sha256": "38a9c98ff26c3f48481d3ab7592755dea3543ff2c7c2a05697cc1cd226865ba9",
+        "artifact_bytes": 11994168744,
+        "result_sha256": "c1a132c2f0a78857e6b01122eec77638ae022649f07c8f30b81d128b2d379546",
+        "selection_sha256": "5ec0d5307eeda9e5f52f54dee6b427b33facecb5481d2e720e2a45902e0d1de4",
+        "selected_layers": 40,
+        "paired_sha256": "f6752d5e91b1d61d977cf43ee5e351109b019e103c697779a2552f9a4c391b11",
+        "c4": {
+          "documents": 32,
+          "scored_tokens": 4064,
+          "nll": 2.7423637560826957,
+          "teacher_kl": 0.4107085937071737,
+          "top1_agreement": 0.7167814960629921,
+          "ppl": 15.523635851221393,
+          "top8_overlap": 0.7980911254882812,
+          "baseline_ppl": 15.474219782487339,
+          "vs_baseline": {
+            "change_percent": 0.31934449315485114,
+            "ci95": [
+              -0.4554341796607083,
+              1.0898279672783686
+            ],
+            "one_sided_upper_95_percent": 0.9678619123734997,
+            "wins": 11,
+            "ties": 0,
+            "losses": 21
+          },
+          "vs_bf16": {
+            "change_percent": 12.671417327051838,
+            "ci95": [
+              8.392093861993303,
+              17.55376196210616
+            ],
+            "one_sided_upper_95_percent": 16.665984271016132,
+            "wins": 5,
+            "ties": 0,
+            "losses": 27
+          }
+        },
+        "domains": {
+          "documents": 25,
+          "scored_tokens": 2225,
+          "nll": 2.5448363330077153,
+          "teacher_kl": 0.3762836661439523,
+          "top1_agreement": 0.7352808988764045,
+          "ppl": 12.741142610919056,
+          "top8_overlap": 0.7765833333333333,
+          "baseline_ppl": 12.733037784579915,
+          "vs_baseline": {
+            "change_percent": 0.06365194603409881,
+            "ci95": [
+              -1.2556710386568026,
+              1.4537728627767905
+            ],
+            "one_sided_upper_95_percent": 1.226975131355935,
+            "wins": 13,
+            "ties": 0,
+            "losses": 12
+          },
+          "vs_bf16": {
+            "change_percent": 8.658222854112298,
+            "ci95": [
+              2.075109739469518,
+              15.656373231592582
+            ],
+            "one_sided_upper_95_percent": 14.664933021987583,
+            "wins": 6,
+            "ties": 0,
+            "losses": 19
+          }
+        },
+        "code": {
+          "documents": 5,
+          "scored_tokens": 445,
+          "nll": 2.695873531611019,
+          "teacher_kl": 0.3672935908896993,
+          "top1_agreement": 0.7258426966292134,
+          "ppl": 14.818457492312278,
+          "baseline_ppl": 15.00668847372044,
+          "vs_baseline": {
+            "change_percent": -1.2543139130114385,
+            "ci95": [
+              -3.1176681639225117,
+              0.288768776055249
+            ],
+            "one_sided_upper_95_percent": 0.022013587074978823,
+            "wins": 4,
+            "ties": 0,
+            "losses": 1
+          },
+          "vs_bf16": {
+            "change_percent": 17.493955918170663,
+            "ci95": [
+              4.589466852223275,
+              31.716398754978997
+            ],
+            "one_sided_upper_95_percent": 29.77873099872741,
+            "wins": 1,
+            "ties": 0,
+            "losses": 4
+          }
+        }
+      },
+      "router": {
+        "comparison_sha256": "e6a3f47accff21397dc37500460951aec1adde89b9809a39380fff1ea0ad5ff5",
+        "manifest_sha256": "001020e7e626cc946e05645b20138a5613b9ea74796162f611828ad89ba925c0",
+        "artifact_bytes": 11994170239,
+        "result_sha256": "cf568fe1dc211772bc5ccc4a36f6ff63865b7fd0bde4845d898713f9e7f2c1cc",
+        "selection_sha256": "e2a8990a63709a9553b8cd07e5a93d97da231a6cce41ba6211e71caf78ea4b83",
+        "selected_layers": 25,
+        "paired_sha256": "02a0c4445820bf531c398ba79590bc7e132db99dce5ef1d8540959b60414b6e1",
+        "c4": {
+          "documents": 32,
+          "scored_tokens": 4064,
+          "nll": 2.744245884800629,
+          "teacher_kl": 0.41721783950625796,
+          "top1_agreement": 0.7113681102362205,
+          "ppl": 15.552880844851758,
+          "top8_overlap": 0.7984367370605469,
+          "baseline_ppl": 15.474219782487339,
+          "vs_baseline": {
+            "change_percent": 0.5083362099680124,
+            "ci95": [
+              0.030056228326299134,
+              0.9982533986343096
+            ],
+            "one_sided_upper_95_percent": 0.919145917000758,
+            "wins": 12,
+            "ties": 0,
+            "losses": 20
+          },
+          "vs_bf16": {
+            "change_percent": 12.883679126647873,
+            "ci95": [
+              8.546606771405923,
+              17.711396012197724
+            ],
+            "one_sided_upper_95_percent": 16.881935391459916,
+            "wins": 5,
+            "ties": 0,
+            "losses": 27
+          }
+        },
+        "domains": {
+          "documents": 25,
+          "scored_tokens": 2225,
+          "nll": 2.5486654865050364,
+          "teacher_kl": 0.38438641073969554,
+          "top1_agreement": 0.7357303370786517,
+          "ppl": 12.79002392901609,
+          "top8_overlap": 0.7766791666666666,
+          "baseline_ppl": 12.733037784579915,
+          "vs_baseline": {
+            "change_percent": 0.4475455535456951,
+            "ci95": [
+              -1.0565316470462474,
+              2.0787875708698187
+            ],
+            "one_sided_upper_95_percent": 1.8135500955485364,
+            "wins": 14,
+            "ties": 0,
+            "losses": 11
+          },
+          "vs_bf16": {
+            "change_percent": 9.075089481963944,
+            "ci95": [
+              1.7615826314607494,
+              16.688590790102072
+            ],
+            "one_sided_upper_95_percent": 15.609363873151832,
+            "wins": 6,
+            "ties": 0,
+            "losses": 19
+          }
+        },
+        "code": {
+          "documents": 5,
+          "scored_tokens": 445,
+          "nll": 2.694826750344011,
+          "teacher_kl": 0.3687763440055281,
+          "top1_agreement": 0.7370786516853933,
+          "ppl": 14.802953924441251,
+          "baseline_ppl": 15.00668847372044,
+          "vs_baseline": {
+            "change_percent": -1.3576249659341133,
+            "ci95": [
+              -3.7325981526918754,
+              1.2814544581009877
+            ],
+            "one_sided_upper_95_percent": 0.8497979727274569,
+            "wins": 3,
+            "ties": 0,
+            "losses": 2
+          },
+          "vs_bf16": {
+            "change_percent": 17.371029795734657,
+            "ci95": [
+              4.289338623602821,
+              31.261241437836272
+            ],
+            "one_sided_upper_95_percent": 29.698358324709535,
+            "wins": 1,
+            "ties": 0,
+            "losses": 4
+          }
+        }
+      }
+    },
+    "eligible": [
+      "direct"
+    ],
+    "winner": {
+      "name": "direct",
+      "manifest_sha256": "2f0f999b122f28034348b555f9948a92e681d345c0ec2385b5e4e0a8e24e51c8"
+    },
+    "promoted": false,
+    "quality_passed": null
+  },
+  "calibration": {
+    "direct": {
+      "method": "qwen4-joint-code-build-v1",
+      "counts": {
+        "0.0": 12,
+        "0.25": 16,
+        "1.0": 5,
+        "unchanged": 7
+      },
+      "mean_layer_ratios": {
+        "prior": 0.9877618138233673,
+        "code": 0.9843721880353936
+      },
+      "strategy": "uniform",
+      "top": 48,
+      "pilot": "4742eb879b24a76c48723b3cc672a688bd36ddd8f342fbb1698615cc4b9a5121",
+      "proposed_coordinate_choices": {
+        "kept": 6776126,
+        "gate": 632157,
+        "up": 479772,
+        "both": 86857
+      },
+      "student_traces": null
+    },
+    "residual": {
+      "method": "qwen4-joint-code-build-v1",
+      "counts": {
+        "0.0": 3,
+        "0.25": 28,
+        "1.0": 9
+      },
+      "mean_layer_ratios": {
+        "prior": 0.9497098081577771,
+        "code": 0.9304022721996656
+      },
+      "strategy": "residual",
+      "top": 48,
+      "pilot": "05feac5f9a4c672216afc093a1c91f70cb3a2512ef31a9412904b9f0fcea175d",
+      "proposed_coordinate_choices": {
+        "kept": 4398959,
+        "gate": 1540944,
+        "up": 1387541,
+        "both": 647468
+      },
+      "student_traces": "4c3088cb47545c615967f574a8c383bd7421ee01f1bd0131a0a58da718d6711e"
+    },
+    "router": {
+      "method": "qwen4-router-refit-v1",
+      "counts": {
+        "2@1": 5,
+        "8@1": 11,
+        "2@0.5": 3,
+        "8@0.5": 3,
+        "unchanged": 15,
+        "8@0.25": 2,
+        "2@0.25": 1
+      },
+      "mean_layer_ratios": {
+        "prior": 0.9855925029888047,
+        "code": 0.9841962416262551
+      },
+      "student_traces": "4c3088cb47545c615967f574a8c383bd7421ee01f1bd0131a0a58da718d6711e"
+    }
+  },
+  "confirmation": {
+    "receipt_sha256": "74274a12763f38300b8836ed51722c7d41fe6625c3dde901339dce86deb70cf6",
+    "model": {
+      "manifest_sha256": "2f0f999b122f28034348b555f9948a92e681d345c0ec2385b5e4e0a8e24e51c8",
+      "artifact_bytes": 11994139130,
+      "budget": 11994454509,
+      "profile": [
+        0.85,
+        0.925,
+        1.025,
+        0.85,
+        0.925,
+        1.025,
+        0.94
+      ],
+      "ple_gain": 1.0
+    },
+    "shard": "en/c4-train.00523-of-01024.json.gz",
+    "fresh": true,
+    "frozen_sha256": "a8a128356a97a615d70c9774ea3d6cbdab24a11dbab5da94904eb0ba38dacc51",
+    "lock_sha256": "c6b93b990e63c7eefc741e318fcf6a7404a3c15d04d30b366c809da87919eac2",
+    "teacher_scores_sha256": "fbba6468995711651a1c73b01bd5c675eebefdc45c63dcc88646069ce1bb2734",
+    "nll_sha256": "e116dc85e3b8649deda2b7ac044bcb99ac338c6fe4ba15d95ec3efb72c09555b",
+    "confirmed_below_2_percent": false,
+    "promoted": false,
+    "quality": {
+      "documents": 512,
+      "targets": 65024,
+      "teacher_ppl": 15.758713174713172,
+      "student_ppl": 17.51698582210177,
+      "ppl_change_percent": 11.157463353098978,
+      "one_sided_upper_95_percent": 12.429909639485247,
+      "paired_bootstrap": {
+        "draws": 2000,
+        "seed": 17,
+        "unit": "document"
+      },
+      "numeric_rule_below_2_percent": false,
+      "teacher_kl": 0.39607074095304645,
+      "top1_agreement": 0.7162432332677166,
+      "kl_support": "full_vocabulary",
+      "top8_overlap": 0.799537467956543
+    }
+  },
+  "promoted": false,
+  "development_sha256": "741377d27bc447f64db93e73610f15bfba899cb2a9109b63a0453133aea4daeb"
+}

@@ -12,8 +12,9 @@ import copy
 import fnmatch
 import math
 import os
+import tempfile
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -1280,12 +1281,28 @@ def _distill_step_calls(
             for offset in range(batches_per_step)]
 
 
-def _save_distill_checkpoint(path: str, state: dict[str, Any]) -> None:
+def _save_distill_checkpoint(path: str, state: dict[str, Any], *, first: bool) -> None:
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_suffix(destination.suffix + ".tmp")
-    torch.save(state, temporary)
-    os.replace(temporary, destination)
+    with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+    try:
+        torch.save(state, temporary)
+        if not first:
+            os.replace(temporary, destination)
+            return
+        # A separate reservation works on Drive mounts without hard links.
+        # Claim it late, so a failed serialization never touches the destination.
+        reservation = destination.with_suffix(destination.suffix + ".claim")
+        reservation.touch(exist_ok=False)
+        try:
+            if destination.exists():
+                raise FileExistsError(f"distillation checkpoint exists: {destination}")
+            os.replace(temporary, destination)
+        finally:
+            reservation.unlink(missing_ok=True)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def distillation_loss_contract(config: BlockRotationTrainConfig) -> dict[str, Any]:
@@ -1306,12 +1323,54 @@ def distillation_loss_contract(config: BlockRotationTrainConfig) -> dict[str, An
     return contract
 
 
-def _load_distill_checkpoint(path: str, loss_contract: dict[str, Any]) -> dict[str, Any]:
+def _distill_contract(model, train, validation, selection, config, compute_dtype, recipe):
+    """Identify the immutable starting point, before enabling any trainable state."""
+    from .ternary_global_state import vocabulary_state
+    from .ternary_state import content_digest, source_state_digest
+
+    settings = asdict(config)
+    for key in ("distill_checkpoint_path", "distill_checkpoint_interval", "distill_resume"):
+        settings.pop(key)
+    # Order matters: Adam and the snapshots use positional parameter lists.
+    # The retained dense weights used by SVD and code refresh are not buffers.
+    layers = [
+        (name, module._recovery_source_weight,
+         asdict(module._quant_config) if module._quant_config is not None else None,
+         module.activation_bits, module.fallback, module._fallback_dtype,
+         module.lora_alpha, getattr(module.act_rotation, "block", None))
+        for name, module in model.named_modules() if isinstance(module, QuantLinear)
+    ]
+
+    def calls_digest(records):
+        # asdict would deep-copy every teacher tensor before hashing.
+        return content_digest([vars(call) for call in records])
+
+    return {
+        "seed": recipe.get("seed", torch.initial_seed()),
+        "config": content_digest((settings, recipe, compute_dtype)),
+        "source": source_state_digest(model),
+        "vocabulary": content_digest(vocabulary_state(model)),
+        "layers": content_digest(layers),
+        "layout": content_digest((
+            [(name, type(m).__module__, type(m).__qualname__) for name, m in model.named_modules()],
+            [name for name, _ in model.named_parameters()],
+        )),
+        "train": calls_digest(train),
+        "validation": calls_digest(validation),
+        "selection": calls_digest(selection),
+    }
+
+
+def _load_distill_checkpoint(path: str, loss_contract: dict[str, Any],
+                             contract: dict[str, Any]) -> dict[str, Any]:
     state = torch.load(path, map_location="cpu", weights_only=True)
-    if not isinstance(state, dict) or state.get("format") != "rotquant-distill-v2":
+    if not isinstance(state, dict) or state.get("format") != "rotquant-distill-v3":
         raise ValueError("legacy or invalid distillation checkpoint; start a fresh recovery run")
     if state.get("loss_contract") != loss_contract:
         raise ValueError("distillation checkpoint loss changed; start a fresh recovery run")
+    if state.get("contract") != contract:
+        raise ValueError("distillation checkpoint source/data/config identity mismatch; "
+                         "start a fresh recovery run")
     return state
 
 
@@ -1357,30 +1416,44 @@ def recovery_patience_exhausted(stale_steps: int, config: BlockRotationTrainConf
 
 def distill_packed_model(model: nn.Module, calls: Sequence[TeacherCall], device,
                          compute_dtype: torch.dtype,
-                         config: BlockRotationTrainConfig) -> dict[str, Any]:
+                         config: BlockRotationTrainConfig, *,
+                         recipe: dict[str, Any] | None = None) -> dict[str, Any]:
     """Fine-tune deployed parameters and select on disjoint teacher calls."""
     from .ternary_numerics import stable_qwen_fallbacks
 
     with stable_qwen_fallbacks(model) as numerics:
-        stats = _distill_packed_model(model, calls, device, compute_dtype, config)
+        resolved = {**(recipe or {}), "numerics": numerics}
+        stats = _distill_packed_model(model, calls, device, compute_dtype, config, resolved)
         stats["numerics"] = numerics
         return stats
 
 
 def _distill_packed_model(model: nn.Module, calls: Sequence[TeacherCall], device,
                           compute_dtype: torch.dtype,
-                          config: BlockRotationTrainConfig) -> dict[str, Any]:
+                          config: BlockRotationTrainConfig, recipe: dict[str, Any]) -> dict[str, Any]:
     required = (config.distill_train_batches
                 + config.distill_validation_batches
                 + config.distill_selection_batches)
     if len(calls) < required:
         raise ValueError(f"distillation requires {required} teacher calls")
     validate_recovery_inputs(model, calls[:required], config)
+    train_end = config.distill_train_batches
+    validation_end = train_end + config.distill_validation_batches
+    train_calls = calls[:train_end]
+    validation_calls = calls[train_end:validation_end]
+    selection_calls = calls[validation_end:required]
     checkpoint_path = config.distill_checkpoint_path
     checkpoint = None
-    if config.distill_resume and checkpoint_path and Path(checkpoint_path).exists():
+    contract = None
+    existing = checkpoint_path and Path(checkpoint_path).exists()
+    if existing and not config.distill_resume and config.distill_checkpoint_interval:
+        raise FileExistsError("distillation checkpoint exists; enable resume or choose a fresh path")
+    if checkpoint_path and (config.distill_checkpoint_interval or config.distill_resume):
+        contract = _distill_contract(model, train_calls, validation_calls, selection_calls,
+                                     config, compute_dtype, recipe)
+    if existing and config.distill_resume:
         checkpoint = _load_distill_checkpoint(
-            checkpoint_path, distillation_loss_contract(config))
+            checkpoint_path, distillation_loss_contract(config), contract)
         if (config.distill_code_refresh_interval
                 and ("packed_state" not in checkpoint
                      or "best_packed_state" not in checkpoint)):
@@ -1388,11 +1461,7 @@ def _distill_packed_model(model: nn.Module, calls: Sequence[TeacherCall], device
                 "distillation checkpoint lacks the packed state that code "
                 "refresh changes; start a fresh recovery run")
     refresh = bool(config.distill_code_refresh_interval)
-    train_end = config.distill_train_batches
-    validation_end = train_end + config.distill_validation_batches
-    train_calls = calls[:train_end]
-    validation_calls = calls[train_end:validation_end]
-    selection_calls = calls[validation_end:required]
+    first_checkpoint = checkpoint is None
 
     model.eval().requires_grad_(False)
     rotation_params = []
@@ -1589,8 +1658,9 @@ def _distill_packed_model(model: nn.Module, calls: Sequence[TeacherCall], device
                 and step % config.distill_checkpoint_interval == 0):
             current_parameters, current_packed = capture_state()
             state = {
-                "format": "rotquant-distill-v2",
+                "format": "rotquant-distill-v3",
                 "loss_contract": distillation_loss_contract(config),
+                "contract": contract,
                 "parameter_count": len(parameters),
                 "parameters": current_parameters,
                 "optimizer": optimizer.state_dict(),
@@ -1604,7 +1674,8 @@ def _distill_packed_model(model: nn.Module, calls: Sequence[TeacherCall], device
             if refresh:
                 state["packed_state"] = current_packed
                 state["best_packed_state"] = best_state[1]
-            _save_distill_checkpoint(checkpoint_path, state)
+            _save_distill_checkpoint(checkpoint_path, state, first=first_checkpoint)
+            first_checkpoint = False
         if validated and recovery_patience_exhausted(stale_steps, config):
             break
 
@@ -1666,6 +1737,7 @@ def _distill_packed_model(model: nn.Module, calls: Sequence[TeacherCall], device
         "stopped_early": steps_run < config.distill_steps,
         "resumed": resumed,
         "checkpoint_path": checkpoint_path,
+        "checkpoint_contract": contract,
         "batches_per_step": (
             config.distill_batches_per_step or config.distill_train_batches
         ),
@@ -1743,6 +1815,13 @@ def train_and_patch_blocks(model: nn.Module, patch_cfg: PatchConfig,
         raise ValueError("block rotation training with GPTQ is not implemented")
     config = BlockRotationTrainConfig(**(patch_cfg.train_rotation or {}))
     _validate_block_quant_configs(patch_cfg, config)
+    recipe = None
+    if config.distill_steps and (config.distill_checkpoint_interval or config.distill_resume):
+        from .ternary_state import source_state_digest
+        recipe = asdict(patch_cfg)
+        recipe.pop("train_rotation")  # resolved separately, without checkpoint controls
+        recipe["dense_source"] = source_state_digest(model)
+        recipe["run_seed"] = torch.initial_seed()
     blocks = find_transformer_blocks(model)
     include = tuple(patch_cfg.include) if patch_cfg.include is not None else None
     exclude = tuple(patch_cfg.exclude or ())
@@ -1827,7 +1906,7 @@ def train_and_patch_blocks(model: nn.Module, patch_cfg: PatchConfig,
             raise ValueError(
                 "distill_steps > 0 requires captured teacher-logit calls")
         distill_stats = distill_packed_model(
-            model, distill_calls, device, compute_dtype, config)
+            model, distill_calls, device, compute_dtype, config, recipe=recipe)
 
     if stats_out is not None and block_stats:
         n = len(block_stats)

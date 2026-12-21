@@ -1,0 +1,37 @@
+{
+  "changed": 27996,
+  "documents": 10737,
+  "mapping": "9ebe5effe2caeae4381087b7a758ae2a94f704e99394df372cd5167fd54f18aa",
+  "new": {
+    "arb_Arab": 0.9921875,
+    "eng_Latn": 0.943359375,
+    "fra_Latn": 0.978515625,
+    "hin_Deva": 1.0,
+    "jpn_Jpan": 0.9921875,
+    "rus_Cyrl": 0.98828125,
+    "spa_Latn": 0.966796875,
+    "zho_Hans": 0.990234375
+  },
+  "old": {
+    "arb_Arab": 0.90625,
+    "eng_Latn": 0.88671875,
+    "fra_Latn": 0.869140625,
+    "hin_Deva": 0.873046875,
+    "jpn_Jpan": 0.861328125,
+    "rus_Cyrl": 0.904296875,
+    "spa_Latn": 0.892578125,
+    "zho_Hans": 0.875
+  },
+  "overlap": 0,
+  "proof": "cd7eeac65f12ad1851b8b2dee1caec15f50544996475c13be739319ad23c9f6a",
+  "tokens": [
+    354770,
+    421987,
+    389454,
+    221111,
+    345490,
+    429186,
+    164584,
+    899285
+  ]
+}

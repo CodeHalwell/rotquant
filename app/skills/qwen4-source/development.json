@@ -1,0 +1,33 @@
+{
+  "format": "rotquant-qwen4-development-review-v1",
+  "manifest_sha256": "1b0494075aef2d959d3e6b0ae648b386870fde5caa684c9768b0a71bb115b931",
+  "artifact_bytes": 10987783355,
+  "development": {
+    "metric": "Mean expert output NMSE including non-dispatched calibration tokens",
+    "fixed_nmse": 0.5155339531964274,
+    "selected_nmse": 0.49335759626592335,
+    "reduction_percent": 4.3016287856513795,
+    "highest_error_layers": [
+      33,
+      27,
+      31,
+      30,
+      32
+    ],
+    "fallbacks": 809,
+    "trained_projections": 17508,
+    "nonzero_rotations": 17508
+  },
+  "coverage": {
+    "experts": 10240,
+    "no_train_routes": 2216,
+    "no_dev_routes": 4489
+  },
+  "next_experiments": [
+    "Collect more disjoint calibration windows for under-routed experts. Compare routed-only errors and report coverage before accepting any change.",
+    "Compare fixed-rotation and learned-rotation QAT at equal bytes, steps and seed.",
+    "Test moving ternary rows to the highest-error layers at constant total bytes. Rank with paired full-model development perplexity and unprotected coding replays."
+  ],
+  "quality_passed": null,
+  "promoted": false
+}

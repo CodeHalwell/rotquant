@@ -1,5 +1,41 @@
 # rotquant-eval
 
+## RotQuant Studio
+
+The [Rust desktop app](docs/studio.md) runs compression studies locally or on
+Google Colab. **Models** separates single-file GGUFs for chat from Transformers
+checkpoints for compression. **Optimise** guides you through the model, compute,
+development text and quality limits. Run the study yourself or pass it to
+**Agents**. **Compare** runs the same prompt on two models. **Quality** shows
+the measured results for the published Qwen4 releases.
+
+Paste a public Hugging Face model URL in **Agents → Prepare a recipe**.
+Studio reads the model metadata and pinned config, then saves a
+[recipe and optimisation plan](docs/recipe_planning.md) without downloading
+weights. Supported decoders get tensor estimates and a shortlist. Other
+models get a description of what needs checking first. The 11 bundled
+profiles also work offline.
+
+In **Chat** and **Compare**, expand **Thinking** to review reasoning that
+the local server streams separately. Chat keeps this out of subsequent prompts.
+
+[Serve Glimmer 1.5 on Apple silicon](docs/glimmer_serving.md) from **Models →
+Chat models → Glimmer 1.5 · 11 GB → Open chat** or through the local chat API.
+This uses the local RQGLM3D checkpoint, the trained hidden-state draft and
+rotated 8-bit keys and values.
+
+Build on macOS with Rust and uv installed.
+
+```bash
+uv sync --locked --extra eval
+app/package-macos.sh
+open app/dist/RotQuant.app
+```
+
+[Assign a study to Claude Code, Codex or Antigravity over ACP](docs/agents.md) ·
+[Monitor Colab and recover results from Google Drive](docs/studio.md#colab-storage-and-recovery) ·
+[Colab MCP tools](docs/colab_mcp.md) · [Machine and memory estimates](docs/hardware.md)
+
 ## Quick start — Qwen4 chat on Apple Silicon
 
 Use an Apple Silicon Mac with the Xcode command-line tools, Git, CMake, uv
@@ -24,17 +60,41 @@ Later launches reuse the downloads and build.
 
 ## Recent checkpoints
 
-| Model | Complete size | Text perplexity change | Evaluation |
+| Model | Complete size | C4 perplexity change | Evaluation |
 | --- | ---: | ---: | --- |
 | [Qwen4-35B-A3B with confidence calibration](docs/qwen4_blind.md) | 11.994 GB | +1.975% vs BF16 | 512 fresh C4 documents on a T4 |
 | [Qwen4-35B-A3B hybrid](docs/qwen4_14998_report.md) | 14.998 GB | −0.366% vs BF16 | 256 different C4 documents |
 | [Qwen3.5-4B with mixed W3/W4 vision](docs/joint_265_t4.md) | 2.649 GB | +0.73% vs FP16 | 26 C4 windows |
 | [Qwen3.5-4B with W6 vision](docs/joint_4b_t4.md) | 2.749 GB | +0.73% vs FP16 | The same 26 windows |
 
-The Qwen4 runs use different samples. The 12 GB result has a paired 95%
-interval of +0.96% to +3.05%. Qwen3.5 text scores do not measure vision quality.
+Both Qwen4 packages use [Unsloth's UD-IQ1_S backbone](docs/qwen4_14998_report.md)
+with RotQuant's compressed n-gram table and output calibration. Each English C4
+document supplied 127 next-token predictions. The paired 95% intervals on the
+different samples were **+0.96% to +3.05%** for 12 GB and **−1.496% to +0.798%**
+for 15 GB. The 12 GB interval crosses +2%. Lower perplexity alone cannot establish
+teacher fidelity. These historical runs predate the
+[fresh teacher KL and top-1 checks](docs/qwen4_fidelity.md).
+Qwen3.5 text scores do not measure vision quality.
 
 ## Compression workflow
+
+Start with a [multi-tier study](docs/studies.md) to explore RQ1, RQ2, RQ3,
+RQ4, RQ5, RQ6 or RQ8. The optimiser feeds each development measurement to a
+local policy or an external experiment adviser. Keep confirmation data out
+of this loop. Use the [verification suite](docs/verification_suite.md) to
+prepare independent data, then [build a catalogue](docs/model_catalogue.md)
+from the receipts. The [published models](docs/catalogue/README.md) and the
+[Clef-2 and Inkling-2-Mini experiments](docs/special_models.md) have separate
+architecture-specific paths.
+
+**Automate a run** with the [Python SDK and CLI](docs/compression_sdk.md),
+[versioned recipes](recipes/) or the [RotQuant agent skill](.agents/skills/rotquant-compress/SKILL.md).
+Start with a metadata plan, then supply development and unused confirmation
+documents. Each invocation creates a new run directory.
+
+```bash
+uv run --extra eval python -m rotquant recipe recipes/qwen35-4b.json --plan-only
+```
 
 **Compress a new model** with [the automatic workflow](docs/auto_compress.md).
 It checks the model layout and budgets, caches rotated weight variants, selects

@@ -139,6 +139,10 @@ def _fetch(cache, item):
 
 def tensor(cache, spec, verify=True):
     path = _file(cache, spec)
+    if spec["dtype"] == "BF16" and not path.exists() and path.with_suffix(".rqdf").exists():
+        from scripts.qwen4_df11_cache import tensor as decode_tensor
+
+        return decode_tensor(cache, spec)
     if verify:
         _check(path, spec, spec["sha256"])
     dtype = {"BF16": torch.bfloat16, "I64": torch.int64}[spec["dtype"]]
@@ -146,7 +150,7 @@ def tensor(cache, spec, verify=True):
     return torch.from_file(str(path), size=size, dtype=dtype).view(spec["shape"])
 
 
-def _rows(cache, inventory, ids):
+def _rows(cache, inventory, ids, *, verify=False):
     result = torch.empty((ids.numel(), 128), dtype=torch.bfloat16)
     shards = ids // 1250028
     for i in shards.unique().tolist():
@@ -154,7 +158,8 @@ def _rows(cache, inventory, ids):
         if table["shape"] != [1250028, 128]:
             raise ValueError("Unexpected PLE shard")
         mask = shards == i
-        result[mask] = tensor(cache, table, False)[ids[mask] % 1250028]
+        # When verifying, consume the shard while its pages are still warm.
+        result[mask] = tensor(cache, table, verify=verify)[ids[mask] % 1250028]
     return result
 
 

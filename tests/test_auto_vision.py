@@ -176,7 +176,8 @@ def test_mixed_vision_plans_and_packs_only_mlps():
 
     model = _tiny(width=128)
     opts = CompressionConfig(joint=True, vision_bits=4, vision_w3_mlps=1)
-    estimate = plan_model(model.config, opts)["vision"]
+    with pytest.warns(UserWarning, match="Low quantization coverage"):
+        estimate = plan_model(model.config, opts)["vision"]
     report = fit_vision(model, 4, 0, lambda: None, lambda _: None, w3_mlps=1)
     assert estimate["packed_bytes"] == report["packed_bytes"]
     assert report["codebook_bytes"] == 4 * (8 + 16)

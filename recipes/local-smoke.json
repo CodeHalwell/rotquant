@@ -1,0 +1,19 @@
+{
+  "format": "rotquant-recipe-v1",
+  "model": "../model",
+  "output_root": "../runs",
+  "offline": true,
+  "smoke": true,
+  "settings": {
+    "bits": [4, 6],
+    "target_device": "cpu",
+    "dtype": "float32",
+    "context_length": 128,
+    "eval_length": 64,
+    "calibration_tokens": 32,
+    "rotation_trials": 1,
+    "refine_sites": 0,
+    "kv_cache": "fp16",
+    "compute_budget": 300
+  }
+}

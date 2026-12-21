@@ -1,0 +1,14 @@
+{
+  "arm": "paired",
+  "compiler": {
+    "glimmer_eleven.py": "d0ef1786f99c46249dbc51a3ef8b77f4ff01ce75fdabe003bffc8aa7fc655ac6",
+    "glimmer_ladder.py": "3763ae4a527c3259748cef758dc6880c4b81ffcdba8beddd77dd1797d937ff74",
+    "glimmer_mixed.py": "4f7561ee773492ae1b52b0d7726cf39c9947449337c1d83cf1337dadb06965d5",
+    "glimmer_refit.cpp": "801ed071e5f3fcf67eb666a568ed09e03d22c04016c68b010085d3e2a108fc4d",
+    "glimmer_refit.py": "4db183d20886d3a2fe977dd725215fed16f3d5b8475465b96f8b2a535519d93a"
+  },
+  "energy": "5fe781a512416703066c0b9d377b3c2bae02e559b3506d664e3554df6e67b5bc",
+  "recipe": "dac0698014a66b3650f3b81bf8965d1893f9ed8c53579c1d0cc1ece64b6e51af",
+  "screen": "e7b50600c9ab6e1b0c021d36f86032063196beb7982ab467f4e6ff6331919c4c",
+  "source": "638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa"
+}

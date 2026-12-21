@@ -1,0 +1,785 @@
+{
+  "backend": "uniform-four",
+  "cache_bytes": 14104605072,
+  "chats": [
+    {
+      "answer": "Paris",
+      "batched": true,
+      "driver_bytes": {
+        "after_prefill": 15750332416,
+        "before_decode": 14676590592,
+        "first_token": 14676590592
+      },
+      "first_token_seconds": 6.238774541008752,
+      "generated_tokens": 25,
+      "input_sha256": "0f3e6cc3634a93c9abe2c0931da823e7661556d5450ec7e9f89a9097111bb593",
+      "kv_bits": 4,
+      "kv_bytes": 4130048,
+      "kv_capacity": 292,
+      "min_match": 2,
+      "output_sha256": "cd952d10360e8af82c7d82fe8aa96e38d8c17d9cf1b6cc58405fddbd665e89dc",
+      "prompt": "What is the capital of France? Reply with just the city.",
+      "prompt_tokens": 165,
+      "rounds": [
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 6.238774541008752
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.03470341698266566
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.035938542045187205
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.033654749975539744
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.03818008297821507
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.03499704203568399
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.03510062501300126
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.03386320796562359
+        },
+        {
+          "accepted": 1,
+          "batch": 2,
+          "emitted": 2,
+          "seconds": 0.034705250000115484
+        },
+        {
+          "accepted": 1,
+          "batch": 4,
+          "emitted": 2,
+          "seconds": 0.05375145800644532
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.038491084007546306
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.03517720801755786
+        },
+        {
+          "accepted": 0,
+          "batch": 2,
+          "emitted": 1,
+          "seconds": 0.03651245799846947
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.03375337499892339
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04008533398155123
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.03565208299551159
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.03530308301560581
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.03668812499381602
+        },
+        {
+          "accepted": 1,
+          "batch": 2,
+          "emitted": 2,
+          "seconds": 0.03762999997707084
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.03955645899986848
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.03764520800905302
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04287745803594589
+        }
+      ],
+      "speculate": 4,
+      "stop": "eos",
+      "tokens_per_second": 30.601852367073022
+    },
+    {
+      "answer": "El cielo se ve azul porque la luz del Sol, al atravesar la atm\u00f3sfera, se dispersa de forma desigual: las longitudes de onda cortas, como el azul, se dispersan mucho m\u00e1s que las largas, como el rojo. Esos rayos azules dispersados llegan a nuestros ojos desde todas las direcciones, por lo que percibimos el cielo como azul.",
+      "batched": true,
+      "driver_bytes": {
+        "after_prefill": 15750332416,
+        "before_decode": 14676590592,
+        "first_token": 14676590592
+      },
+      "first_token_seconds": 2.288054708042182,
+      "generated_tokens": 111,
+      "input_sha256": "cb9c9b85e4e0c48b2df025daecf1f9ca7c7a30fe12da2574dbb03a617161a05a",
+      "kv_bits": 4,
+      "kv_bytes": 4130048,
+      "kv_capacity": 292,
+      "min_match": 2,
+      "output_sha256": "fdbd0469493cce99614294a8ff883d46f0a4b4c90a68e604b4596fca8e8caab1",
+      "prompt": "Explica en dos frases por qu\u00e9 el cielo se ve azul.",
+      "prompt_tokens": 165,
+      "rounds": [
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 2.288054708042182
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04203241696814075
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.039630417013540864
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.03791025001555681
+        },
+        {
+          "accepted": 1,
+          "batch": 2,
+          "emitted": 2,
+          "seconds": 0.04361816594609991
+        },
+        {
+          "accepted": 3,
+          "batch": 4,
+          "emitted": 4,
+          "seconds": 0.08386483404319733
+        },
+        {
+          "accepted": 3,
+          "batch": 4,
+          "emitted": 4,
+          "seconds": 0.08762683300301433
+        },
+        {
+          "accepted": 1,
+          "batch": 4,
+          "emitted": 2,
+          "seconds": 0.09374375001061708
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04114320798544213
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.043998709006700665
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04071533295791596
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.042826542048715055
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04166320798685774
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04299458296736702
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04184666700894013
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04126179200829938
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.03956295800162479
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04259812500094995
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04165912501048297
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04456850001588464
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04028129199286923
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.041811208007857203
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04125587496673688
+        },
+        {
+          "accepted": 1,
+          "batch": 2,
+          "emitted": 2,
+          "seconds": 0.050555207999423146
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04374495899537578
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.041814375028479844
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04534820799017325
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04357845801860094
+        },
+        {
+          "accepted": 1,
+          "batch": 2,
+          "emitted": 2,
+          "seconds": 0.051147083984687924
+        },
+        {
+          "accepted": 0,
+          "batch": 4,
+          "emitted": 1,
+          "seconds": 0.10919745796127245
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04842420801287517
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04515791701851413
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.06678787502460182
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04348858294542879
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.055632792005781084
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.042240000038873404
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04406083299545571
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.043902958976104856
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04660987498937175
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.042384833039250225
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04651258297963068
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04254945897264406
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.043965791002847254
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04689991701161489
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04727429203921929
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.046458124998025596
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04543633299181238
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04589329200098291
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04687254095915705
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04618225002195686
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04791662498610094
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04764912504469976
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04485166695667431
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.051869917020667344
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.052244040998630226
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.052444249973632395
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.051782584050670266
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.05501295794965699
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.054295500041916966
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.054131957993377
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.05112924997229129
+        },
+        {
+          "accepted": 1,
+          "batch": 2,
+          "emitted": 2,
+          "seconds": 0.06493083399254829
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.0546764160390012
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.05292483395896852
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.05287775001488626
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.054296125017572194
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04976537497714162
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.05449645803309977
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.051120666961651295
+        },
+        {
+          "accepted": 1,
+          "batch": 2,
+          "emitted": 2,
+          "seconds": 0.0637184579973109
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.05473054200410843
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.05166870803805068
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.05274483299581334
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.05218737496761605
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.05153354199137539
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04828458302654326
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.05080679198727012
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.05264629202429205
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.0497395409620367
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.050555125053506345
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.049957666953559965
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.048446667031385005
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04622358299093321
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.0474199170130305
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04807241598609835
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.046803208999335766
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04554054100299254
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.05001766700297594
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.043896041985135525
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04253550001885742
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04608941596234217
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04450075002387166
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04624345898628235
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.045492666016798466
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04299724998418242
+        },
+        {
+          "accepted": 0,
+          "batch": 2,
+          "emitted": 1,
+          "seconds": 0.054965834016911685
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04419149999739602
+        },
+        {
+          "accepted": 0,
+          "batch": 1,
+          "emitted": 1,
+          "seconds": 0.04907045798609033
+        },
+        {
+          "accepted": 1,
+          "batch": 2,
+          "emitted": 1,
+          "seconds": 0.05295637500239536
+        }
+      ],
+      "speculate": 4,
+      "stop": "eos",
+      "tokens_per_second": 22.674862677639076
+    }
+  ],
+  "driver_bytes_after": 14655619072,
+  "load_and_tokenize_seconds": 21.64493637497071,
+  "prefill": "batch",
+  "projection_threads": 64,
+  "sha256": "e0326435f1c90763ef631a7399e8423c12179c9bf1b9a5614d0c9c14ef17db71"
+}

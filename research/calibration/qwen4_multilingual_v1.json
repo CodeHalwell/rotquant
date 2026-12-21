@@ -1,0 +1,389 @@
+{
+  "format": "qwen4-multilingual-v1",
+  "passages": [
+    {
+      "split": "fit",
+      "domain": "multilingual",
+      "language": "es",
+      "text": "En el pueblo de mi abuelo, el primer día de lluvia se abrían los canales que todavía cruzan los patios. Cada familia cuidaba un tramo y entregaba la llave de hierro a la siguiente casa al caer la tarde. Cuando volví en marzo, encontré una bicicleta apoyada en la compuerta. Una niña había dibujado con tiza unas flechas azules para que los recién llegados supieran por dónde iba a pasar el agua. Me pidió que levantara la rueda delantera. En cuanto lo hice, una hoja de limonero salió flotando hasta la plaza y desapareció bajo el puente."
+    },
+    {
+      "split": "fit",
+      "domain": "math",
+      "language": "en",
+      "text": "A potter mixes two glazes. The first is 12% pigment by mass and the second is 30%. How much of each glaze makes a 450 gram batch containing 20% pigment? Let x be the mass of the stronger glaze in grams. The pigment balance is 0.30x + 0.12(450 − x) = 90. Expanding gives 0.18x = 36, hence x = 200. We need 250 grams of the weaker glaze. To check, the two portions contribute 60 and 30 grams of pigment respectively, so the finished batch contains exactly 90 grams of pigment out of 450."
+    },
+    {
+      "split": "fit",
+      "domain": "code",
+      "language": "en",
+      "text": "A compact way to count consecutive visits in a sorted event stream is to remember the current visitor and the length of the run. The iterator below keeps a single pending result even when its input has millions of entries.\n\ndef runs(visits):\n    length = 0\n    for name in visits:\n        if length and name != current:\n            yield current, length\n            length = 0\n        current = name\n        length += 1\n    if length:\n        yield current, length\n\nassert list(runs([\"Jo\", \"Jo\", \"Sal\", \"Jo\"])) == [(\"Jo\", 2), (\"Sal\", 1), (\"Jo\", 1)]\nassert list(runs([])) == []"
+    },
+    {
+      "split": "fit",
+      "domain": "agentic",
+      "language": "en",
+      "text": "The harbour office received a request for the tide chart used during last Thursday's survey. I opened the survey register and found two outings on that date, one at dawn and a second after lunch. Only the afternoon entry mentioned the north pier. I matched its reference number to the logbook and checked the time zone printed beneath the graph. The chart showed local summer time, while the instrument readings had been recorded in UTC. I kept both time labels in the draft reply and added the original chart as an attachment. Before sending it I would check which outing the requester meant, since the morning crew had worked across the bay on a different chart."
+    },
+    {
+      "split": "fit",
+      "domain": "multilingual",
+      "language": "fr",
+      "text": "Le dimanche où la fanfare a perdu son chef, personne ne savait comment commencer le défilé. Les musiciens attendaient devant la mairie avec leurs partitions tenues par des pinces à linge. Un marchand de légumes, qui installait ses cageots sur le trottoir, s'est mis à siffler la marche que tout le monde connaissait. Le joueur de grosse caisse a repris le rythme. Au deuxième carrefour, une femme a reconnu son frère parmi les trompettistes et lui a lancé son écharpe. Le cortège est arrivé à la gare juste à temps pour accueillir le chef, dont le train avait trois heures de retard."
+    },
+    {
+      "split": "fit",
+      "domain": "math",
+      "language": "en",
+      "text": "How many diagonals does a convex polygon with 17 vertices have? There are 16 possible partners for each vertex. Two are its immediate neighbours, so 14 choices yield diagonals. Multiplying by 17 counts every segment twice because either endpoint could be chosen first. Dividing 238 by 2 gives 119 diagonals. An independent count starts with all unordered pairs, 17 × 16 / 2 = 136. Of those pairs, exactly 17 define boundary edges. Subtracting those edges leaves 119. Several diagonals can meet inside a regular polygon, but sharing an intersection never makes two distinct segments the same diagonal."
+    },
+    {
+      "split": "fit",
+      "domain": "code",
+      "language": "en",
+      "text": "A museum keeps a loan ledger in PostgreSQL. We want the latest return date for each gallery, keeping galleries with no previous loans in the result.\n\nSELECT g.id, g.name, MAX(l.returned_at) AS last_return\nFROM galleries AS g\nLEFT JOIN loans AS l\n  ON l.gallery_id = g.id\n AND l.status = 'returned'\nGROUP BY g.id, g.name\nORDER BY last_return DESC NULLS LAST, g.id ASC;\n\nPutting the status filter in the join condition keeps the unmatched rows. Moving it into a WHERE clause would discard those rows, since comparing a null status to a literal produces an unknown truth value."
+    },
+    {
+      "split": "fit",
+      "domain": "agentic",
+      "language": "en",
+      "text": "A ceramic bowl arrived in three fragments. The largest piece bore a faint mark near its foot, easily missed under the dust left by the packing straw. With permission from the conservator, I photographed each fragment beside a ruler and placed a folded card with its temporary number in the corner of the frame. Later, the database returned two possible matches for the maker's mark. One workshop had closed before the date of the excavation, but that alone could not rule it out. We recorded both possibilities in the catalogue and asked the collections team to compare the glaze with two signed examples in storage.The matching photographs are filed under the bowl's temporary number."
+    },
+    {
+      "split": "fit",
+      "domain": "multilingual",
+      "language": "ja",
+      "text": "港の待合室には、昔の航路を描いた大きな地図が掛かっている。島の子どもたちは船を待つ間、指で青い線をたどり、今はもう船が寄らない小さな入り江の名前を覚えた。ある朝、掃除をしていた私は地図の隅に細い鉛筆の線を見つけた。海の真ん中で急に曲がり、灯台の裏まで続いている。夕方、漁から戻った叔父に尋ねると、冬の風が強い日にだけ使う近道だと言って笑った。次の休みには一緒にその道を通ってみようと思う。船の予約はもう済ませた。"
+    },
+    {
+      "split": "fit",
+      "domain": "math",
+      "language": "fr",
+      "text": "Une urne contient cinq billes rouges, trois bleues et deux vertes. On tire deux billes successivement sans remettre la première. Quelle est la probabilité de tirer deux billes de la même couleur ? Il existe 10 × 9 = 90 couples ordonnés possibles. Pour les rouges on trouve 5 × 4 = 20 couples, pour les bleues 3 × 2 = 6 et pour les vertes 2 × 1 = 2. La probabilité cherchée vaut donc 28/90, soit 14/45. Si la première bille était remise dans l'urne, les deux tirages deviendraient indépendants et le résultat serait différent."
+    },
+    {
+      "split": "fit",
+      "domain": "code",
+      "language": "en",
+      "text": "In Rust, let the caller decide what to do with a missing delimiter. Borrow both fields directly from the original string so that a successful parse needs no extra allocation.\n\nfn label(line: &str) -> Option<(&str, &str)> {\n    let (key, value) = line.split_once('=')?;\n    let key = key.trim();\n    if key.is_empty() {\n        return None;\n    }\n    Some((key, value.trim()))\n}\n\nassert_eq!(label(\" unit = kg \"), Some((\"unit\", \"kg\")));\nassert_eq!(label(\" formula = a=b \"), Some((\"formula\", \"a=b\")));\nassert_eq!(label(\" = empty\"), None);\n\nThe second check makes sure additional equals signs stay in the value."
+    },
+    {
+      "split": "fit",
+      "domain": "agentic",
+      "language": "en",
+      "text": "For the community bus timetable, start with the spreadsheet supplied by the depot. The weekday tab contains an extra column for school holidays. Keep that column separate until you know the travel date. In the route planner I searched for departures from Mill Lane after half past seven and ticked the box for step-free boarding. Three journeys appeared, although only one reached the clinic before nine. I checked the stop map because the clinic entrance had recently moved to the east side of the building. The shortest accessible path now begins at Library Square. A useful printed itinerary should show that stop in bold and include the distance from the shelter to the entrance.I included a smaller inset showing the dropped kerb."
+    },
+    {
+      "split": "fit",
+      "domain": "multilingual",
+      "language": "ar",
+      "text": "حين انتقلت المكتبة إلى بيت قديم في آخر الحي، بقيت ساعة الحائط فوق الباب تعمل على توقيت المدرسة التي كانت تشغل المكان من قبل. في الثامنة من كل صباح كان جرسها يوقظ القط النائم بين الصحف. اقترح بعض الزوار نقلها إلى المخزن، لكن أمينة المكتبة قررت أن تسأل الأطفال أولاً. رسم أحدهم سلماً طويلاً يصل إلى عقرب الدقائق، وكتب آخر قصة قصيرة عن قط يتعلم قراءة الوقت. وفي نهاية الأسبوع علقت الأمينة الرسوم تحت الساعة وتركت الجرس يعلن بداية يوم جديد. وفي المساء صار بعض الآباء يمرون ليروا أعمال أبنائهم بعد انتهاء العمل."
+    },
+    {
+      "split": "fit",
+      "domain": "math",
+      "language": "en",
+      "text": "Consider the sequence defined by a₁ = 3 and aₙ₊₁ = 2aₙ + 5. To remove the constant term, set bₙ = aₙ + 5. Then bₙ₊₁ = 2(aₙ + 5) = 2bₙ, and b₁ = 8. This is a geometric progression with ratio two. It follows that aₙ = 8 · 2ⁿ⁻¹ − 5. For n = 4 the formula gives 59. Starting from 3 and applying the original rule three times produces 11, 27 and 59, which confirms the indexing."
+    },
+    {
+      "split": "fit",
+      "domain": "code",
+      "language": "es",
+      "text": "Para agrupar mediciones por día podemos usar un diccionario cuyas claves sean fechas. El siguiente ejemplo recibe pares de fecha y temperatura y conserva el valor más alto observado en cada jornada.\n\ndef maximas(lecturas):\n    resultado = {}\n    for fecha, grados in lecturas:\n        dia = fecha.date()\n        if dia not in resultado or grados > resultado[dia]:\n            resultado[dia] = grados\n    return resultado\n\nNo conviene iniciar cada máximo en cero, porque en invierno todas las lecturas podrían ser negativas. Si los sensores envían horas de zonas distintas, hay que convertirlas a la hora local de la estación antes de extraer la fecha."
+    },
+    {
+      "split": "fit",
+      "domain": "agentic",
+      "language": "fr",
+      "text": "La responsable de la salle de répétition m'a demandé de réserver deux heures pour le quatuor jeudi prochain. Sur le calendrier partagé, le créneau de quinze heures semblait libre, mais une note indiquait que le piano devait être accordé cet après-midi. J'ai consulté la fiche du technicien et trouvé une intervention prévue de quatorze heures à seize heures trente. Il reste une possibilité à partir de dix-sept heures, juste avant la fermeture du bâtiment. J'ai préparé un message pour proposer cet horaire aux quatre musiciens. Dès que tous auront confirmé leur disponibilité, je pourrai inscrire la réservation et demander la clé à l'accueil."
+    },
+    {
+      "split": "fit",
+      "domain": "multilingual",
+      "language": "hi",
+      "text": "बरसात के बाद पहाड़ी रास्ते पर चलना मुश्किल था। दादी ने बाँस की एक छड़ी ली और सबसे आगे चलने लगीं। मोड़ पर पहुँचकर उन्होंने मुझे मिट्टी में बने दो छोटे निशान दिखाए। मुझे लगा कोई बिल्ली यहाँ से गुज़री है, मगर दादी ने पास के पेड़ की ओर इशारा किया। उसकी निचली डाल पर एक गिलहरी अखरोट छिपाने में व्यस्त थी। जब हम शाम को लौटे तो उस जगह नन्हे पंजों के इतने निशान थे कि मैं गिनते हुए थक गया।"
+    },
+    {
+      "split": "fit",
+      "domain": "math",
+      "language": "es",
+      "text": "Dos ciclistas salen a las ocho de la mañana desde puntos separados por 96 kilómetros y avanzan uno hacia el otro. El primero mantiene una velocidad de 18 km/h y el segundo de 14 km/h. Cada hora la distancia entre ambos se reduce en 32 kilómetros. Dividimos 96 entre 32 y obtenemos tres horas de viaje. Se encontrarán a las once, siempre que ninguno haga una pausa. El primer ciclista habrá recorrido 54 kilómetros y el segundo 42. La suma de esas dos distancias coincide con la separación inicial y permite comprobar que ambos llegan al mismo punto."
+    },
+    {
+      "split": "fit",
+      "domain": "code",
+      "language": "en",
+      "text": "An SVG sparkline needs points with evenly spaced x coordinates. For a series of one sample, draw the point in the middle. For an empty array, omit the polyline.\n\nfunction points(values, width, height) {\n  if (!values.length) return \"\";\n  const step = values.length > 1 ? width / (values.length - 1) : 0;\n  return values.map((v, i) => {\n    const x = values.length === 1 ? width / 2 : i * step;\n    const y = height * (1 - v);\n    return [x, y].join(\",\");\n  }).join(\" \");\n}\n\nThe vertical formula assumes that each value lies in the closed interval from zero to one."
+    },
+    {
+      "split": "fit",
+      "domain": "agentic",
+      "language": "en",
+      "text": "A folded paper map can survive years of use if the creases alternate direction. Spread the sheet across a clean table with the printed side facing down. Align the corners along the short edge and press only the middle of the fold at first. Open the sheet again and bring each outer edge towards the centre. You should now have four panels of equal width. Turn the map over before folding it across its length. When the panels line up, run a smooth wooden spoon along each crease. A small triangle of coloured paper glued to the outside corner helps you find the starting panel quickly, even when wearing gloves on a windy hillside.Store the map in a dry pocket between walks."
+    },
+    {
+      "split": "fit",
+      "domain": "multilingual",
+      "language": "es",
+      "text": "Para reparar una silla de mimbre conviene empezar por el respaldo. Moja las tiras nuevas durante unos minutos y deja que escurran sobre una toalla. Mientras tanto, haz una foto del tejido original desde ambos lados. Así podrás seguir el recorrido de cada hebra cuando retires la parte rota. Sujeta los extremos con pinzas de madera para evitar marcas. Si notas que una tira se abre al doblarla, vuelve a humedecerla y espera antes de continuar. El asiento debe quedar algo flexible al terminar, porque las fibras se tensan al secarse y podrían deformar el marco si se aprietan demasiado."
+    },
+    {
+      "split": "fit",
+      "domain": "math",
+      "language": "en",
+      "text": "A rectangular plot borders a straight canal. Only the other three sides need fencing, and the gardener has 84 metres available. Write x for the length of each side perpendicular to the water. The remaining side measures 84 − 2x, so the area is A(x) = 84x − 2x². Completing the square gives A(x) = 882 − 2(x − 21)². The squared term cannot be negative. Its minimum occurs at x = 21, which lies inside the allowed interval from zero to 42 metres. The largest possible area is therefore 882 square metres, achieved with dimensions 21 metres by 42 metres."
+    },
+    {
+      "split": "fit",
+      "domain": "code",
+      "language": "fr",
+      "text": "Cette petite fonction en langage C cherche le premier octet différent de zéro dans un tampon. Elle renvoie la taille du tampon lorsque tous les octets sont nuls.\n\n#include <stddef.h>\n\nsize_t premier_octet(const unsigned char *p, size_t taille)\n{\n    size_t i = 0;\n    while (i < taille && p[i] == 0) {\n        ++i;\n    }\n    return i;\n}\n\nL'ordre des deux conditions est important. Le langage garantit que la seconde expression ne sera évaluée que si la première est vraie. Même pour une taille nulle, la fonction évite ainsi toute lecture en dehors du tampon."
+    },
+    {
+      "split": "fit",
+      "domain": "agentic",
+      "language": "en",
+      "text": "I am comparing two versions of an exhibition catalogue. The editor remembers changing a caption on page twelve, and the printer says the latest file contains no changes. In the document viewer I turned on side-by-side comparison and disabled the option that ignores punctuation. The first difference was a comma in the artist's birthplace. The second was a revised year under a photograph, now on page thirteen because an earlier paragraph had grown by two lines. The page count stayed the same. I saved a marked copy under a new name and wrote down the photograph's catalogue number so that the printer can locate the correction even if another layout change moves the image again."
+    },
+    {
+      "split": "fit",
+      "domain": "multilingual",
+      "language": "ja",
+      "text": "駅前のパン屋では、昼の十二時になると焼き上がった食パンを窓際に並べます。まだ温かいうちに切ると生地がつぶれてしまうので、お客様には少しお待ちいただいています。先週から、その待ち時間に読める短い新聞を作り始めました。近所の公園で咲いた花の写真や、店員が試したサンドイッチの作り方を載せています。昨日は常連のお客様が、子どもの頃に食べた甘い豆パンについて手紙を書いてくださいました。次の号で紹介する予定です。手紙の下に、祖母から教わったというあんの煮方も小さな字で書いてありました。"
+    },
+    {
+      "split": "fit",
+      "domain": "math",
+      "language": "en",
+      "text": "To find the inverse of 19 modulo 43, first divide 43 by 19 to obtain a remainder of 5. Next write 19 = 3 × 5 + 4 and 5 = 4 + 1. Reversing the steps gives 1 = 5 − 4 = 4 × 5 − 19. Substitute 5 = 43 − 2 × 19 to obtain 1 = 4 × 43 − 9 × 19. The coefficient of 19 is −9, which represents the same residue as 34 modulo 43. Indeed 19 × 34 = 646, and taking away 15 copies of 43 leaves 1."
+    },
+    {
+      "split": "fit",
+      "domain": "code",
+      "language": "en",
+      "text": "Here is a TypeScript union for the state of an audio clip. The player can display the duration only when the clip has loaded successfully.\n\ntype Clip =\n  | { kind: \"waiting\" }\n  | { kind: \"ready\", seconds: number }\n  | { kind: \"error\", reason: string };\n\nfunction caption(clip: Clip): string {\n  switch (clip.kind) {\n    case \"waiting\": return \"Loading audio\";\n    case \"ready\": return Math.round(clip.seconds) + \" s\";\n    case \"error\": return \"Unavailable: \" + clip.reason;\n  }\n}\n\nIf another state is added later, strict null checks will flag the missing return path until the switch handles it."
+    },
+    {
+      "split": "fit",
+      "domain": "agentic",
+      "language": "es",
+      "text": "Tengo que organizar los recibos de un viaje en tren con dos transbordos. En la carpeta de descargas aparecen cuatro archivos, pero uno es la confirmación de una reserva que se anuló el mismo día. Para evitar contar dos veces el mismo gasto, abrí el historial de compras y comparé el número de cada billete con el que figura en el recibo correspondiente. Encontré el reembolso en una línea separada del extracto. Guardé los tres recibos válidos por orden de salida y añadí una nota con el importe devuelto. Antes de cerrar el informe quiero revisar si el suplemento de bicicleta ya está incluido en el último tramo."
+    },
+    {
+      "split": "fit",
+      "domain": "multilingual",
+      "language": "fr",
+      "text": "J'ai essayé de reproduire la couleur du lac avec trois tubes de peinture. Le bleu pur donnait une surface trop lisse, presque métallique. Une pointe de jaune suffisait à faire apparaître les reflets des peupliers, mais au centre de la toile il manquait encore quelque chose. Ma voisine a entrouvert les volets et la lumière a changé. En regardant les nuages glisser sur l'eau, j'ai compris que je pouvais laisser des morceaux de toile vierge. Ce sont ces petits espaces blancs qui donnent aujourd'hui aux visiteurs l'impression que le vent souffle au milieu du tableau."
+    },
+    {
+      "split": "fit",
+      "domain": "math",
+      "language": "ja",
+      "text": "半径が六センチメートルの円形の紙を、中心角が百二十度になるように切り取ります。この扇形を丸めて、二本の直線の部分がちょうど重なるように円すいを作りました。底面の半径はいくつでしょうか。元の円の周の長さは十二πセンチメートルです。扇形の弧の長さはその三分の一で、四πセンチメートルになります。この弧が底面の円周にあたります。したがって、四πを二πで割れば半径は二センチメートルと求められます。紙の厚さやのりしろは考えないものとします。円すいの母線は元の半径と同じ長さです。"
+    },
+    {
+      "split": "fit",
+      "domain": "code",
+      "language": "en",
+      "text": "In a shell script, a filename that contains spaces must travel through the loop as one argument. To list the size of each plain text file in the current directory, use the shell's own pattern expansion.\n\n#!/bin/sh\nfor file in ./*.txt; do\n    [ -f \"$file\" ] || continue\n    count=$(wc -c < \"$file\") || exit 1\n    printf '%s\\t%s\\n' \"$count\" \"$file\"\ndone\n\nThe file test also handles a directory with no matching entries. Redirecting the file into wc makes the output contain only the count, leaving the formatting of the filename to printf."
+    },
+    {
+      "split": "fit",
+      "domain": "agentic",
+      "language": "en",
+      "text": "The baker asked whether the ovens were cooling at the same rate overnight. I exported the temperature readings for both ovens and inspected the sampling intervals. The newer sensor recorded a value every minute, while the older unit recorded one every five minutes. I aligned the clocks using the maintenance log and plotted the temperatures at their shared timestamps. There was a gap of twenty minutes in the second series when a battery was replaced. I left the gap visible on the graph. For the rest of the night the curves ran almost parallel, except near the loading door, where a delivery at four in the morning briefly lowered the temperature of the smaller oven.Both ovens reached room temperature by sunrise."
+    },
+    {
+      "split": "fit",
+      "domain": "multilingual",
+      "language": "ar",
+      "text": "كيف يمكن لراكب الدراجة أن يعرف اتجاه الريح في شارع تحيط به المباني من الجانبين؟ في أول جولة لي كنت أنظر إلى أعلام المتاجر، ثم اكتشفت أن الهواء يدور قرب الزوايا فيحرك الأعلام في اتجاهات مختلفة. نصحني صديق يعمل في الميناء أن أراقب سطح القناة عندما أعبر الجسر. هناك تتشكل خطوط رفيعة على الماء، وتبدو الجهة المواجهة للريح أكثر خشونة. منذ ذلك اليوم أختار طريق العودة عبر الأزقة الضيقة إذا رأيت الأمواج الصغيرة تقترب من الرصيف الحجري."
+    },
+    {
+      "split": "fit",
+      "domain": "math",
+      "language": "en",
+      "text": "The mean of eight observations is 14. One entry was copied as 31 instead of 13. To recover the correct mean, reconstruct the reported total first. Eight times 14 gives 112. The copying error inflated that total by 31 − 13 = 18, so the corrected total is 94. Dividing by eight gives a mean of 11.75. We cannot use the same information to correct the median. For example, the other seven values might all lie below 13, or some could lie between 13 and 31. Moving the mistaken observation across the middle of the sorted list can change which two values determine the median."
+    },
+    {
+      "split": "fit",
+      "domain": "code",
+      "language": "en",
+      "text": "In Go, use an explicit boolean to distinguish a valid zero reading from a missing one. The function below returns the minimum value of a nonempty slice.\n\nfunc Lowest(values []int) (int, bool) {\n    if len(values) == 0 {\n        return 0, false\n    }\n    best := values[0]\n    for _, value := range values[1:] {\n        if value < best {\n            best = value\n        }\n    }\n    return best, true\n}\n\nif low, ok := Lowest([]int{9, 0, 7}); ok {\n    fmt.Println(\"lowest reading\", low)\n}\n\nSlicing from index one avoids comparing the first element with itself."
+    },
+    {
+      "split": "fit",
+      "domain": "agentic",
+      "language": "en",
+      "text": "When I opened the box of postcards, the scent of cedar still clung to the thread around each bundle. Some cards carried a single sentence about the weather. Others had writing so small that I needed the magnifying glass from my sewing kit to follow it. The most interesting card showed a railway bridge still under construction. Someone had drawn a little red arrow above a worker standing on the scaffolding. On the back, in a hand I recognised from all our birthday envelopes, my aunt had written that she would be home in time for the apple harvest. I slipped the card into a clear sleeve and took it downstairs to show my father."
+    },
+    {
+      "split": "fit",
+      "domain": "multilingual",
+      "language": "hi",
+      "text": "हमारे कस्बे में मिट्टी के बर्तन बनाने वाले कारीगर हर सर्दी में एक खुली कार्यशाला लगाते हैं। इस बार मैंने चाक पर छोटी कटोरी बनाने की कोशिश की। पहले तो मिट्टी मेरी उँगलियों के साथ घूमने के बजाय बाहर की ओर खिसक गई। पास बैठी रमा ने बताया कि दोनों कोहनियाँ घुटनों पर टिकाकर रखने से हाथ स्थिर रहते हैं। दूसरी बार कटोरी बन गई, हालाँकि एक किनारा दूसरे से ऊँचा रह गया। अब उसी कटोरी में मैं अपनी मेज़ पर रंगीन बटन रखती हूँ।"
+    },
+    {
+      "split": "fit",
+      "domain": "math",
+      "language": "en",
+      "text": "A smooth curve passes through the point (2, 7) and has derivative f′(x) = 3x² − 4x + 1 everywhere. Integrating term by term yields f(x) = x³ − 2x² + x + C. Evaluate at x = 2 to obtain 7 = 8 − 8 + 2 + C, so C = 5. The tangent at x = 2 has slope 12 − 8 + 1 = 5. Using the point supplied in the question, its equation is y − 7 = 5(x − 2). Rearranging gives y = 5x − 3."
+    },
+    {
+      "split": "fit",
+      "domain": "code",
+      "language": "ja",
+      "text": "日付ごとの予約件数を集計するとき、キャンセルされた予約を数えないようにします。次の SQL では、会場と開催日の組み合わせごとに一行を返します。\n\nSELECT room_id, event_day, COUNT(*) AS total\nFROM bookings\nWHERE cancelled_at IS NULL\nGROUP BY room_id, event_day\nHAVING COUNT(*) >= 4\nORDER BY event_day, room_id;\n\n集計する前の条件は WHERE に書き、集計が終わってから判定する条件は HAVING に書きます。すべての予約が取り消された会場も表示したい場合は、会場の一覧と日付の表から対象となる組み合わせを先に作っておくと便利です。"
+    },
+    {
+      "split": "fit",
+      "domain": "agentic",
+      "language": "en",
+      "text": "A colleague needs a list of library branches with a working colour printer. The equipment directory lists every installed machine, including those waiting for parts. I filtered by device type and joined the results to the maintenance table using the serial number. Two printers had open repair tickets. One had already passed a test print, but the technician had left a note saying that the paper tray was still jammed. I marked both machines as unavailable pending confirmation. I then checked the opening hours for the remaining branches and sorted them by walking distance from the station. The closest branch opens at noon on Wednesdays, a detail worth mentioning in the reply.The next one stays open all morning."
+    },
+    {
+      "split": "fit",
+      "domain": "multilingual",
+      "language": "zh",
+      "text": "山里的小站每天只有两班列车停靠。清晨，站长会把一块黑板搬到月台上，用粉笔写下今天能在山谷里看到的鸟。黑板旁边挂着一副旧望远镜，镜带上缝着一小块蓝布。去年春天，一位常来拍照的旅客发现，两只燕子在屋檐下筑了巢。为了让候车的人看清幼鸟，他在长椅后面画了两个脚印。现在，只要站在那两个脚印上抬头看，就能发现燕子进进出出的身影。雨天没有人用望远镜，站长就把它收进抽屉里。等到傍晚最后一班车开走，他才把今天的观察记录抄进本子里。"
+    },
+    {
+      "split": "fit",
+      "domain": "math",
+      "language": "ar",
+      "text": "لدى بائع ثلاث علب من التمر، في كل علبة أربعة وعشرون كيلوغراماً. يريد أن يوزع الكمية كلها على أكياس وزن الواحد منها ثلاثة أرباع كيلوغرام. نحسب أولاً الوزن الإجمالي فنجد أنه يساوي ثلاثة أمثال أربعة وعشرين، أي اثنين وسبعين كيلوغراماً. نقسم هذا العدد على الكسر ٣/٤، وهذا يكافئ ضربه في ٤/٣. نحصل بذلك على ستة وتسعين كيساً. ويمكن التحقق من النتيجة بتجميع كل أربعة أكياس معاً، إذ تزن المجموعة الواحدة ثلاثة كيلوغرامات، وتزن المجموعات الأربع والعشرون اثنين وسبعين كيلوغراماً بالضبط."
+    },
+    {
+      "split": "fit",
+      "domain": "code",
+      "language": "en",
+      "text": "A Java record makes a convenient immutable key for a grid of theatre seats. Include both coordinates so that two chairs sharing a row do not collide in the booking map.\n\nrecord Seat(int row, int column) {\n    Seat {\n        if (row < 1 || column < 1) {\n            throw new IllegalArgumentException(\"Seat numbers start at one\");\n        }\n    }\n}\n\nMap<Seat, String> guests = new HashMap<>();\nguests.put(new Seat(3, 8), \"Priya\");\nString name = guests.get(new Seat(3, 8));\n\nThe lookup works because the generated equality and hash methods compare the values of the components, even though the calls created different objects."
+    },
+    {
+      "split": "fit",
+      "domain": "agentic",
+      "language": "ar",
+      "text": "وصلتنا رسالة من فريق المسرح يطلب فيها نسخة من ملصق العرض الأول لاستخدامها في برنامج الموسم الجديد. فتحت فهرس الصور وبحثت باسم المخرج، فظهرت ثلاث نسخ متشابهة لا تحمل أي منها تاريخاً واضحاً. لاحظت أن اسم الممثل الذي أدى دور الحارس يختلف في النسخة الثالثة. راجعت دفتر البروفات وتبين أن هذا الممثل انضم إلى الفرقة بعد العرض الأول بشهرين. استبعدت تلك النسخة وطلبت من المصمم أن يقارن لون الحبر في النسختين الباقيتين بالعينة المحفوظة في أرشيف المطبعة قبل اختيار الصورة النهائية."
+    },
+    {
+      "split": "fit",
+      "domain": "multilingual",
+      "language": "de",
+      "text": "Im Keller des alten Theaters lag eine Kiste mit Schuhen, die alle nur für den linken Fuß bestimmt waren. Als wir die Ausstellung vorbereiteten, hielten wir das zunächst für einen Fehler beim Umzug. Dann entdeckte eine Kollegin unter dem Deckel einen vergilbten Zettel mit dem Namen eines Puppenspielers. Auf den Fotos seiner letzten Vorstellung konnte man deutlich sehen, wie er die Schuhe an langen Stäben über die Bühne führte. Hinter dem Vorhang saßen drei Musiker und begleiteten jeden Schritt mit einem anderen Geräusch. Für die Eröffnung haben wir eine kurze Aufnahme dieses ungewöhnlichen Tanzes gefunden."
+    },
+    {
+      "split": "fit",
+      "domain": "math",
+      "language": "en",
+      "text": "A surveyor represents two paths by the vectors u = (4, −2) and v = (3, 6). Their dot product is 4 × 3 + (−2) × 6 = 0, hence the paths are perpendicular. The parallelogram they span is a rectangle. Its area can be computed with a determinant, |4 × 6 − (−2) × 3| = 30. The side lengths are √20 and √45, whose product is √900 = 30, as expected. Reversing one path would change the sign of the determinant while preserving both lengths, so the absolute area would remain unchanged."
+    },
+    {
+      "split": "fit",
+      "domain": "code",
+      "language": "en",
+      "text": "A binary search can find the insertion point before the first item whose price meets a threshold. Use a half-open range so the returned index may equal the array length.\n\ndef lower_price(prices, threshold):\n    lo, hi = 0, len(prices)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if prices[mid] < threshold:\n            lo = mid + 1\n        else:\n            hi = mid\n    return lo\n\nassert lower_price([2, 5, 5, 9], 5) == 1\nassert lower_price([8, 11, 24], 25) == 3\n\nThe algorithm assumes nondecreasing prices and never changes the input list."
+    },
+    {
+      "split": "fit",
+      "domain": "agentic",
+      "language": "en",
+      "text": "Before the volunteer shift begins, check the return box under the counter for borrowed binoculars. Use the small number engraved beside the hinge to find the matching record in the equipment register. If a strap is missing, record that detail in the condition field and put the binoculars in the blue tray for inspection. A return can be recorded even when the network is unavailable. The tablet saves the entry locally and shows a grey clock next to the serial number. At the end of the shift, reconnect to the visitor centre network and wait until every clock has turned into a green tick before handing over the tablet.Any remaining grey clock means an entry still needs attention."
+    },
+    {
+      "split": "selection",
+      "domain": "multilingual",
+      "language": "hi",
+      "text": "पुरानी रेल पटरी के किनारे जो ज़मीन बरसों खाली पड़ी थी, वहाँ अब सब्ज़ियों का बगीचा है। शनिवार की सुबह मैं वहाँ धनिया बोने गई तो देखा कि किसी ने क्यारियों के बीच पत्थर की छोटी पट्टियाँ लगा दी हैं। हर पट्टी पर पौधे का स्थानीय नाम और बीज बोने का महीना लिखा था। माली ने बताया कि ये पट्टियाँ पास के स्कूल के बच्चों ने बनाई हैं। उन्होंने अपने घर के बुज़ुर्गों से पूछकर ऐसे नाम भी खोज निकाले थे जो अब बाज़ार में सुनाई नहीं देते।"
+    },
+    {
+      "split": "selection",
+      "domain": "math",
+      "language": "es",
+      "text": "En una librería se aplica primero un descuento del veinte por ciento y después otro del diez por ciento sobre el precio ya rebajado. Una novela cuesta al final 18 euros. Si llamamos p al precio original, la primera rebaja lo deja en 0,8p y la segunda en 0,9 × 0,8p = 0,72p. Al dividir 18 entre 0,72 se obtiene un precio inicial de 25 euros. La tienda ha descontado siete euros en total. Esa cantidad representa el 28% del precio original, pues el segundo descuento se calcula sobre una base menor que el primero."
+    },
+    {
+      "split": "selection",
+      "domain": "code",
+      "language": "en",
+      "text": "A Ruby enumerator can turn a list of station names into the consecutive legs of a journey. The block handed to each_cons sees a sliding pair of names.\n\ndef legs(stations)\n  stations.each_cons(2).map do |origin, destination|\n    { from: origin, to: destination }\n  end\nend\n\nroute = [\"Harbour\", \"Museum\", \"Gardens\"]\nlegs(route).each_with_index do |leg, i|\n  puts \"#{i + 1}. #{leg[:from]} to #{leg[:to]}\"\nend\n\nThe middle station appears twice, once as an arrival and once as a departure. A journey containing a single station yields an empty array of legs."
+    },
+    {
+      "split": "selection",
+      "domain": "agentic",
+      "language": "en",
+      "text": "The radio producer wants a thirty-second excerpt from a conversation with a beekeeper. I searched the transcript for the word orchard and found three matches. The second led to a clear description of blossom opening after a cold spring. In the audio editor I placed the start marker just after the presenter finished speaking and the end marker after a short laugh. The selection lasted thirty-four seconds. Removing a repeated question brought it below the limit without cutting a sentence in half. I kept the original recording untouched and exported the excerpt as a separate file. The production notes include both time codes so an editor can reconstruct the selection from the source.The full interview runs for about an hour."
+    },
+    {
+      "split": "selection",
+      "domain": "multilingual",
+      "language": "fr",
+      "text": "À la fin du mois de janvier, les habitants de la rue des Tilleuls ont reçu une enveloppe sans timbre. Elle contenait un morceau de papier quadrillé et une invitation à dessiner la vue depuis leur cuisine. Le samedi suivant, les dessins ont été assemblés sur le mur du café. On y voyait le même toit rouge sous onze angles différents, un chat tigré qui semblait vivre dans plusieurs appartements et, tout au fond, la silhouette d'une grue. Il a fallu déplacer deux tables pour faire de la place aux enfants qui voulaient ajouter leur balcon à cette carte improvisée."
+    },
+    {
+      "split": "selection",
+      "domain": "math",
+      "language": "en",
+      "text": "Suppose a frog may jump either one or three stones at a time along a straight path. In how many different orders can it cover exactly seven stones? Let F(n) count ways to travel a distance n. The final jump comes from distance n − 1 or n − 3, and these cases are disjoint. Thus F(n) = F(n − 1) + F(n − 3), with F(0) = 1 and F(k) = 0 for negative k. For distances one through seven the counts are 1, 1, 2, 3, 4, 6 and 9. The empty journey is counted once to allow a single jump from the starting point."
+    },
+    {
+      "split": "selection",
+      "domain": "code",
+      "language": "en",
+      "text": "A stylesheet can let the browser decide how many tiles fit in each row while keeping narrow screens free of horizontal scrolling.\n\n.gallery {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));\n  gap: 1rem;\n}\n.gallery img {\n  width: 100%;\n  aspect-ratio: 4 / 3;\n  object-fit: cover;\n  display: block;\n}\n\nThe inner minimum prevents a tile from growing wider than its container when the viewport is small. Using cover crops the picture to the requested shape. Choose contain instead if every part of the picture needs to be visible."
+    },
+    {
+      "split": "selection",
+      "domain": "agentic",
+      "language": "ja",
+      "text": "古い写真を整理していたところ、同じ日に撮ったはずの写真が二つの月に分かれて保存されていました。まず撮影時刻とファイルを取り込んだ時刻を別々の列に表示し、時計の写っている一枚を探しました。駅の時計は午後三時を指していますが、カメラの記録では午前六時です。旅行から帰ったあとも時計の設定を戻していなかったようです。元の写真はそのまま残し、複製した十枚だけ時差を補正して、行程表の順番と合うかどうかを確かめました。修学旅行の集合写真まで一日ずれていたので、先生にも念のため連絡しました。日付の確認が終わり次第、記念の冊子を印刷する予定です。"
+    },
+    {
+      "split": "selection",
+      "domain": "multilingual",
+      "language": "ar",
+      "text": "يبدأ موسم قطف الزيتون قبل أن تتغير ألوان الأوراق في الجبال البعيدة. نفرش قطع القماش تحت الأغصان ونضع السلال الفارغة في الظل. كانت جدتي تحمل معها دفتراً صغيراً تسجل فيه عدد السلال التي تعطيها كل شجرة، وتضع دائرة بقلم أحمر حول أسماء الأشجار التي تحتاج إلى تقليم. عثرت على الدفتر هذا العام في صندوق الخياطة، وعندما قارنت الأرقام القديمة بمحصول اليوم فوجئت بأن أصغر شجرة في طرف الحقل أصبحت أغزرها ثمراً. طلب مني أبي أن أترك صفحة فارغة للموسم القادم."
+    },
+    {
+      "split": "selection",
+      "domain": "math",
+      "language": "en",
+      "text": "A cylindrical tank has an internal radius of 0.8 metres. Water enters at 12 litres per minute and leaves through a drain at 4 litres per minute. How long will it take the water to rise by 20 centimetres? The required volume is π × 0.8² × 0.2 = 0.128π cubic metres. Each cubic metre holds a thousand litres, so we need 128π litres. With a net inflow of eight litres per minute, the time is 16π minutes, or approximately 50 minutes and 16 seconds. This calculation assumes that both flow rates stay constant throughout the filling period."
+    },
+    {
+      "split": "selection",
+      "domain": "code",
+      "language": "en",
+      "text": "Can a single pass through a sequence detect the first repeat? Keep the values already encountered in a set. In Swift, the return value of insert tells us whether it added a new element.\n\nfunc firstRepeat<T: Hashable>(_ items: [T]) -> T? {\n    var seen = Set<T>()\n    for item in items {\n        if !seen.insert(item).inserted {\n            return item\n        }\n    }\n    return nil\n}\n\nlet example = firstRepeat([\"elm\", \"oak\", \"ash\", \"oak\", \"elm\"])\n\nThe result is oak. Although elm occurs earlier in the array, its second appearance comes after the second appearance of oak."
+    },
+    {
+      "split": "selection",
+      "domain": "agentic",
+      "language": "en",
+      "text": "Every spring the river carries a different collection of seeds onto the gravel bank below our house. A few settle in cracks where old willow roots have trapped a layer of mud. Most wash away again when the snow melts higher up the valley. Last year a single sunflower grew beside the measuring post. By August it was tall enough to shade the brass plate that marks the highest flood anyone in the village can remember. When the head grew heavy and bent towards the ground, my neighbour tied the stem to a stick. The finches arrived the next morning and spent the rest of the week scattering the seeds across the path.One seed even sprouted in a boot."
+    },
+    {
+      "split": "selection",
+      "domain": "multilingual",
+      "language": "ja",
+      "text": "市民会館で初めて字幕付きの映画を上映した日、客席の一番後ろに小さな机を置いた。上映が終わったら、読みにくかった箇所を教えてもらうためだ。何人かは文字の大きさについて書いてくれたが、一番多かったのは川の音に関する意見だった。画面には橋しか映っていない場面で、水の流れが急に速くなることを知りたいという。担当者は録音を聞き直し、次の上映では音が変わる瞬間に短い説明を加えた。普段は音に頼って物語を追う私にとっても、この工夫は思いがけない発見だった。主人公が慌てて橋を渡る理由がようやく分かったのだ。"
+    },
+    {
+      "split": "selection",
+      "domain": "math",
+      "language": "hi",
+      "text": "एक दुकान में सफेद और नीली कुल छत्तीस पतंगें थीं। दुकानदार ने आठ सफेद पतंगें बेच दीं और चार नई नीली पतंगें खरीद लीं। अब दोनों रंगों की पतंगों की संख्या बराबर है। पहले सफेद पतंगें कितनी थीं? बदलाव के बाद दुकान में कुल बत्तीस पतंगें बचीं। चूँकि दोनों रंग बराबर संख्या में हैं, इसलिए अब सोलह सफेद पतंगें हैं। बेची गई आठ पतंगें वापस जोड़ने पर शुरू की संख्या चौबीस मिलती है। बाकी बारह पतंगें नीली थीं, जिनमें चार जोड़ें तो सोलह हो जाती हैं।"
+    },
+    {
+      "split": "selection",
+      "domain": "code",
+      "language": "en",
+      "text": "A short R function can centre each numeric column of a matrix without a loop over the rows. For columns containing missing observations, compute the mean from the available entries.\n\ncentre_columns <- function(x) {\n  stopifnot(is.matrix(x), is.numeric(x))\n  offsets <- colMeans(x, na.rm = TRUE)\n  sweep(x, MARGIN = 2, STATS = offsets, FUN = \"-\")\n}\n\nsample_data <- matrix(c(1, 3, 5, 4, NA, 8), nrow = 3)\nprint(centre_columns(sample_data))\n\nThe first column becomes negative two, zero and two. The middle observation of the second column remains missing after the transformation."
+    },
+    {
+      "split": "selection",
+      "domain": "agentic",
+      "language": "en",
+      "text": "An organiser asked me to estimate how many folding tables would fit in the courtyard for a book exchange. The building plan showed a rectangle interrupted by two trees, a drain and the outward swing of a pair of doors. I copied the outline onto squared paper, marked the doorway clearance and drew a continuous path from the entrance to the reading room. Then I cut paper rectangles to the same scale as the tables. The first arrangement left too little room for people to browse both sides. By turning the middle row through a right angle I could fit six tables comfortably and keep the drain accessible in case it rained.I sent the organiser a photograph of the proposed layout."
+    }
+  ]
+}

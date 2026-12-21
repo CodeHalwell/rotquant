@@ -1,0 +1,28 @@
+{
+  "draft_sha256": "a2138406dfbae4cd7d2fdf6ea617cefa48863858169540b1fe674de4b9c92c8e",
+  "kernels": [
+    {
+      "base": 0.045528854010626674,
+      "seconds": 0.045528854010626674,
+      "threads": 64,
+      "variant": "base",
+      "width": 1
+    },
+    {
+      "base": 0.05754645849810913,
+      "seconds": 0.05754645849810913,
+      "threads": 64,
+      "variant": "base",
+      "width": 2
+    },
+    {
+      "base": 0.10221508351969533,
+      "seconds": 0.0781348334858194,
+      "threads": 128,
+      "variant": "base",
+      "width": 4
+    }
+  ],
+  "threshold": 0.4,
+  "wide": 0.55
+}

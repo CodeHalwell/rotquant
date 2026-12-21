@@ -165,7 +165,7 @@ def verify_serving(model, ids, policy, check):
     if any(m.fallback or m._fp_cache is not None for m in layers):
         raise ValueError("unwanted dense entropy fallback during serving probe")
     with joint_replay(model) as (scalar, kv):
-        measured = probe_runtime(model, ids, policy, check_budget=check)
+        measured = probe_runtime(model, ids, policy, check_budget=check, decode_limit=16 if policy == "fp16" else 128)
         measured["dispatch"] = {
             "entropy_last_call": dict(Counter(m.last_backend for m in layers)),
             "entropy_resident_bytes": sum(m.nbytes for m in layers),

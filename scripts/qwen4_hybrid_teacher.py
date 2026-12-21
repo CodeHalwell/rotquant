@@ -1,4 +1,4 @@
-"""Evaluate a sealed trellis hybrid with the streamed Qwen4 FP32 teacher arithmetic.
+"""Evaluate a sealed trellis or mixed-precision hybrid with streamed teacher arithmetic.
 
 Example: python -m scripts.qwen4_hybrid_teacher --cache SOURCE_CACHE --model MODEL
 --digest MODEL_PIN --ggml /path/to/libggml-base.so --dataset blind --records HELD
@@ -29,6 +29,7 @@ from scripts import qwen4_dense17 as dense
 from scripts import qwen4_hybrid as hybrid
 from scripts import qwen4_hybrid_backbone as bb
 from scripts import qwen4_recovery_teacher as teacher
+from scripts import qwen4_small_table as mixed
 from scripts import qwen4_trellis as trellis
 from scripts import qwen4_unsloth as stock
 from scripts.optimise_qwen4_prefix import Source, make_layer, prep, sha
@@ -131,8 +132,35 @@ def _restore(name, value, shape, cfg):
     return value.reshape(shape).contiguous()
 
 
-def _lookup(folder, ids):
+def table_encoding(env):
+    """Determine which lookup kernel represents the verified native bindings."""
+    if "RQ4_HOT_FILE" in env or "RQ4_SPARSE_PLE" in env:
+        raise ValueError("Hot and sparse hybrids require the native bridge")
+    if env.get("RQ4_DENSE17") == "trellis10":
+        return "trellis10"
+    if "RQ4_DENSE17" not in env and {"RQ4_NGRAM_DIR", "RQ4_NGRAM_SHA256"} <= env.keys():
+        return mixed.FORMAT
+    raise ValueError("Unsupported streamed n-gram encoding")
+
+
+def _lookup(folder, ids, encoding="trellis10"):
+    """Gather only requested PLE rows, one verified shard at a time on CPU."""
     table = json.loads((folder / hybrid.MANIFEST).read_bytes())
+    if encoding == mixed.FORMAT:
+        config = table["config"]
+        bits = config["layout"]["bits"]
+        if config["layout"] != mixed._layout(bits):
+            raise ValueError("Unexpected mixed PLE layout")
+        books = {
+            int(b): torch.tensor(book, dtype=torch.float32)
+            for b, book in config["centroids"].items()
+        }
+    elif encoding != "trellis10":
+        raise ValueError("Unsupported streamed n-gram encoding")
+    if len(table["parts"]) != dense.PARTS:
+        raise ValueError("Missing PLE shard")
+    if ids.dtype != torch.long or ids.ndim != 1:
+        raise ValueError("Expected a vector of int64 PLE addresses")
     index = ids.numpy()
     if (
         not len(index)
@@ -146,9 +174,18 @@ def _lookup(folder, ids):
     for i, part in enumerate(table["parts"]):
         sl = slice(offsets[i], offsets[i + 1])
         if sl.start != sl.stop:
-            shard = load_file(folder / f"{i:03d}-{part['sha256']}.safetensors")
-            codes = shard["rows"][index[sl] - i * dense.ROWS]
-            out[sl] = trellis.decode(codes, shard["bias"], shard["book"])
+            path = folder / f"{i:03d}-{part['sha256']}.safetensors"
+            local = index[sl] - i * dense.ROWS
+            if encoding == mixed.FORMAT:
+                # The native NGram::row rounds the inverse-rotated value to BF16
+                # before exposing FP32. Use the same loader, including its sign
+                # vector and the manifest's centroids, even for a single row.
+                raw, signs = mixed._mapped(path, bits[i])
+                packed = raw.index_select(0, torch.from_numpy(local))
+                out[sl] = mixed._decode(packed, bits[i], signs, books.get(bits[i])).float().numpy()
+            else:
+                shard = load_file(path)
+                out[sl] = trellis.decode(shard["rows"][local], shard["bias"], shard["book"])
     return torch.from_numpy(out)
 
 
@@ -188,8 +225,7 @@ class HybridSource(Source):
         self.inventory = self.metadata["inventory"]
         self.records = [dict(row, split="test") for row in rows]
         env = hybrid.verify(model, digest)
-        if env.get("RQ4_DENSE17") != "trellis10":
-            raise ValueError("Expected a sealed 10-state-bit trellis package")
+        self.encoding = table_encoding(env)
         self.reader = reader = bb._reader(model / hybrid.GGUF)
         import gguf
 
@@ -224,7 +260,7 @@ class HybridSource(Source):
             "ids": ids,
             "embeddings": self.decode(self.tensors["token_embd.weight"], ids.numpy()),
             "ple_row_ids": ple,
-            "ple_row_weights": _lookup(model / "ngram", ple),
+            "ple_row_weights": _lookup(model / "ngram", ple, self.encoding),
         }
 
     def _weight(self, key, name):
@@ -237,7 +273,8 @@ class HybridSource(Source):
             name, self.decode(self.tensors[mapped]), self.inventory[key]["shape"], self.config
         )
 
-    def load(self, index):
+    def block(self, index, *, device):
+        """Decode a single block for either the CUDA or batched CPU evaluator."""
         prefix, gg = f"{prep.PREFIX}{index}.", f"blk.{index}."
         state, mlp = {}, {}
         for key, spec in self.inventory.items():
@@ -261,26 +298,30 @@ class HybridSource(Source):
                 state[key] = self.rows[key]
 
         def experts(role):
-            return self.decode(self.tensors[gg + f"ffn_{role}_exps.weight"], device="cuda")
+            return self.decode(self.tensors[gg + f"ffn_{role}_exps.weight"], device=device)
 
         mlp["experts.gate_up_proj"] = torch.cat([experts("gate"), experts("up")], dim=1)
         mlp["experts.down_proj"] = experts("down")
         for role in ("experts.gate_up_proj", "experts.down_proj"):
             if tuple(mlp[role].shape) != tuple(self.inventory[prefix + "mlp." + role]["shape"]):
                 raise ValueError(f"Unexpected shape for {role}")
+        return state, mlp
+
+    def load(self, index):
+        state, mlp = self.block(index, device="cuda")
         return make_layer(self.config, index, state), mlp
 
-    def final(self):
-        state = {HEAD: self.decode(self.tensors["output.weight"], device="cuda")}
+    def final(self, *, device="cuda"):
+        state = {HEAD: self.decode(self.tensors["output.weight"], device=device)}
         for key in self.inventory:
             if key.startswith(TEXT + "hyper_connection_mixer."):
                 name = key.removeprefix(TEXT)
-                state[name] = self._weight(key, name).cuda()
+                state[name] = self._weight(key, name).to(device)
         head = self.tensors.get("output.bias")
-        return state, None if head is None else self.decode(head, device="cuda")
+        return state, None if head is None else self.decode(head, device=device)
 
 
-def losses(source, hidden, docs, correction=None):
+def losses(source, hidden, docs, correction=None, *, observe=None):
     state, head = source.final()
     all_losses = []
     for h, doc in zip(hidden, docs, strict=True):
@@ -289,6 +330,8 @@ def losses(source, hidden, docs, correction=None):
         if correction is not None:
             logits = correction(logits)
         all_losses.append(F.cross_entropy(logits[:-1], doc[1:], reduction="none").cpu())
+        if observe is not None:
+            observe(logits[:-1])
         del logits, z
     return torch.stack(all_losses)
 

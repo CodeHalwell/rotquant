@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
+from rotquant import auto_runtime
 from rotquant.auto_runtime import estimate_cache, probe_runtime
 
 
@@ -129,6 +130,63 @@ def test_shifted_fixed_continuation_and_legacy_cache():
         probe_runtime(model.train(), ids, "fp16")
 
 
+def test_packed_cache_needs_a_label_after_the_first_decode(monkeypatch):
+    model = _LegacyLM().eval()
+    model.config = _qwen()
+    settings = SimpleNamespace(
+        joint=True, kv_cache="auto", max_vram=None, workspace_bytes=0,
+        context_length=512, max_cache_kl=0.02, min_cache_top1=None,
+    )
+
+    def replay(model, ids, prompt, policy, check):
+        logits = torch.zeros(ids.size(1) - prompt + 1, 2)
+        packed = 0
+        if policy != "fp16":
+            # Neither prefill nor the unlabelled final output measures packed drift.
+            logits[[0, -1], 1] = 10
+            packed = ids.size(1) - 36
+        return {"packed_tokens": packed, "cache_bytes": 1}, logits
+
+    monkeypatch.setattr(auto_runtime, "_replay", replay)
+    ids = torch.zeros(1, 39, dtype=torch.long)
+    assert not auto_runtime.packed_window(ids, 38)
+    assert auto_runtime.packed_window(ids, 39)
+    short = probe_runtime(model, ids[:, :38], "k4v4")
+    assert short["packed_tokens"] == 2 and short["decode_tokens"] == 1
+    assert short["scored_tokens"] == 0
+    assert short["mean_teacher_kl"] is short["top1_agreement"] is None
+    with pytest.raises(ValueError, match="no paired cache targets"):
+        auto_runtime.cache_fidelity([short], settings)
+    plan, trials = auto_runtime.select_cache(model, ids[:, :38], settings, 0)
+    assert plan["policy"] == "fp16" and all(t["status"] == "skipped" for t in trials[1:])
+
+    valid = probe_runtime(model, ids, "k4v4")
+    assert valid["decode_tokens"] == 2 and valid["scored_tokens"] == 1
+    assert valid["perplexity"] > valid["dense_perplexity"]
+    assert valid["mean_teacher_kl"] == 0 and valid["top1_agreement"] == 1
+    _, trials = auto_runtime.select_cache(model, ids, settings, 0)
+    assert all(t["scored_tokens"] == 1 and t["passed"] for t in trials[1:])
+
+
+def test_cache_drift_weights_only_labelled_positions_that_read_packed_kv():
+    # Two windows have one and three scored updates despite timing two and four.
+    rows = []
+    for n in (2, 4):
+        dense = torch.zeros(n + 1, 2)
+        packed = dense.clone()
+        if n == 2:
+            packed[1, 1] = 2
+        scores = auto_runtime._paired_scores(
+            dense, packed, torch.zeros(n, dtype=torch.long), packed_tokens=n + 1
+        )
+        rows.append(dict(scores, decode_tokens=n))
+    settings = SimpleNamespace(max_cache_kl=0.1, min_cache_top1=None)
+    pooled = auto_runtime.cache_fidelity(rows, settings)
+    assert pooled["tokens"] == 4 and pooled["top1_agreement"] == 0.75
+    assert pooled["mean_teacher_kl"] == pytest.approx(math.log(math.cosh(1)) / 4)
+    assert not pooled["passed"]
+
+
 def test_real_sliding_decode_matches_uncached_continuation():
     pytest.importorskip("transformers.models.mistral")
     from transformers import MistralConfig, MistralForCausalLM
@@ -177,6 +235,7 @@ def test_paired_qwen_storage_drift_and_stale_rope_state():
     assert model.model.rope_deltas is sentinel and attn.config is original
     assert actual["comparison"] == "paired" and not actual["estimated"]
     assert actual["decode_tokens"] == 16 and actual["prompt_tokens"] == 112
+    assert actual["scored_tokens"] == 15
     assert actual["packed_tokens"] == 128 - 36
     assert actual["cache_storage"]["source_dtype"] == "torch.float16"
     assert 0 < actual["mean_teacher_kl"] < 0.1 and 0 <= actual["top1_agreement"] <= 1

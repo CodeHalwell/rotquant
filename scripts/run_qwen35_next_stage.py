@@ -1043,6 +1043,7 @@ def _run_trial(
     position: int,
     total: int,
     heartbeat_seconds: float,
+    resume_recovery: bool = False,
     export_dir: Path | None = None,
     export_processor: bool = False,
 ) -> tuple[dict[str, Any] | None, float, bool]:
@@ -1083,6 +1084,8 @@ def _run_trial(
         ("stage_code_revision", code_revision),
         ("stage_trial_fingerprint", fingerprint),
     )
+    if trial.stage == "recovery" and trial.arm == "recovered_w4":
+        marker_overrides += (("patch.train_rotation.distill_resume", resume_recovery and not force),)
     start = time.perf_counter()
     with _Heartbeat(label, seconds=heartbeat_seconds):
         payload = run_experiment.run(
@@ -1134,7 +1137,12 @@ def parse_args() -> argparse.Namespace:
         help="run only this arm within the selected stage(s); repeat as needed",
     )
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--force", action="store_true")
+    recovery = parser.add_mutually_exclusive_group()
+    recovery.add_argument("--force", action="store_true")
+    recovery.add_argument(
+        "--resume-recovery", action="store_true",
+        help="resume the latest matching per-seed recovery checkpoint if present",
+    )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument(
         "--heartbeat-seconds",
@@ -1254,6 +1262,7 @@ def main() -> None:
                 seed=seed,
                 output_dir=args.output_dir,
                 force=args.force,
+                resume_recovery=args.resume_recovery,
                 dry_run=False,
                 code_revision=code_revision,
                 position=position,

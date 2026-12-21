@@ -144,10 +144,16 @@ def _digest(ids: torch.Tensor) -> bytes:
     return hashlib.sha256(ids.cpu().contiguous().numpy().tobytes()).digest()
 
 
-def token_splits(data, length, vocab_size):
+def token_splits(data, length, vocab_size, *, development_only=False):
     """Accept frozen token windows without re-tokenising or reshuffling them."""
-    if data.keys() != _LIMITS.keys() or not all(data.values()):
+    if development_only:
+        if data.keys() not in (_LIMITS.keys(), {"calibration", "selection"}):
+            raise ValueError("expected frozen calibration and selection splits")
+        data = {name: data[name] for name in ("calibration", "selection")}
+    elif data.keys() != _LIMITS.keys():
         raise ValueError("expected four nonempty frozen splits")
+    if not all(data.values()):
+        raise ValueError("expected nonempty frozen splits")
     seen = set()
     for items in data.values():
         for x in items:
@@ -174,7 +180,8 @@ def _check_length(context_length):
 
 
 def make_splits(
-    tokenizer, *, data: Path | None, context_length: int, seed: int = 0
+    tokenizer, *, data: Path | None, context_length: int, seed: int = 0, document_ids=None,
+    development_only=False,
 ) -> dict[str, list[torch.Tensor]]:
     """Select at most 8/6/8/2 source documents, one seeded contiguous window per doc.
 
@@ -186,11 +193,14 @@ def make_splits(
     _check_length(context_length)
     rng = random.Random(seed)
     # Reservoir sample across the whole file before tokenization, not just its prefix.
-    caps = {**_LIMITS, None: sum(_LIMITS.values())}
+    limits = {k: _LIMITS[k] for k in ("calibration", "selection")} if development_only else _LIMITS
+    caps = {**limits, None: sum(limits.values())}
     pools = {key: [] for key in caps}
     counts = dict.fromkeys(caps, 0)
     seen = set()
     for key, text in _documents(data):
+        if key not in caps:
+            continue  # A separate confirmation file supersedes labelled test documents.
         text = text.strip()
         if not text:
             raise ValueError("empty source document")
@@ -207,9 +217,9 @@ def make_splits(
     groups = {k: [_tokens(tokenizer, t) for t in pool] for k, pool in pools.items()}
     free = groups.pop(None)
     rng.shuffle(free)
-    normal = ("calibration", "selection", "test")
+    normal = ("calibration", "selection") if development_only else ("calibration", "selection", "test")
     missing = sum(not groups[k] for k in normal)
-    if not groups["long_test"]:
+    if not development_only and not groups["long_test"]:
         # Stable sort after shuffling breaks ties randomly, including all documents
         # at least as long as the requested ceiling.
         free.sort(key=lambda x: min(len(x), context_length))
@@ -230,16 +240,18 @@ def make_splits(
         if not eligible:
             break
         groups[min(eligible, key=lambda k: len(groups[k]) / _LIMITS[k])].append(free.pop())
-    return _window_splits(groups, context_length, rng)
+    return _window_splits(groups, context_length, rng, document_ids)
 
 
-def _window_splits(groups, context_length, rng):
+def _window_splits(groups, context_length, rng, document_ids=None):
     if any(not rows for rows in groups.values()):
         raise ValueError("each split needs a distinct source document")
 
     ceiling = min(context_length, max(len(ids) for rows in groups.values() for ids in rows))
     short = ceiling // 2
-    if short < 2 or any(len(ids) <= short for ids in groups["long_test"]):
+    if "long_test" not in groups:
+        short = max(2, short)
+    elif short < 2 or any(len(ids) <= short for ids in groups["long_test"]):
         raise ValueError("long_test requires a document longer than the short window")
     result = {}
     seen_tokens, seen_windows = set(), set()
@@ -252,6 +264,8 @@ def _window_splits(groups, context_length, rng):
             source_id, window_id = _digest(ids), _digest(window)
             if source_id in seen_tokens or window_id in seen_windows:
                 raise ValueError("duplicate tokenized document or window")
+            if document_ids is not None:
+                document_ids.setdefault(key, []).append(source_id.hex())
             seen_tokens.add(source_id)
             seen_windows.add(window_id)
             result[key].append(window.clone().unsqueeze(0))
@@ -284,7 +298,8 @@ def _wiki_articles(rows, check_budget):
 
 
 def wikitext_splits(
-    tokenizer, *, context_length: int, seed: int = 0, check_budget=lambda: None
+    tokenizer, *, context_length: int, seed: int = 0, check_budget=lambda: None, document_ids=None,
+    development_only=False,
 ) -> dict[str, list[torch.Tensor]]:
     """Sample 24 distinct WikiText-2 articles, then take one seeded window each.
 
@@ -304,6 +319,10 @@ def wikitext_splits(
         ("validation", ("selection",)),
         ("test", ("long_test", "test")),
     ):
+        if development_only and split == "test":
+            for role in roles:
+                del groups[role]
+            break
         check_budget()
         rows = load_dataset(
             "Salesforce/wikitext", "wikitext-2-raw-v1", split=split, revision=WIKITEXT_REVISION
@@ -330,7 +349,7 @@ def wikitext_splits(
                 "Reduce the evaluation length."
             )
     check_budget()
-    return _window_splits(groups, context_length, rng)
+    return _window_splits(groups, context_length, rng, document_ids)
 
 
 # These HF heads project the final hidden states directly. Other models may
@@ -495,6 +514,7 @@ def evaluate(
     *,
     check_budget=lambda: None,
     replay: PrefixReplay | None = None,
+    observe=None,
 ) -> dict:
     """Score every next-token target within each unpadded document, with no KV."""
     if not rows or any(
@@ -541,15 +561,21 @@ def evaluate(
                 for start in range(0, targets.shape[1], _CHUNK):
                     check_budget()
                     stop = min(start + _CHUNK, targets.shape[1])
-                    pieces.append(
-                        _loss(model.lm_head(hidden[:, start:stop]), targets[:, start:stop])
-                    )
+                    logits = model.lm_head(hidden[:, start:stop])
+                    pieces.append(_loss(logits, targets[:, start:stop]))
+                    if observe is not None:
+                        observe(i, start, logits)
+                    del logits
                 total = math.fsum(pieces)
                 del hidden
             else:
                 output = model(input_ids=ids, use_cache=False)
                 logits = output["logits"] if isinstance(output, dict) else output.logits
                 total = _loss(logits[:, :-1], targets)
+                if observe is not None:
+                    for start in range(0, targets.shape[1], _CHUNK):
+                        check_budget()
+                        observe(i, start, logits[:, start:min(start + _CHUNK, targets.shape[1])])
                 del logits, output
             if not math.isfinite(total) or total < 0:
                 raise ValueError("non-finite or negative document NLL")
@@ -562,3 +588,27 @@ def evaluate(
     tokens = sum(x.numel() - 1 for x in rows)
     nll = math.fsum(totals) / tokens
     return {"ppl": math.exp(nll), "tokens": tokens, "nll": nll, "document_nll": means}
+
+
+def confirmation_windows(tokenizer, path, *, context_length, seed, check_budget):
+    """Use every supplied confirmation document. Unlabelled text reserves the longest fifth."""
+    groups = {"test": [], "long_test": []}
+    free = []
+    for role, text in _documents(Path(path)):
+        check_budget()
+        if role is not None and role not in groups:
+            raise ValueError("confirmation file accepts only test and long_test labels")
+        ids = _tokens(tokenizer, text.strip())
+        (free if role is None else groups[role]).append(ids)
+    rng = random.Random(seed)
+    rng.shuffle(free)
+    if free:
+        free.sort(key=len)
+        if not groups["long_test"]:
+            count = max(1, len(free) // 5)
+            groups["long_test"] = free[-count:]
+            free = free[:-count]
+        groups["test"].extend(free)
+    documents = {}
+    windows = _window_splits(groups, context_length, rng, documents)
+    return windows, documents

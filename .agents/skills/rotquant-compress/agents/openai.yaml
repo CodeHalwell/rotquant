@@ -1,0 +1,4 @@
+interface:
+  display_name: "RotQuant Compression"
+  short_description: "Plan compression and verify locked models on fresh data"
+  default_prompt: "Use $rotquant-compress to plan and run a RotQuant recipe, then report size, fidelity and holdout status."

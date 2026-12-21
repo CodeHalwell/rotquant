@@ -1,0 +1,11 @@
+{
+  "aliases": 2048,
+  "digest": "89602d8b68942dcf7c63f5a035b633b01536d02b7965e2704060c59992d0fc0f",
+  "documents": 512,
+  "fresh": true,
+  "lock_sha256": "e3d0bee0c95b5df4b711a41e93d8dbbcd202f2c07499c7474768322a3861cc8e",
+  "overlap_count": 0,
+  "previous_runs": [],
+  "run_id": "runs/glimmer-budget-cabggbRJ/held/e3d0bee0c95b5df4b711a41e93d8dbbcd202f2c07499c7474768322a3861cc8e",
+  "status": "fresh"
+}

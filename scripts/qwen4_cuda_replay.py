@@ -30,6 +30,7 @@ LAYOUT = "rotquant-qwen4-trellis-v1"
 WIDTH, VOCAB = 128, 248320
 ROWS, PARTS = 1_250_028, 128
 LIMIT, BACKBONE = 12_000_000_000, 9_265_292_384
+NEUTRAL_MANIFEST = "b381d2bb79144eebb22fb6683861124eb54c6de2c2e587f528612e59fabf58a3"
 
 
 def sha(path):
@@ -67,8 +68,11 @@ def package(model, digest):
     info = meta["backbone"]
     if info["bytes"] not in (BACKBONE, BACKBONE + 4 * VOCAB, BACKBONE + 32 * VOCAB):
         raise ValueError("Unexpected Qwen4 backbone size")
+    profile = meta.get("profile")
+    if profile == "router85-neutral-v1" and digest != NEUTRAL_MANIFEST:
+        raise ValueError("Unexpected neutral Qwen4 package")
     if (info["bytes"] == BACKBONE + 32 * VOCAB) != (
-        meta.get("profile") == "router85-en-confidence-v1"
+        profile in ("router85-en-confidence-v1", "router85-neutral-v1")
     ):
         raise ValueError("Confidence calibration size mismatch")
     table = model / "ngram"

@@ -1,0 +1,396 @@
+[
+  {
+    "title": "Qwen4 35B-A3B",
+    "stage": "released",
+    "architecture": "qwen4_moe",
+    "config_sha256": "14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba",
+    "layers": 40,
+    "context": 1048576,
+    "scope": "Use the existing 12 GB and 15 GB text packages as baselines. Plan expert precision separately from the compressed n-gram table.",
+    "protect": "Routers, shared experts, recurrent controls and output calibration. Account for vision and MTP separately.",
+    "check": "Replay identical development windows on both backends. Measure top-8 routing overlap and n-gram lookup parity.",
+    "guide": "docs/qwen4_fidelity_2026-12-15.md",
+    "recipe": {
+      "format": "rotquant-design-v1",
+      "model": "Qwen/Qwen4-35B-A3B",
+      "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+      "plan_only": true,
+      "scope": "Use the existing 12 GB and 15 GB text packages as baselines. Plan expert precision separately from the compressed n-gram table.",
+      "protect": "Routers, shared experts, recurrent controls and output calibration. Account for vision and MTP separately.",
+      "validate": "Replay identical development windows on both backends. Measure top-8 routing overlap and n-gram lookup parity.",
+      "baselines": [
+        "recipes/qwen4-fidelity.json",
+        "recipes/qwen4-fidelity-15gb.json"
+      ],
+      "expert_bits": [
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  },
+  {
+    "title": "Qwen3.8 27B",
+    "stage": "metadata",
+    "architecture": "qwen3_5",
+    "config_sha256": "191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab",
+    "layers": 64,
+    "context": 262144,
+    "scope": "Rotate and quantise the text decoder projections. Keep the remaining tensors at 16 bits.",
+    "protect": "Recurrent state, vision and vocabulary. Price MTP separately.",
+    "check": "Verify 400 text projections and cached decoding. Use the separate blockwise workflow for limited VRAM.",
+    "guide": "docs/model_targets_dense.md",
+    "projections": 400,
+    "coverage": 0.88925,
+    "tensor_bytes": {
+      "3": 15378078688,
+      "4": 18418961888,
+      "5": 21459857888,
+      "6": 24500779488,
+      "8": 30582827488
+    },
+    "cache_known": true,
+    "recipe": {
+      "format": "rotquant-recipe-v1",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "plan_only": true,
+      "settings": {
+        "context_length": 2048,
+        "vocabulary": "keep",
+        "kv_cache": "fp16",
+        "bits": [
+          3,
+          4,
+          5,
+          6,
+          8
+        ],
+        "dtype": "float16",
+        "objective": "smallest",
+        "max_ppl_increase": 0.02,
+        "teacher_top_k": 64
+      }
+    }
+  },
+  {
+    "title": "Muse Glimmer 30B",
+    "stage": "metadata",
+    "architecture": "muse_glimmer",
+    "config_sha256": "5a9df2d8a385b3d361ab6ae68d73586f4e775033933bd0cd863fb7f3820e6a14",
+    "layers": 52,
+    "context": 131072,
+    "scope": "Rotate and quantise the text decoder projections. Keep the remaining tensors at 16 bits.",
+    "protect": "Vision tower and bridges, input embeddings and output head.",
+    "check": "Verify 416 text projections including attention gates. Test image prompts and cached logits beyond 2,048 tokens.",
+    "guide": "docs/model_targets_hybrid.md",
+    "projections": 416,
+    "coverage": 0.84508,
+    "tensor_bytes": {
+      "3": 18865201920,
+      "4": 22010681088,
+      "5": 25156173568,
+      "6": 28301692672,
+      "8": 34592943872
+    },
+    "cache_known": true,
+    "recipe": {
+      "format": "rotquant-recipe-v1",
+      "model": "meta-models/Muse-Glimmer-30B",
+      "revision": "1297fd7dfeac4598948a5d15886968435c81c2b7",
+      "plan_only": true,
+      "settings": {
+        "context_length": 2048,
+        "vocabulary": "keep",
+        "kv_cache": "fp16",
+        "bits": [
+          3,
+          4,
+          5,
+          6,
+          8
+        ],
+        "dtype": "float16",
+        "objective": "smallest",
+        "max_ppl_increase": 0.02,
+        "teacher_top_k": 64
+      }
+    }
+  },
+  {
+    "title": "Gemma 4 E2B",
+    "stage": "metadata",
+    "architecture": "gemma4",
+    "config_sha256": "e5faef0dd1a8f2437f6010721146b85433eaa90e679ef011e803c7ffefae73b8",
+    "layers": 35,
+    "context": 131072,
+    "scope": "Rotate and quantise the text decoder projections. Keep the remaining tensors at 16 bits.",
+    "protect": "Per-layer embeddings, scaled token lookup, visual and audio paths.",
+    "check": "Only 37% of parameters are targeted. Check embedding scale and shared cache behaviour.",
+    "guide": "docs/model_targets_dense.md",
+    "projections": 276,
+    "coverage": 0.36769,
+    "tensor_bytes": {
+      "3": 7174360630,
+      "4": 7408971958,
+      "5": 7643592118,
+      "6": 7878229942,
+      "8": 8347646902
+    },
+    "cache_known": false,
+    "recipe": {
+      "format": "rotquant-recipe-v1",
+      "model": "google/gemma-4-E2B",
+      "revision": "433813a669639fd7eaa83155828e9000ed357d53",
+      "plan_only": true,
+      "settings": {
+        "context_length": 2048,
+        "vocabulary": "keep",
+        "kv_cache": "fp16",
+        "bits": [
+          3,
+          4,
+          5,
+          6,
+          8
+        ],
+        "dtype": "float16",
+        "objective": "smallest",
+        "max_ppl_increase": 0.02,
+        "teacher_top_k": 64
+      }
+    }
+  },
+  {
+    "title": "Gemma 4 E4B",
+    "stage": "metadata",
+    "architecture": "gemma4",
+    "config_sha256": "f27a045f32c39fb9cd930204920de6b0962810cf09929a8810901ffaec780f20",
+    "layers": 42,
+    "context": 131072,
+    "scope": "Rotate and quantise the text decoder projections. Keep the remaining tensors at 16 bits.",
+    "protect": "Per-layer embeddings, scaled token lookup, visual and audio paths.",
+    "check": "Only 50% of parameters are targeted. Check embedding scale and shared cache behaviour.",
+    "guide": "docs/model_targets_dense.md",
+    "projections": 343,
+    "coverage": 0.50028,
+    "tensor_bytes": {
+      "3": 9459046164,
+      "4": 9955656180,
+      "5": 10452277172,
+      "6": 10948920116,
+      "8": 11942381620
+    },
+    "cache_known": false,
+    "recipe": {
+      "format": "rotquant-recipe-v1",
+      "model": "google/gemma-4-E4B",
+      "revision": "11b8250ef59eb3ebc5dae7b21144d7b84f2c06dd",
+      "plan_only": true,
+      "settings": {
+        "context_length": 2048,
+        "vocabulary": "keep",
+        "kv_cache": "fp16",
+        "bits": [
+          3,
+          4,
+          5,
+          6,
+          8
+        ],
+        "dtype": "float16",
+        "objective": "smallest",
+        "max_ppl_increase": 0.02,
+        "teacher_top_k": 64
+      }
+    }
+  },
+  {
+    "title": "Gemma 4 12B",
+    "stage": "metadata",
+    "architecture": "gemma4_unified",
+    "config_sha256": "14f38c5492ffc9cbcdf808647ca0c025bb5b9b4eb737526347134d500ace6098",
+    "layers": 48,
+    "context": 262144,
+    "scope": "Rotate and quantise the text decoder projections. Keep the remaining tensors at 16 bits.",
+    "protect": "Unified multimodal inputs, token lookup and vocabulary head.",
+    "check": "Validate the unified processor with text, audio and images. Check each global and sliding attention pattern.",
+    "guide": "docs/model_targets_dense.md",
+    "projections": 328,
+    "coverage": 0.91139,
+    "tensor_bytes": {
+      "3": 6295400160,
+      "4": 7657904096,
+      "5": 9020418528,
+      "6": 10382953952,
+      "8": 13108192736
+    },
+    "cache_known": false,
+    "recipe": {
+      "format": "rotquant-recipe-v1",
+      "model": "google/gemma-4-12B",
+      "revision": "1a2c7729392586f5ecddae8807ee2ef741eabb9a",
+      "plan_only": true,
+      "settings": {
+        "context_length": 2048,
+        "vocabulary": "keep",
+        "kv_cache": "fp16",
+        "bits": [
+          3,
+          4,
+          5,
+          6,
+          8
+        ],
+        "dtype": "float16",
+        "objective": "smallest",
+        "max_ppl_increase": 0.02,
+        "teacher_top_k": 64
+      }
+    }
+  },
+  {
+    "title": "Gemma 4 31B",
+    "stage": "metadata",
+    "architecture": "gemma4",
+    "config_sha256": "6a81841cad2b6ba06841e23c6afb5f0a27827bc12c64328ffa6338831a21267e",
+    "layers": 60,
+    "context": 262144,
+    "scope": "Rotate and quantise the text decoder projections. Keep the remaining tensors at 16 bits.",
+    "protect": "Scaled token lookup, multimodal inputs and vocabulary head.",
+    "check": "Verify cached logits for global and sliding attention. Check image prompts separately.",
+    "guide": "docs/model_targets_dense.md",
+    "projections": 410,
+    "coverage": 0.93648,
+    "tensor_bytes": {
+      "3": 15191058712,
+      "4": 18851912792,
+      "5": 22512779992,
+      "6": 26173673432,
+      "8": 33495670232
+    },
+    "cache_known": false,
+    "recipe": {
+      "format": "rotquant-recipe-v1",
+      "model": "google/gemma-4-31B",
+      "revision": "5bbc2fb1c1b2c611d06e3d9f23c170ba21659d89",
+      "plan_only": true,
+      "settings": {
+        "context_length": 2048,
+        "vocabulary": "keep",
+        "kv_cache": "fp16",
+        "bits": [
+          3,
+          4,
+          5,
+          6,
+          8
+        ],
+        "dtype": "float16",
+        "objective": "smallest",
+        "max_ppl_increase": 0.02,
+        "teacher_top_k": 64
+      }
+    }
+  },
+  {
+    "title": "Inkling 2 Mini Base",
+    "stage": "inspect",
+    "architecture": "inkling2_loop",
+    "config_sha256": "cd497f62c2e3f94a5a4ae325f6bb2bce538e5649b868301a75d803693644a17a",
+    "layers": 24,
+    "context": 524288,
+    "scope": "Inspect mixed NVFP4 and MXFP8 experts. Propose 3 bits outside the loop and 4 bits in the repeated core.",
+    "protect": "Shared weights across all three passes, attention, router and vision path.",
+    "check": "Check raw completion prompts and top-8 routing by pass. Base requires a completion evaluator before fitting.",
+    "guide": "docs/special_models.md",
+    "recipe": {
+      "format": "rotquant-special-v1",
+      "model": "thinkingmachines/Inkling-2-Mini-Base",
+      "revision": "b733a3f3232b24bf3f8015d80ca16705d972d40a",
+      "bits": 3,
+      "core_bits": 4,
+      "maximum_input_tokens": 4096,
+      "max_new_tokens": 32
+    }
+  },
+  {
+    "title": "Gemma 4 26B-A4B",
+    "stage": "blocked",
+    "architecture": "gemma4",
+    "config_sha256": "0364256c5de7863a22b5dd666043d542d42b681c02fd83eb67dc7b483d859e96",
+    "layers": 30,
+    "context": 262144,
+    "scope": "Implement an adapter for the fused rank-three expert weights before a study.",
+    "protect": "Expert gates and scales, dense branch, embeddings, multimodal paths and attention.",
+    "check": "Check all 128 experts per layer and top-k route agreement against the dense source.",
+    "guide": "docs/model_targets_dense.md",
+    "recipe": {
+      "format": "rotquant-design-v1",
+      "model": "google/gemma-4-26B-A4B",
+      "revision": "24548b62aa021d562695c04aaf7758a1ea47990b",
+      "plan_only": true,
+      "scope": "Implement an adapter for the fused rank-three expert weights before a study.",
+      "protect": "Expert gates and scales, dense branch, embeddings, multimodal paths and attention.",
+      "validate": "Check all 128 experts per layer and top-k route agreement against the dense source.",
+      "expert_bits": [
+        3,
+        4
+      ],
+      "blocker": "fused_experts"
+    }
+  },
+  {
+    "title": "Nemotron 3.5 Lightning 30B-A3B",
+    "stage": "blocked",
+    "architecture": "nemotron_h",
+    "config_sha256": "a3827a0f5e311547b40943dc081e3ff2f8a277466e8c1a3df2291e8db8a7617c",
+    "layers": 52,
+    "context": 262144,
+    "scope": "Map separate up and down weights to the fused squared-ReLU experts in 23 MoE blocks.",
+    "protect": "Router bias, shared experts, Mamba state and convolution. Account for MTP separately.",
+    "check": "Verify every routed pair and top-6 agreement across 128 experts. Test recurrent state after long prompts.",
+    "guide": "docs/model_targets_hybrid.md",
+    "recipe": {
+      "format": "rotquant-design-v1",
+      "model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+      "revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+      "plan_only": true,
+      "scope": "Map separate up and down weights to the fused squared-ReLU experts in 23 MoE blocks.",
+      "protect": "Router bias, shared experts, Mamba state and convolution. Account for MTP separately.",
+      "validate": "Verify every routed pair and top-6 agreement across 128 experts. Test recurrent state after long prompts.",
+      "expert_bits": [
+        3,
+        4
+      ],
+      "blocker": "fused_experts"
+    }
+  },
+  {
+    "title": "Nemotron 3.5 Bolt 74B-A9B",
+    "stage": "blocked",
+    "architecture": "nemotron_h_omni",
+    "config_sha256": "ccd28f87d7c5c405dcd82271e20492a2beddcfa446acbbd7b9f8c48eab890820",
+    "layers": 88,
+    "context": 262144,
+    "scope": "Resolve the nested nemotron_h_puzzle loader and map the variable-width experts in all 40 MoE blocks.",
+    "protect": "Latent projections, router, shared experts, recurrent state, vision and video paths.",
+    "check": "Account for 13,824 expert pairs. Check top-9 routing drift and separate text, image and video behaviour.",
+    "guide": "docs/model_targets_hybrid.md",
+    "recipe": {
+      "format": "rotquant-design-v1",
+      "model": "nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-BF16",
+      "revision": "e09a4cedb1787db1760375ee5539f222cae0c672",
+      "plan_only": true,
+      "scope": "Resolve the nested nemotron_h_puzzle loader and map the variable-width experts in all 40 MoE blocks.",
+      "protect": "Latent projections, router, shared experts, recurrent state, vision and video paths.",
+      "validate": "Account for 13,824 expert pairs. Check top-9 routing drift and separate text, image and video behaviour.",
+      "expert_bits": [
+        3,
+        4
+      ],
+      "blocker": "nested_language_loader"
+    }
+  }
+]

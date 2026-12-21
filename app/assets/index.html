@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RotQuant · Ten identities</title>
+<style>
+* {box-sizing:border-box}
+body {margin:auto; padding:42px clamp(18px,5vw,90px); max-width:1480px; background:#f4f3ef; color:#161919; font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+header, footer, .caption, .bar {display:flex; align-items:center; justify-content:space-between; gap:12px}
+h1 {font-size:clamp(36px,4.5vw,66px); letter-spacing:-.065em; font-weight:670; line-height:1; margin:0}
+header {align-items:end; padding:0 0 24px; border-bottom:1px solid #b9bab5; margin:0 0 28px}
+aside {text-align:right; line-height:1.45; font-size:14px; color:#565956}
+main {display:grid;grid-template-columns:repeat(5,1fr);gap:26px 3.3%}
+button {background:none; padding:0; border:0; color:inherit; cursor:pointer; font:inherit; min-width:0}
+img {border-radius:22%; display:block; width:100%; aspect-ratio:1; outline:1px solid #1111;outline-offset:-1px; transition:transform .2s}
+button:hover img {transform:translateY(-4px)}
+.caption {margin-top:13px; justify-content:flex-start; gap:9px;font-size:18px; font-weight:600; letter-spacing:-.02em}
+small,footer {font:13px ui-monospace,monospace; color:#62675f}
+footer {margin-top:30px; padding-top:18px;border-top:1px solid #b9bab5; font-size:12px;letter-spacing:.05em}
+dialog {padding:24px; width:min(540px,95vw); border:none; border-radius:22px; background:#fcfcfa}
+dialog::backdrop{background:#090c10ae;backdrop-filter:blur(10px)}
+dialog .bar{margin:14px 0}
+#large{margin:30px auto; width:56%}
+.word{display:flex;align-items:center;font-weight:650;font-size:21px;letter-spacing:-1px;gap:8px}
+.dark{background:#14171a;color:#eee;padding:18px;border-radius:12px}
+a {color:inherit}
+@media(max-width:780px){main{grid-template-columns:repeat(3,1fr)}.caption{font-size:15px}footer{font-size:10px}}
+@media(max-width:500px){main{grid-template-columns:repeat(2,1fr)}aside{font-size:12px}.word{font-size:17px}}
+</style>
+<header><h1>RotQuant</h1><aside>Model compression &amp; inference<br>Desktop identity studies</aside></header>
+<main>
+  <button data-id="01"><img src="rotquant.png" alt=""><span class="caption"><small>01</small> Fold</span></button>
+  <button data-id="02"><img src="02-orbit.png" alt=""><span class="caption"><small>02</small> Orbit</span></button>
+  <button data-id="03"><img src="03-squeeze.png" alt=""><span class="caption"><small>03</small> Squeeze</span></button>
+  <button data-id="04"><img src="04-prism.png" alt=""><span class="caption"><small>04</small> Prism</span></button>
+  <button data-id="05"><img src="05-bitshift.png" alt=""><span class="caption"><small>05</small> Bitshift</span></button>
+  <button data-id="06"><img src="06-rotor.png" alt=""><span class="caption"><small>06</small> Rotor</span></button>
+  <button data-id="07"><img src="07-flux.png" alt=""><span class="caption"><small>07</small> Flux</span></button>
+  <button data-id="08"><img src="08-pair.png" alt=""><span class="caption"><small>08</small> Pair</span></button>
+  <button data-id="09"><img src="09-stack.png" alt=""><span class="caption"><small>09</small> Stack</span></button>
+  <button data-id="10"><img src="10-phase.png" alt=""><span class="caption"><small>10</small> Phase</span></button>
+</main>
+<footer><span>ROTQUANT &nbsp; / &nbsp; 01 – 10</span> <span>Select a mark to preview it at scale</span></footer>
+<dialog>
+  <div class="bar"><strong></strong><button onclick="this.closest('dialog').close()">Close ×</button></div>
+  <img id="large" alt="Large preview">
+  <div class="bar dark"><span class="word"><img style="width:32px" alt="">RotQuant</span><small style="color:#fff">32 px</small></div>
+  <div class="bar"><span class="word"><img style="width:20px" alt="">RotQuant</span><small>20 px</small></div>
+  <div class="bar"><button id="prev">← Previous</button><a>Full PNG</a><button id="next">Next →</button></div>
+</dialog>
+<script>
+const modal=document.querySelector("dialog"), cards=[...document.querySelectorAll('main button')];
+let index=0;
+function pick(i){
+  index=(i+cards.length)%cards.length;
+  const card=cards[index], src=card.querySelector("img").src;
+  modal.querySelector("strong").textContent=card.innerText;
+  modal.querySelectorAll("img").forEach(img=>img.src=src);
+  modal.querySelector("a").href=src;
+  if(!modal.open) modal.showModal();
+}
+cards.forEach((card,i)=>card.onclick=()=>pick(i));
+document.querySelector("#prev").onclick=()=>pick(index-1);
+document.querySelector("#next").onclick=()=>pick(index+1);
+document.onkeydown=e=>{
+ if(modal.open && ["ArrowLeft","ArrowRight"].includes(e.key)) pick(index+(e.key==="ArrowRight"?1:-1));
+};
+</script>
+</html>

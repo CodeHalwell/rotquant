@@ -1,0 +1,170 @@
+{
+  "packet": 18615059,
+  "projection": {
+    "prefetch4": {
+      "bytes": 19008275,
+      "relative_l2": 3.3626514550633146e-07
+    },
+    "prefetch6": {
+      "bytes": 18877203,
+      "relative_l2": 3.8230365362323937e-07
+    },
+    "shared4": {
+      "bytes": 19008275,
+      "relative_l2": 3.3626514550633146e-07
+    },
+    "shared6": {
+      "bytes": 18877203,
+      "relative_l2": 3.8230365362323937e-07
+    }
+  },
+  "rows": 8192,
+  "source": "e7120a56724caa7c4999992477ee63aa712b43c95dc95d101014fef8c5c8959e",
+  "trials": [
+    {
+      "order": [
+        "shared6",
+        "prefetch6",
+        "shared4",
+        "prefetch4"
+      ],
+      "prefetch4": 0.006393809569999576,
+      "prefetch6": 0.007559464288143707,
+      "shared4": 0.007985589285713754,
+      "shared6": 0.009284654707049153
+    },
+    {
+      "order": [
+        "prefetch6",
+        "prefetch4",
+        "shared6",
+        "shared4"
+      ],
+      "prefetch4": 0.0033949344236004564,
+      "prefetch6": 0.0026626548580160098,
+      "shared4": 0.007494797572560076,
+      "shared6": 0.005715363143411066
+    },
+    {
+      "order": [
+        "prefetch4",
+        "shared4",
+        "prefetch6",
+        "shared6"
+      ],
+      "prefetch4": 0.006457154713903687,
+      "prefetch6": 0.005844208428503147,
+      "shared4": 0.010018857146081115,
+      "shared6": 0.008857226281959032
+    },
+    {
+      "order": [
+        "shared4",
+        "shared6",
+        "prefetch4",
+        "prefetch6"
+      ],
+      "prefetch4": 0.005858291572492037,
+      "prefetch6": 0.005014220285894615,
+      "shared4": 0.007850535712870104,
+      "shared6": 0.009135863136699689
+    },
+    {
+      "order": [
+        "shared6",
+        "prefetch6",
+        "shared4",
+        "prefetch4"
+      ],
+      "prefetch4": 0.006937202432059816,
+      "prefetch6": 0.0068408452872452995,
+      "shared4": 0.008047922713948148,
+      "shared6": 0.007604035715173397
+    },
+    {
+      "order": [
+        "prefetch6",
+        "prefetch4",
+        "shared6",
+        "shared4"
+      ],
+      "prefetch4": 0.008182958283993815,
+      "prefetch6": 0.005606476142669895,
+      "shared4": 0.0082497261381442,
+      "shared6": 0.008516761856818838
+    },
+    {
+      "order": [
+        "prefetch4",
+        "shared4",
+        "prefetch6",
+        "shared6"
+      ],
+      "prefetch4": 0.0055422024285819915,
+      "prefetch6": 0.007694898855074176,
+      "shared4": 0.005955726141110063,
+      "shared6": 0.008506029860914819
+    },
+    {
+      "order": [
+        "shared4",
+        "shared6",
+        "prefetch4",
+        "prefetch6"
+      ],
+      "prefetch4": 0.007559857139962592,
+      "prefetch6": 0.006647202286071011,
+      "shared4": 0.008018732145761273,
+      "shared6": 0.008288214290847204
+    },
+    {
+      "order": [
+        "shared6",
+        "prefetch6",
+        "shared4",
+        "prefetch4"
+      ],
+      "prefetch4": 0.006596857141370752,
+      "prefetch6": 0.006654077425732144,
+      "shared4": 0.006476964285996344,
+      "shared6": 0.009786410714566176
+    },
+    {
+      "order": [
+        "prefetch6",
+        "prefetch4",
+        "shared6",
+        "shared4"
+      ],
+      "prefetch4": 0.00870376785418817,
+      "prefetch6": 0.006259238147842032,
+      "shared4": 0.009262624994984694,
+      "shared6": 0.007875779718493245
+    },
+    {
+      "order": [
+        "prefetch4",
+        "shared4",
+        "prefetch6",
+        "shared6"
+      ],
+      "prefetch4": 0.008154493997738297,
+      "prefetch6": 0.0056185892899520695,
+      "shared4": 0.008841202286670782,
+      "shared6": 0.004082672713723566
+    },
+    {
+      "order": [
+        "shared4",
+        "shared6",
+        "prefetch4",
+        "prefetch6"
+      ],
+      "prefetch4": 0.008750196429900825,
+      "prefetch6": 0.006474696424057973,
+      "shared4": 0.004165220282240105,
+      "shared6": 0.005677553575618991
+    }
+  ],
+  "width": 6656
+}

@@ -1,0 +1,16 @@
+{
+  "format": "RQGLQK2",
+  "source": {
+    "gguf": "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+    "revision": "2f2d818a542e31d00203291df69713c8fbbf11bf",
+    "file": "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf",
+    "bytes": 15686273120,
+    "sha256": "638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa"
+  },
+  "archive_bytes": 12649237867,
+  "archive_sha256": "aecb7f2cee04ad3f7a008e8e1e8b08e43c696d1a92ab668d62c4ce134f72fedb",
+  "archive_written": false,
+  "original_codec_bytes": 13892423847,
+  "record_count": 4059,
+  "round_trip": true
+}

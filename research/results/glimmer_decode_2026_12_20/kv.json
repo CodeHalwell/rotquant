@@ -1,0 +1,62 @@
+[
+  {
+    "allocated": {
+      "driver": 243744768,
+      "tensors": 223346688
+    },
+    "before": {
+      "driver": 458752,
+      "tensors": 0
+    },
+    "bits": 32,
+    "bytes": 218103808,
+    "capacity": 2048,
+    "layers": 52
+  },
+  {
+    "allocated": {
+      "driver": 75956224,
+      "tensors": 61505536
+    },
+    "before": {
+      "driver": 475136,
+      "tensors": 0
+    },
+    "bits": 8,
+    "bytes": 56229888,
+    "capacity": 2048,
+    "global": {
+      "max_attention_error": 2.8312206268310547e-07,
+      "relative_kv_error": 0.0068379295989871025
+    },
+    "layers": 52,
+    "local": {
+      "max_attention_error": 2.4586915969848633e-07,
+      "relative_kv_error": 0.0068754032254219055
+    },
+    "reference_max_error": 2.384185791015625e-07
+  },
+  {
+    "allocated": {
+      "driver": 67829760,
+      "tensors": 34209792
+    },
+    "before": {
+      "driver": 720896,
+      "tensors": 0
+    },
+    "bits": 4,
+    "bytes": 28966912,
+    "capacity": 2048,
+    "global": {
+      "max_attention_error": 2.3469328880310059e-07,
+      "relative_kv_error": 0.09655526280403137
+    },
+    "layers": 52,
+    "local": {
+      "max_attention_error": 1.9371509552001953e-07,
+      "relative_kv_error": 0.09737541526556015
+    },
+    "reference_max_error": 2.384185791015625e-07
+  }
+]

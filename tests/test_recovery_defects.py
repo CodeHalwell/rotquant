@@ -157,7 +157,7 @@ def test_refresh_keeps_learned_scales_and_is_idempotent(monkeypatch):
         assert torch.equal(new[1], old[1])
 
 
-def test_refresh_checkpoint_resume_continues_from_the_checkpointed_packed_state(tmp_path):
+def test_refresh_checkpoint_resume_continues_from_the_checkpointed_packed_state(tmp_path, monkeypatch):
     def run(steps, path, resume):
         model, teacher, block, _ = _toy(learn_scales=True, distill_code_refresh_interval=2)
         config = _distill(block, distill_steps=steps, distill_code_refresh_interval=2,
@@ -166,7 +166,19 @@ def test_refresh_checkpoint_resume_continues_from_the_checkpointed_packed_state(
         return model, distill_packed_model(model, teacher, "cpu", torch.float32, config)
 
     uninterrupted, expected = run(5, tmp_path / "full.pt", False)
-    run(3, tmp_path / "split.pt", False)  # checkpoint after step 3, between refreshes
+    # Interrupt the same five-step budget between refreshes. Training for three
+    # scheduled steps would change the final validation and stopping rules.
+    save = block_train._save_distill_checkpoint
+
+    def interrupt(path, state, **kwargs):
+        save(path, state, **kwargs)
+        if state["steps_run"] == 3:
+            raise InterruptedError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(block_train, "_save_distill_checkpoint", interrupt)
+        with pytest.raises(InterruptedError):
+            run(5, tmp_path / "split.pt", False)
     resumed, stats = run(5, tmp_path / "split.pt", True)
     assert stats["resumed"]
     assert stats["best_step"] == expected["best_step"]
@@ -180,10 +192,42 @@ def test_refresh_checkpoint_resume_continues_from_the_checkpointed_packed_state(
     before = _packed(model)
     with pytest.raises(ValueError, match="lacks the packed state"):
         distill_packed_model(model, teacher, "cpu", torch.float32, _distill(
-            block, distill_code_refresh_interval=2, distill_resume=True,
+            block, distill_steps=5, distill_code_refresh_interval=2, distill_resume=True,
             distill_checkpoint_path=str(tmp_path / "legacy.pt")))
     assert all(module._log_scale_multiplier is None for module in _quant_linears(model))
     _assert_same_packed(_packed(model), before)
+
+
+def test_streamed_recovery_binds_seed_and_replays_the_same_run(tmp_path):
+    path = tmp_path / "stream.pt"
+
+    def run(seed, resume):
+        torch.manual_seed(21)
+        model = ToyCausalLM(vocab=32, d=32, n=2).eval()
+        batches = [{"input_ids": torch.randint(0, 32, (1, 8))} for _ in range(6)]
+        teacher = collect_teacher_calls(model, batches[3:], "cpu", 3, topk=4, temperature=2)
+        train = _block_config(
+            stream_blocks=True, distill_steps=2, distill_teacher_topk=4,
+            distill_train_rotations=False, distill_lora_rank=2, distill_lora_init="residual_svd",
+            distill_checkpoint_path=str(path), distill_checkpoint_interval=1,
+            distill_resume=resume,
+        )
+        patch = PatchConfig(quant=_GAUSSIAN_RMS, seed=seed, rotation="butterfly",
+                            block=16, fallback=True, train_rotation=train)
+        stats = {}
+        train_and_patch_blocks_streamed(model, patch, batches[:3], distill_calls=teacher,
+                                        stats_out=stats)
+        return stats["distillation"], model(**batches[-1]).logits
+
+    original, logits = run(5, False)
+    assert original["checkpoint_contract"]["seed"] == 5
+    saved = path.read_bytes()
+    with pytest.raises(ValueError, match="identity mismatch"):
+        run(6, True)
+    assert path.read_bytes() == saved
+    resumed, actual = run(5, True)
+    assert resumed["resumed"] and resumed["checkpoint_contract"] == original["checkpoint_contract"]
+    torch.testing.assert_close(actual, logits, atol=0, rtol=0)
 
 
 # --------------------------------------------------------------------------- #

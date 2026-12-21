@@ -94,7 +94,7 @@ packages = ["rotquant", "rotquant.eval"]
 version = { attr = "rotquant.__version__" }
 
 [tool.setuptools.package-data]
-rotquant = ["py.typed", "trit_kernel.cu", "scalar_kernel.cu", "kv_kernel.cu", "moe_kernel.cu", "moe_scale_kernel.cu", "moe_fit_kernel.cu", "entropy.cpp", "entropy_cuda.cu", "entropy_pages.cpp"]
+rotquant = ["py.typed", "trit_kernel.cu", "scalar_kernel.cu", "kv_kernel.cu", "moe_kernel.cu", "moe_scale_kernel.cu", "moe_fit_kernel.cu", "entropy.cpp", "entropy_cuda.cu", "entropy_pages.cpp", "dfloat11.cpp", "qwen4_cpu.cpp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

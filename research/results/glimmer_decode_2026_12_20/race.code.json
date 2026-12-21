@@ -1,0 +1,5223 @@
+{
+  "lookup": {
+    "after": {
+      "driver": 14655619072,
+      "free": 11947630592,
+      "ram_available": 13651902464,
+      "rustc": 1,
+      "swap_used": 25309806592,
+      "tensors": 14252182784
+    },
+    "answer": "Here is a complete, working FastAPI gateway that proxies to a local OpenAI-compatible server (e.g. Ollama, llama.cpp, vLLM, LM Studio).\n\nIt supports:\n1.  **Non-streaming** chat completions\n2.  **Streaming** chat completions via SSE\n3.  **Client cancellation** - if the client disconnects, the upstream request is cancelled\n4.  Pass-through of `/v1/models`\n\n### `gateway.py`\n\n```python\nimport asyncio\nimport json\nfrom typing import Any, AsyncIterator\n\nimport httpx\nfrom fastapi import FastAPI, Request\nfrom fastapi.responses import JSONResponse, StreamingResponse\n\n# --- Configuration ---\nUPSTREAM_BASE_URL = \"http://127.0.0.1:8080\"  # Your local server, e.g. http://localhost:11434 for Ollama\nUPSTREAM_API_KEY = \"not-needed\"  # Change if your server requires one\nTIMEOUT = httpx.Timeout(300.0, connect=10.0)  # Long timeout for LLM generation\n\napp = FastAPI(title=\"Local OpenAI Gateway\", version=\"1.0.0\")\n\n# Shared HTTP client for connection pooling\nclient = httpx.AsyncClient(\n    base_url=UPSTREAM_BASE_URL,\n    timeout=TIMEOUT,\n    headers={\n        \"Authorization\": f\"Bearer {UPSTREAM_API",
+    "batched": true,
+    "before": {
+      "driver": 14638841856,
+      "free": 11938459648,
+      "ram_available": 13635108864,
+      "rustc": 1,
+      "swap_used": 25318195200,
+      "tensors": 14251330816
+    },
+    "driver_bytes": {
+      "after_prefill": 15744040960,
+      "before_decode": 14670299136,
+      "first_token": 14670299136
+    },
+    "elapsed": 21.078311040997505,
+    "first_token_seconds": 2.738882499979809,
+    "generated_tokens": 384,
+    "input_sha256": "46c799742d1ceff58d9fc8cc3df82d1b0319aae70c6d5a4421335fbf373d70b5",
+    "kv_bits": 32,
+    "kv_bytes": 60276736,
+    "kv_capacity": 566,
+    "limit": 384,
+    "min_match": 2,
+    "output_sha256": "559621db7a6df12428e309f5ef130df62bb516f45632a03040589ebbcf47166a",
+    "prompt": "Write a Python FastAPI gateway for a local OpenAI-compatible server. Include streaming, cancellation and a short example request. Give working code with the imports.",
+    "prompt_tokens": 183,
+    "rounds": [
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 2.738882499979809
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04322829097509384
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.038853875012136996
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04130937502486631
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04369279200909659
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.041556416952516884
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.049095624999608845
+      },
+      {
+        "accepted": 1,
+        "batch": 4,
+        "emitted": 2,
+        "seconds": 0.07988812500843778
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.042504207987803966
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.04875941702630371
+      },
+      {
+        "accepted": 3,
+        "batch": 4,
+        "emitted": 4,
+        "seconds": 0.09171929099829867
+      },
+      {
+        "accepted": 3,
+        "batch": 4,
+        "emitted": 4,
+        "seconds": 0.10007029201369733
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051876000012271106
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.060695957974530756
+      },
+      {
+        "accepted": 3,
+        "batch": 4,
+        "emitted": 4,
+        "seconds": 0.10853604198200628
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.11724266700912267
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04973220801912248
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04748645797371864
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048157500044908375
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04724912496749312
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04775500000687316
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044400958984624594
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.042125041014514863
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044016833999194205
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046706040971912444
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04384658404160291
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04961350001394749
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04158391599776223
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046822083997540176
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04180416598683223
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04488979198504239
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04910070798359811
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045088417013175786
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04483170801540837
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.041634291992522776
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04441145801683888
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.042600874963682145
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05066725000506267
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045428834040649235
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04457774996990338
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0454952500294894
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04308049997780472
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04693954100366682
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04659866698784754
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04618133301846683
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04492758400738239
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04793887498090044
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044658707978669554
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04559562500799075
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04703325004084036
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04721091699320823
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047347874962724745
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047446582990232855
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047965292003937066
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04705062502762303
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04726837499765679
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04651420802110806
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04558316699694842
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048148290952667594
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045523750013671815
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05169479199685156
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04614824999589473
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04490045801503584
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053657000011298805
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051351499976590276
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05076583399204537
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05345054104691371
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051848792005330324
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05098487494979054
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046754458046052605
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050695083977188915
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05075412499718368
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047866165987215936
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0504810000420548
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.060368374979589134
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050750958966091275
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052169166039675474
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04952470900025219
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05665304098511115
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05728912499034777
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.05919754202477634
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04934045800473541
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047968333994504064
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05335166596341878
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04735883401008323
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04650837503140792
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051853165961802006
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04638079204596579
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04933241696562618
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04972395801451057
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.057998624979518354
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.10504970804322511
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05511074996320531
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05524875002447516
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04670079197967425
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04653391701867804
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.056867290986701846
+      },
+      {
+        "accepted": 2,
+        "batch": 4,
+        "emitted": 3,
+        "seconds": 0.11043208400951698
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0509347909828648
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05021087499335408
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05018233403097838
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047354624955914915
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04828591604018584
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04843266698298976
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04522941698087379
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04761675000190735
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04634970804909244
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.042610457981936634
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045321666984818876
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050751417002175
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050715083023533225
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04823412495898083
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048515833041165024
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04524404200492427
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04946754197590053
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05080908298259601
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050172667019069195
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05442800000309944
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046055582992266864
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047971291991416365
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05030508298659697
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05200391705147922
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047502457979135215
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047381874988786876
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0432220830116421
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04633599997032434
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04743204201804474
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04865312500623986
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04629537498112768
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048572042025625706
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053246374998707324
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04419824999058619
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.04649566602893174
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04811474995221943
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04830358404433355
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.05702616600319743
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.0842971249949187
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04949541698442772
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.059021082997787744
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04853091697441414
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06164349999744445
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07581279199803248
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.10135133302537724
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06380558299133554
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05533416703110561
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048827041988261044
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05633883300470188
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05481649999273941
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05001029197592288
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0630647080251947
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05276237498037517
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05836595798609778
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050203542050439864
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04417449998436496
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.055560417007654905
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0527417499688454
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05078416602918878
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.057819125009700656
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.055400541983544827
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05382170801749453
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048072583973407745
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05725395801709965
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05242666701087728
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050028375000692904
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05233941599726677
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05397008400177583
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04671799996867776
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04409504099749029
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04747062502428889
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048026583972387016
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045122041017748415
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0497850839747116
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053770666010677814
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053763375035487115
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.049953041947446764
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05099104205146432
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05152508296305314
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04475316702155396
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04742274997988716
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04725862498162314
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04185987502569333
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04827158298576251
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04979195800842717
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044502834032755345
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05212620797101408
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.056186791975051165
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07338950003031641
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05305991601198912
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04824279196327552
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050710000039543957
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05094183300388977
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051898667006753385
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048842916963621974
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048417791025713086
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05158874997869134
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048663249996025115
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.049493250029627234
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05087758396985009
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05304299999261275
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04890595801407471
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047381041978951544
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05356958304764703
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.049646666971966624
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053906541026663035
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048999166989233345
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.05497066699899733
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.09272979100933298
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.049734999949578196
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04906729201320559
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048072833043988794
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0494921249919571
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04597579198889434
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.052710457995999604
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04389595898101106
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.045948291022796184
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04432779201306403
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04681283299578354
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048812833963893354
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0486532500362955
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051933165988884866
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05224241700489074
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.054749874980188906
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04833566700108349
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04616545798489824
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045154625026043504
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045544125023297966
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04641537496354431
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045643792022019625
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047695000015664846
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04362454096553847
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04659225000068545
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04471758397994563
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.04973054100992158
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.11522387503646314
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06378954200772569
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.053489499958232045
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047891082998830825
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04317479202290997
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04672654200112447
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04632724996190518
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04336775001138449
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043800749990623444
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04380487505113706
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047448249999433756
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046318290987983346
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05061033397214487
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05109070800244808
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.05252254201332107
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.0918289580149576
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05257070797961205
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051706917001865804
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047032332979142666
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048234667046926916
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05617708299541846
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.049958458985202014
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.049887166009284556
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05453949997900054
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05589712498476729
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0511692920117639
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04808841703925282
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.050759540987201035
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05160191695904359
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05115041701355949
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04832145798718557
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.05217141704633832
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048575415974482894
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04598875000374392
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048892042017541826
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047230291995219886
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04991262499243021
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04986133298370987
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04681241698563099
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050430583010893315
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053456042020116
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04890950000844896
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047782332985661924
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05092641699593514
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050801875011529773
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048601208021864295
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04852629196830094
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047529415984172374
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.050093459023628384
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046390541014261544
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050217167008668184
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048908541968557984
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04938262503128499
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047279040969442576
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05123537499457598
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.049923542013857514
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05028712499188259
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.0510499170050025
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05062679102411494
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04988866695202887
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04740954202134162
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051108208019286394
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05138408299535513
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04820520896464586
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05041050002910197
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04831695801112801
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04921208298765123
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.052748458983842283
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05148625001311302
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05092666600830853
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052472917013801634
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051997417001985013
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.058998332999181
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05429741699481383
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052531874971464276
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05156175000593066
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050255457987077534
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.049400624993722886
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.053758875001221895
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05509654199704528
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.1000762500334531
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.10493533301632851
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05052633298328146
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04754166700877249
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05167320795590058
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05193545902147889
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0476884160307236
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047513874946162105
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05096770904492587
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0489020409877412
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046861958981025964
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05139420798514038
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04579200001899153
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.04749629198340699
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047016166034154594
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04377954197116196
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04868458304554224
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04508716694545001
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044953292002901435
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04536404099781066
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04366691701579839
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04338008299237117
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04746537504252046
+      },
+      {
+        "accepted": 1,
+        "batch": 4,
+        "emitted": 2,
+        "seconds": 0.07714845897862688
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04593454097630456
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04352216701954603
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04430275002960116
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04290670796763152
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04301795898936689
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.046174374991096556
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044525666045956314
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04849237500457093
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048640666995197535
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04883333295583725
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04789704200811684
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04674154199892655
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050488750042859465
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04695004096720368
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05098154197912663
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04548483301186934
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048391667020041496
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04893400002038106
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04657937498996034
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04683991696219891
+      }
+    ],
+    "speculate": 4,
+    "stop": "limit",
+    "tokens_per_second": 20.95050570892964
+  },
+  "name": "code",
+  "order": [
+    "lookup",
+    "rq8-lookup",
+    "single",
+    "rq8"
+  ],
+  "rq8": {
+    "after": {
+      "driver": 14664007680,
+      "free": 11903447040,
+      "ram_available": 11856396288,
+      "rustc": 2,
+      "swap_used": 25200754688,
+      "tensors": 14252182784
+    },
+    "answer": "Here is a complete, working FastAPI gateway that proxies to a local OpenAI-compatible server (e.g. Ollama, llama.cpp, vLLM, LM Studio).\n\nIt supports:\n1.  **Non-streaming** chat completions\n2.  **Streaming** chat completions via SSE\n3.  **Client cancellation** - if the client disconnects, the upstream request is cancelled\n4.  Pass-through of `/v1/models`\n\n### `gateway.py`\n\n```python\nimport asyncio\nimport json\nfrom typing import Any, AsyncIterator\n\nimport httpx\nfrom fastapi import FastAPI, Request\nfrom fastapi.responses import JSONResponse, StreamingResponse\n\n# --- Configuration ---\nUPSTREAM_BASE_URL = \"http://127.0.0.1:8080\"  # Your local server, e.g. http://localhost:11434 for Ollama\nUPSTREAM_API_KEY = \"not-needed\"  # Change if your server requires one\nTIMEOUT = httpx.Timeout(300.0, connect=10.0)  # Long timeout for LLM generation\n\napp = FastAPI(title=\"Local OpenAI Gateway\", version=\"1.0.0\")\n\n# Shared HTTP client for connection pooling\nclient = httpx.AsyncClient(\n    base_url=UPSTREAM_BASE_URL,\n    timeout=TIMEOUT,\n    headers={\n        \"Authorization\": f\"Bearer {UPSTREAM_API",
+    "batched": true,
+    "before": {
+      "driver": 14638841856,
+      "free": 11961491456,
+      "ram_available": 13198032896,
+      "rustc": 4,
+      "swap_used": 25293029376,
+      "tensors": 14251330816
+    },
+    "decode_seconds": [
+      0.045548208989202976,
+      0.049724332988262177,
+      0.04635250003775582,
+      0.039954291947651654,
+      0.0395210410351865,
+      0.039049417013302445,
+      0.03904599999077618,
+      0.040072667005006224,
+      0.042267915967386216,
+      0.04209500004071742,
+      0.04301162494812161,
+      0.0427030420396477,
+      0.04330399999162182,
+      0.044821083021815866,
+      0.03900929196970537,
+      0.04545625002356246,
+      0.041699874971527606,
+      0.04273400001693517,
+      0.04267016699304804,
+      0.045781540975440294,
+      0.04458908404922113,
+      0.04259941598866135,
+      0.04579766700044274,
+      0.04473558301106095,
+      0.046000166970770806,
+      0.044861125003080815,
+      0.04663674999028444,
+      0.04522274999180809,
+      0.04264341702219099,
+      0.04661224997835234,
+      0.05230700003448874,
+      0.049356665986124426,
+      0.048557834001258016,
+      0.043214166013058275,
+      0.0413612499833107,
+      0.0625995000009425,
+      0.07612266700016335,
+      0.04470029199728742,
+      0.05758129101013765,
+      0.04673449997790158,
+      0.04644574999110773,
+      0.04221120901638642,
+      0.04388620797544718,
+      0.04606891702860594,
+      0.04457845800789073,
+      0.04506316699553281,
+      0.042955457989592105,
+      0.054299833020195365,
+      0.053540916997008026,
+      0.05083891696995124,
+      0.05025179102085531,
+      0.05616145901149139,
+      0.05868662497960031,
+      0.0454982080264017,
+      0.05163312499644235,
+      0.055181499978061765,
+      0.05931224999949336,
+      0.061722207989078015,
+      0.06309508404228836,
+      0.05452883295947686,
+      0.07804045802913606,
+      0.05666804197244346,
+      0.04515033302595839,
+      0.04482945898780599,
+      0.04578500002389774,
+      0.04803304100641981,
+      0.05257054197136313,
+      0.05306866700993851,
+      0.06530562497209758,
+      0.049934833019506186,
+      0.051376416988205165,
+      0.05365841602906585,
+      0.0508867499884218,
+      0.04663158400217071,
+      0.05451541597722098,
+      0.04817237501265481,
+      0.05787608399987221,
+      0.056545040977653116,
+      0.051457750028930604,
+      0.0494139589718543,
+      0.054684541013557464,
+      0.050094874983187765,
+      0.048620875051710755,
+      0.04866458399919793,
+      0.05043645796831697,
+      0.05037895799614489,
+      0.0469536249875091,
+      0.05282462504692376,
+      0.0491524999961257,
+      0.04479141696356237,
+      0.04762658302206546,
+      0.0466262919944711,
+      0.05119337502401322,
+      0.04656649997923523,
+      0.04718508297810331,
+      0.0466955000301823,
+      0.052225541963707656,
+      0.047359833028167486,
+      0.04690679197665304,
+      0.04855233302805573,
+      0.04768879199400544,
+      0.04960941697936505,
+      0.049946708022616804,
+      0.054135499987751245,
+      0.05049370799679309,
+      0.05046487500658259,
+      0.050660167005844414,
+      0.047185666975565255,
+      0.04735379101475701,
+      0.04363241698592901,
+      0.04543275001924485,
+      0.0454154170001857,
+      0.04758962499909103,
+      0.05260741600068286,
+      0.046205291990190744,
+      0.05299875000491738,
+      0.05196212499868125,
+      0.04749912500847131,
+      0.04292124998755753,
+      0.04521262500202283,
+      0.04176733299391344,
+      0.046826375008095056,
+      0.04628775001037866,
+      0.041419750021304935,
+      0.045109708968084306,
+      0.04391704098088667,
+      0.04368950001662597,
+      0.04391449998365715,
+      0.04882154200458899,
+      0.043468792049679905,
+      0.04929358296794817,
+      0.04663808300392702,
+      0.04563562502153218,
+      0.051147833990398794,
+      0.04974824999226257,
+      0.05213558301329613,
+      0.05584579199785367,
+      0.04875399998854846,
+      0.04939495801227167,
+      0.04316724999807775,
+      0.043680583010427654,
+      0.04447683395119384,
+      0.044495666050352156,
+      0.04873570898780599,
+      0.05529074999503791,
+      0.05534870800329372,
+      0.050305375014431775,
+      0.05066137498943135,
+      0.04766966699389741,
+      0.04623479099245742,
+      0.053274541976861656,
+      0.05073800001991913,
+      0.04649450001306832,
+      0.048744792002253234,
+      0.047180374967865646,
+      0.05418216600082815,
+      0.053159834002144635,
+      0.051750291022472084,
+      0.05653374997200444,
+      0.04847062501357868,
+      0.04952929198043421,
+      0.04947937501128763,
+      0.049897124990820885,
+      0.054134000034537166,
+      0.04673237499082461,
+      0.04629895801190287,
+      0.044670249975752085,
+      0.04910816700430587,
+      0.0521078750025481,
+      0.049516125000081956,
+      0.05029991699848324,
+      0.051159541006200016,
+      0.05056554201291874,
+      0.051418791990727186,
+      0.04907066602027044,
+      0.05483504198491573,
+      0.05145062500378117,
+      0.04996520798886195,
+      0.0501653749961406,
+      0.05317079200176522,
+      0.04598945798352361,
+      0.051038292003795505,
+      0.049195208004675806,
+      0.04240045900223777,
+      0.04587845801142976,
+      0.04299612500471994,
+      0.04457308299606666,
+      0.05051870900206268,
+      0.049559540988411754,
+      0.05079258402111009,
+      0.050637415959499776,
+      0.05379541701404378,
+      0.05046812503132969,
+      0.049632082984317094,
+      0.05128979199798778,
+      0.05606404197169468,
+      0.04811787500511855,
+      0.055915583041496575,
+      0.05419487500330433,
+      0.053852332988753915,
+      0.0536130839609541,
+      0.05755062500247732,
+      0.050923458009492606,
+      0.060262042039539665,
+      0.05803420796291903,
+      0.0543509169947356,
+      0.0514979159925133,
+      0.04406366701005027,
+      0.04383754200534895,
+      0.044994541036430746,
+      0.046678541984874755,
+      0.046084499976132065,
+      0.055533875012770295,
+      0.06961587502155453,
+      0.0792782919597812,
+      0.06043445802060887,
+      0.07687154196901247,
+      0.08824620803352445,
+      0.09321920800721273,
+      0.13044029200682417,
+      0.09504562499932945,
+      0.21594479196937755,
+      0.09474470798159018,
+      0.0825416250154376,
+      0.08597758301766589,
+      0.08915683400118724,
+      0.0545710829901509,
+      0.06133633299032226,
+      0.05810775002464652,
+      0.070999416988343,
+      0.058417332998942584,
+      0.049451874976512045,
+      0.05297633400186896,
+      0.0698288330459036,
+      0.09701458300696686,
+      0.07169083395274356,
+      0.0655189580284059,
+      0.058833499962929636,
+      0.04676933301379904,
+      0.059666084009222686,
+      0.04774745798204094,
+      0.04634012503083795,
+      0.047743958013597876,
+      0.04928016697522253,
+      0.04630225000437349,
+      0.04970045801019296,
+      0.05235570896184072,
+      0.05417266604490578,
+      0.04718212498119101,
+      0.053998292016331106,
+      0.055222874972969294,
+      0.05517341702943668,
+      0.05052729096496478,
+      0.05163058399921283,
+      0.06329462502617389,
+      0.06106466596247628,
+      0.0745357500272803,
+      0.053709959029220045,
+      0.05469599994830787,
+      0.0682720830081962,
+      0.06064366700593382,
+      0.09085545799462125,
+      0.059380458027590066,
+      0.05471258400939405,
+      0.04639412497635931,
+      0.053406333026941866,
+      0.052028332953341305,
+      0.0431017090450041,
+      0.06901662499876693,
+      0.058725332957692444,
+      0.052679042040836066,
+      0.04512758296914399,
+      0.052126499998848885,
+      0.05278258299222216,
+      0.04547599999932572,
+      0.04863754200050607,
+      0.05608541704714298,
+      0.05387070798315108,
+      0.05604287498863414,
+      0.0727545419940725,
+      0.09565495798597112,
+      0.05876079201698303,
+      0.047093375003896654,
+      0.050165124994236976,
+      0.06831279100151733,
+      0.054191292030736804,
+      0.06041158299194649,
+      0.04925154196098447,
+      0.04597820801427588,
+      0.05454158398788422,
+      0.049870625021867454,
+      0.05109987501055002,
+      0.04349154100054875,
+      0.04167095897719264,
+      0.04267662501661107,
+      0.04790779098402709,
+      0.06463600002462044,
+      0.09077725000679493,
+      0.04481279198080301,
+      0.060973624989856035,
+      0.052854167006444186,
+      0.059459583018906415,
+      0.05459295795299113,
+      0.04955666704336181,
+      0.050657166983000934,
+      0.05207762500504032,
+      0.05268924997653812,
+      0.056467291025910527,
+      0.05472004198236391,
+      0.052235167007893324,
+      0.042452124995179474,
+      0.042424999992363155,
+      0.053603957989253104,
+      0.06949037499725819,
+      0.04856745805591345,
+      0.05763341696001589,
+      0.058240875019691885,
+      0.05776487500406802,
+      0.04915708297630772,
+      0.05524254200281575,
+      0.05032774998107925,
+      0.05794866703217849,
+      0.055843250011093915,
+      0.05791891599074006,
+      0.058018416981212795,
+      0.05345350003335625,
+      0.05287258297903463,
+      0.04942416702397168,
+      0.05199033295502886,
+      0.052255667047575116,
+      0.055247916956432164,
+      0.0522179999970831,
+      0.043386291014030576,
+      0.04587337502744049,
+      0.0593048749724403,
+      0.04155079199699685,
+      0.053537750034593046,
+      0.04795933299465105,
+      0.05097837495850399,
+      0.05128162499750033,
+      0.04919200000585988,
+      0.0425385000417009,
+      0.056686416966840625,
+      0.05241441703401506,
+      0.04687270795693621,
+      0.04888250003568828,
+      0.21755199995823205,
+      0.21647637500427663,
+      0.04411870799958706,
+      0.04148400004487485,
+      0.05431374994805083,
+      0.06254958402132615,
+      0.10337149997940287,
+      0.06669183302437887,
+      0.10226100002182648,
+      0.044760041986592114,
+      0.04350054101087153,
+      0.07205383398104459,
+      0.05559833301231265,
+      0.10060458298539743,
+      0.06555699999444187,
+      0.045157041982747614,
+      0.04442541702883318,
+      0.06064287497429177,
+      0.057823500013910234,
+      0.0677105410140939,
+      0.046663250017445534,
+      0.05784599995240569,
+      0.048652958997990936,
+      0.06033387500792742,
+      0.057781041017733514,
+      0.07789487502304837,
+      0.07266029197489843,
+      0.08472316700499505,
+      0.04551495797932148,
+      0.04986562504200265,
+      0.12582816695794463,
+      0.053648625034838915,
+      0.08972362498752773,
+      0.10959729098249227,
+      0.09378275001654401,
+      0.09004062501480803,
+      0.05330579198198393
+    ],
+    "driver_bytes": {
+      "after_prefill": 15760818176,
+      "before_decode": 14687076352,
+      "first_token": 14687076352
+    },
+    "elapsed": 24.44660450000083,
+    "first_token_seconds": 3.309837165987119,
+    "generated_tokens": 384,
+    "input_sha256": "46c799742d1ceff58d9fc8cc3df82d1b0319aae70c6d5a4421335fbf373d70b5",
+    "kv_bits": 8,
+    "kv_bytes": 15540096,
+    "kv_capacity": 566,
+    "limit": 384,
+    "output_sha256": "559621db7a6df12428e309f5ef130df62bb516f45632a03040589ebbcf47166a",
+    "prompt": "Write a Python FastAPI gateway for a local OpenAI-compatible server. Include streaming, cancellation and a short example request. Give working code with the imports.",
+    "prompt_tokens": 183,
+    "stop": "limit",
+    "tokens_per_second": 18.13449660077813
+  },
+  "rq8-lookup": {
+    "after": {
+      "driver": 14672396288,
+      "free": 11930247168,
+      "ram_available": 12901171200,
+      "rustc": 1,
+      "swap_used": 25309806592,
+      "tensors": 14252182784
+    },
+    "answer": "Here is a complete, working FastAPI gateway that proxies to a local OpenAI-compatible server (e.g. Ollama, llama.cpp, vLLM, LM Studio).\n\nIt supports:\n1.  **Non-streaming** chat completions\n2.  **Streaming** chat completions via SSE\n3.  **Client cancellation** - if the client disconnects, the upstream request is cancelled\n4.  Pass-through of `/v1/models`\n\n### `gateway.py`\n\n```python\nimport asyncio\nimport json\nfrom typing import Any, AsyncIterator\n\nimport httpx\nfrom fastapi import FastAPI, Request\nfrom fastapi.responses import JSONResponse, StreamingResponse\n\n# --- Configuration ---\nUPSTREAM_BASE_URL = \"http://127.0.0.1:8080\"  # Your local server, e.g. http://localhost:11434 for Ollama\nUPSTREAM_API_KEY = \"not-needed\"  # Change if your server requires one\nTIMEOUT = httpx.Timeout(300.0, connect=10.0)  # Long timeout for LLM generation\n\napp = FastAPI(title=\"Local OpenAI Gateway\", version=\"1.0.0\")\n\n# Shared HTTP client for connection pooling\nclient = httpx.AsyncClient(\n    base_url=UPSTREAM_BASE_URL,\n    timeout=TIMEOUT,\n    headers={\n        \"Authorization\": f\"Bearer {UPSTREAM_API",
+    "batched": true,
+    "before": {
+      "driver": 14638841856,
+      "free": 11947626496,
+      "ram_available": 13719519232,
+      "rustc": 1,
+      "swap_used": 25309806592,
+      "tensors": 14251330816
+    },
+    "driver_bytes": {
+      "after_prefill": 15760818176,
+      "before_decode": 14687076352,
+      "first_token": 14687076352
+    },
+    "elapsed": 20.278191666991916,
+    "first_token_seconds": 2.3292049590381794,
+    "generated_tokens": 384,
+    "input_sha256": "46c799742d1ceff58d9fc8cc3df82d1b0319aae70c6d5a4421335fbf373d70b5",
+    "kv_bits": 8,
+    "kv_bytes": 15540096,
+    "kv_capacity": 566,
+    "limit": 384,
+    "min_match": 2,
+    "output_sha256": "559621db7a6df12428e309f5ef130df62bb516f45632a03040589ebbcf47166a",
+    "prompt": "Write a Python FastAPI gateway for a local OpenAI-compatible server. Include streaming, cancellation and a short example request. Give working code with the imports.",
+    "prompt_tokens": 183,
+    "rounds": [
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 2.3292049590381794
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03417383297346532
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03528904198901728
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03919716604286805
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04060395900160074
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.037454749981407076
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.043967582983896136
+      },
+      {
+        "accepted": 1,
+        "batch": 4,
+        "emitted": 2,
+        "seconds": 0.08287924999604002
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.040932417032308877
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.054013832996133715
+      },
+      {
+        "accepted": 3,
+        "batch": 4,
+        "emitted": 4,
+        "seconds": 0.09959037497173995
+      },
+      {
+        "accepted": 3,
+        "batch": 4,
+        "emitted": 4,
+        "seconds": 0.11045545799424872
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04958520899526775
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.06413233303464949
+      },
+      {
+        "accepted": 3,
+        "batch": 4,
+        "emitted": 4,
+        "seconds": 0.13116883300244808
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.13294266699813306
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05124837497714907
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.054895333014428616
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04977774998405948
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053184624994173646
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05553825001697987
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05055400001583621
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04868420900311321
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04615345795173198
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046752417052630335
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04405320796649903
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.040519333037082106
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04090899997390807
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04283158399630338
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.041345999983605
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04602704104036093
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04358433396555483
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04605312499916181
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0521184160024859
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0475575840100646
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04556637501809746
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043562332983128726
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04897495801560581
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.042978124984074384
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045179624983575195
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04585987504106015
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04279033397324383
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0412448329734616
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043694375024642795
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.038582917011808604
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043614915979560465
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04760575003456324
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04678241699002683
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04925529198953882
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04898716602474451
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046818166971206665
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04567783302627504
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051991583954077214
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047079833049792796
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04445099999429658
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04274137498578057
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044511792017146945
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04275045800022781
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0436722079757601
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04234008397907019
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04986716603161767
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04225175001192838
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04311729199253023
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048412667005322874
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0459377079969272
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043812249961774796
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04874724999535829
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04542733303969726
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05089287500595674
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05135758395772427
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05687383300391957
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04950120800640434
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05133166699670255
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04751441703410819
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.0706600829726085
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050568750011734664
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04579183302121237
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04670354200061411
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053974582988303155
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051871375006157905
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.059769249986857176
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05488291697110981
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048056458006612957
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05496833403594792
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052706540969666094
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04905216698534787
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04589704202953726
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04255579097662121
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04161641700193286
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04158637503860518
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04585808300180361
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.09150433394825086
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045871500042267144
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04522324999561533
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04088212497299537
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04325954103842378
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.04609995899954811
+      },
+      {
+        "accepted": 2,
+        "batch": 4,
+        "emitted": 3,
+        "seconds": 0.09019466600148007
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04519449995132163
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047232542012352496
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045572000031825155
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04589229199336842
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04700083297211677
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04681537504075095
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03971270797774196
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045114083972293884
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04364695801632479
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04823554202448577
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052865041012410074
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05012558394810185
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053518000000622123
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04895154101541266
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048896374995820224
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05223554203985259
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05279166699619964
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.051502165966667235
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.056849416985642165
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05610554199665785
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04506220802431926
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04489458299940452
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05112958402605727
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04875704098958522
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05113516701385379
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052987666975241154
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04371637501753867
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05273049999959767
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05056908295955509
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047392542008310556
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04163129103835672
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04362999997101724
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04181283398065716
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04106712504290044
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.05894004099536687
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04511499998625368
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04417279199697077
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.04761679202783853
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.09851704095490277
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04441691702231765
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052784791972953826
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044330625038128346
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052991250006016344
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044817249989137053
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.059319290972780436
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050735625030938536
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044410833972506225
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04752033302793279
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04652279196307063
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.049913416034542024
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04685458401218057
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05130724998889491
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05155108298640698
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04550829197978601
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04025562503375113
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04430908296490088
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04885550000471994
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04364941699896008
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04798416601261124
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.049833792028948665
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04382466699462384
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04452708299504593
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04177891695871949
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.048608875018544495
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05162174999713898
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.058346291014458984
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.042463083984330297
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04100812500109896
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044741999998223037
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.042015040991827846
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045745709037873894
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044277457986027
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04973004199564457
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047708500002045184
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04784683301113546
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04727270797593519
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04347529204096645
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04436116694705561
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04665304103400558
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04248045897111297
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04675016604596749
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04742912499932572
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043083917000330985
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04656474996590987
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04709704202832654
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04301683296216652
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043142583046574146
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04392891697352752
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0464597080135718
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045800749969203025
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04000520904082805
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046555332955904305
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04504512500716373
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045322249992750585
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.040333167009521276
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04105383303249255
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05059724999591708
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04564049997134134
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04955762502504513
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04861983295995742
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04839670902583748
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04695899999933317
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04771008301759139
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05547554197255522
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046356250008102506
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.059726250008679926
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04603870800929144
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.05977791699115187
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.10938454099232331
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05699850001838058
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0633574589737691
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07571745803579688
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07478279195493087
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05408954102313146
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04865616699680686
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04322454199427739
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05962841602740809
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0441369169857353
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.049018541991245
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06761758297216147
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0725829170551151
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06838499999139458
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045521916006691754
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05346087500220165
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052341666945721954
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.053918000019621104
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07540162501391023
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.14064854197204113
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.060056416026782244
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046936667000409216
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0409820830100216
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04038333398057148
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04643433302408084
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.037229916953947395
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.04317745805019513
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0374954579747282
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04110400000354275
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.043416749977041036
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04211779200704768
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05846133298473433
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.07616241701180115
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06134850002126768
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04867350001586601
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04630737495608628
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.055385833024047315
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04442904196912423
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047267917019780725
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.046831290994305164
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046233166998717934
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.04405241704080254
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.07681724999565631
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04790120798861608
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04570687498198822
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.056101375026628375
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05722687498200685
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.05412383301882073
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044329333992209285
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04327204101718962
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04829845897620544
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04817545798141509
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04705733299488202
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04352204204769805
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04757237498415634
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.047201542009133846
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04885595798259601
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04195183300180361
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.04881974996533245
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046200084034353495
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.043868749984540045
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04566612502094358
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.052166290988679975
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05616529198596254
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04724866698961705
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04508437501499429
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.056944916024804115
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046708749956451356
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.041084667027462274
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.040816624998115
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.044524458004161716
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046040042012464255
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04552179196616635
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04571883304743096
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.042776582995429635
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.043520000006537884
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04573183396132663
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04839308303780854
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04751491697970778
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04608495801221579
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04243683296954259
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04667666699970141
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.046419333026278764
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04527595901163295
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.058849790948443115
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05145133403129876
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05691583297448233
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04817166703287512
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04950062499847263
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04514495801413432
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04239958297694102
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04422933398745954
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04108254099264741
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05616895901039243
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04584849998354912
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04835733299842104
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04532487504184246
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04458329197950661
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06778154103085399
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.051998416951391846
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05509525001980364
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05764612497296184
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.071818542026449
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06297658302355558
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05944541696226224
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.0450442080036737
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04881220799870789
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.08531774999573827
+      },
+      {
+        "accepted": 0,
+        "batch": 4,
+        "emitted": 1,
+        "seconds": 0.09357887500664219
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050457334029488266
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05013345798943192
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05045524996239692
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04531362501438707
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04352350003318861
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044648541952483356
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.0489155410323292
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04915566701674834
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04235554195474833
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045674583001527935
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04028783302055672
+      },
+      {
+        "accepted": 1,
+        "batch": 2,
+        "emitted": 2,
+        "seconds": 0.0462277089827694
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045643625024240464
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04350962501484901
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048626832955051214
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04816858301637694
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04793779202736914
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048307582968845963
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.03996520902728662
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04157554096309468
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04336441704072058
+      },
+      {
+        "accepted": 1,
+        "batch": 4,
+        "emitted": 2,
+        "seconds": 0.08402891695732251
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.045396833040285856
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04169216699665412
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04193349997512996
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044005250034388155
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04281216597883031
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.04676250001648441
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04214004200184718
+      },
+      {
+        "accepted": 0,
+        "batch": 2,
+        "emitted": 1,
+        "seconds": 0.046995957964099944
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.050640708999708295
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04780237498925999
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.044607291056308895
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04201591695891693
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04421766701852903
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04685899999458343
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.04761524999048561
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.057412083027884364
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.08198004198493436
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.048374957987107337
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.06977433303836733
+      },
+      {
+        "accepted": 0,
+        "batch": 1,
+        "emitted": 1,
+        "seconds": 0.05547570897033438
+      }
+    ],
+    "speculate": 4,
+    "stop": "limit",
+    "tokens_per_second": 21.37915729630411
+  },
+  "single": {
+    "after": {
+      "driver": 14647230464,
+      "free": 11972710400,
+      "ram_available": 13184892928,
+      "rustc": 4,
+      "swap_used": 25293029376,
+      "tensors": 14252182784
+    },
+    "answer": "Here is a complete, working FastAPI gateway that proxies to a local OpenAI-compatible server (e.g. Ollama, llama.cpp, vLLM, LM Studio).\n\nIt supports:\n1.  **Non-streaming** chat completions\n2.  **Streaming** chat completions via SSE\n3.  **Client cancellation** - if the client disconnects, the upstream request is cancelled\n4.  Pass-through of `/v1/models`\n\n### `gateway.py`\n\n```python\nimport asyncio\nimport json\nfrom typing import Any, AsyncIterator\n\nimport httpx\nfrom fastapi import FastAPI, Request\nfrom fastapi.responses import JSONResponse, StreamingResponse\n\n# --- Configuration ---\nUPSTREAM_BASE_URL = \"http://127.0.0.1:8080\"  # Your local server, e.g. http://localhost:11434 for Ollama\nUPSTREAM_API_KEY = \"not-needed\"  # Change if your server requires one\nTIMEOUT = httpx.Timeout(300.0, connect=10.0)  # Long timeout for LLM generation\n\napp = FastAPI(title=\"Local OpenAI Gateway\", version=\"1.0.0\")\n\n# Shared HTTP client for connection pooling\nclient = httpx.AsyncClient(\n    base_url=UPSTREAM_BASE_URL,\n    timeout=TIMEOUT,\n    headers={\n        \"Authorization\": f\"Bearer {UPSTREAM_API",
+    "batched": true,
+    "before": {
+      "driver": 14638841856,
+      "free": 11930382336,
+      "ram_available": 12901171200,
+      "rustc": 1,
+      "swap_used": 25309806592,
+      "tensors": 14251330816
+    },
+    "decode_seconds": [
+      0.04338300001109019,
+      0.04524800000945106,
+      0.04396495898254216,
+      0.049121374962851405,
+      0.05091329105198383,
+      0.06068620894802734,
+      0.07211970805656165,
+      0.045888207969255745,
+      0.04986920900410041,
+      0.04803191602695733,
+      0.04678104195045307,
+      0.04547887499211356,
+      0.04817283304873854,
+      0.04287083400413394,
+      0.04391941596986726,
+      0.04602754203369841,
+      0.04554087499855086,
+      0.04464249999728054,
+      0.047360791999381036,
+      0.0519069159636274,
+      0.05651708401273936,
+      0.05831083300290629,
+      0.07307762501295656,
+      0.0500732499640435,
+      0.11003820801852271,
+      0.15462004201253876,
+      0.1249453749624081,
+      0.11677420802880079,
+      0.1017767500015907,
+      0.07405179197667167,
+      0.05160550004802644,
+      0.04698449996067211,
+      0.060471792006865144,
+      0.06997374998172745,
+      0.11941633303649724,
+      0.06417270796373487,
+      0.05111783399479464,
+      0.04803679103497416,
+      0.0775857919943519,
+      0.06322695798007771,
+      0.07145883399061859,
+      0.054647125012706965,
+      0.0925725830020383,
+      0.07745104201603681,
+      0.11554758297279477,
+      0.07223120803246275,
+      0.06188850000035018,
+      0.07759183400776237,
+      0.05737699999008328,
+      0.08315233298344538,
+      0.06587233301252127,
+      0.04370845900848508,
+      0.060319999989587814,
+      0.05866924999281764,
+      0.06729066598927602,
+      0.05969112500315532,
+      0.06810879200929776,
+      0.045137332985177636,
+      0.06987775000743568,
+      0.05641829199157655,
+      0.044996957993134856,
+      0.04506012500496581,
+      0.0436542920069769,
+      0.04485458304407075,
+      0.04605412494856864,
+      0.04684945900226012,
+      0.046554458036553115,
+      0.0449474579654634,
+      0.0446607920457609,
+      0.040628874965477735,
+      0.045702667033765465,
+      0.04765920795034617,
+      0.05025975004537031,
+      0.04255233297590166,
+      0.048354084021411836,
+      0.05958891595946625,
+      0.08733487501740456,
+      0.06081254198215902,
+      0.061701708007603884,
+      0.07050979201449081,
+      0.14900637499522418,
+      0.09460112499073148,
+      0.04838541703065857,
+      0.045301874983124435,
+      0.051168708014301956,
+      0.04996404197299853,
+      0.05182604101719335,
+      0.05558325001038611,
+      0.04730612499406561,
+      0.04556200001388788,
+      0.05075887497514486,
+      0.05105825001373887,
+      0.06603841698961332,
+      0.056154249992687255,
+      0.08507112500956282,
+      0.07050820800941437,
+      0.05862412496935576,
+      0.05885262502124533,
+      0.04948241700185463,
+      0.062368999992031604,
+      0.05023866699775681,
+      0.05245162500068545,
+      0.04622600000584498,
+      0.049842000007629395,
+      0.05448374996194616,
+      0.04927395802224055,
+      0.04769520799163729,
+      0.042910417017992586,
+      0.04300291702384129,
+      0.04652012494625524,
+      0.054360208043362945,
+      0.051310791983269155,
+      0.04652679100399837,
+      0.05671304202405736,
+      0.057912041957024485,
+      0.04718645801767707,
+      0.045471667021047324,
+      0.04906049999408424,
+      0.045905457984190434,
+      0.048362082976382226,
+      0.04295170900877565,
+      0.04814354103291407,
+      0.047888291999697685,
+      0.046206582977902144,
+      0.05099070898722857,
+      0.04981404100544751,
+      0.0533077500294894,
+      0.050000499992165715,
+      0.05340749997412786,
+      0.051331792026758194,
+      0.05040970799745992,
+      0.047885458974633366,
+      0.05663216602988541,
+      0.05421433399897069,
+      0.04939624998951331,
+      0.05008916597580537,
+      0.06325912504689768,
+      0.06957737496122718,
+      0.08152541698655114,
+      0.06546945800073445,
+      0.07384637504583225,
+      0.06893854198278859,
+      0.07995212497189641,
+      0.05166829202789813,
+      0.08283641602611169,
+      0.10759608395164832,
+      0.07925308303674683,
+      0.06267449998995289,
+      0.05034037498990074,
+      0.10466574999736622,
+      0.07698225002968684,
+      0.051058791985269636,
+      0.06230845797108486,
+      0.05563779204385355,
+      0.051569457980804145,
+      0.051444958022329956,
+      0.0658852499909699,
+      0.04671895899809897,
+      0.05060766596579924,
+      0.06943920900812373,
+      0.04279554099775851,
+      0.04883666703244671,
+      0.054663582995999604,
+      0.05406666698399931,
+      0.04808704199967906,
+      0.10843304102309048,
+      0.04692204197635874,
+      0.05218362499726936,
+      0.05397962499409914,
+      0.05351937498198822,
+      0.059080750041175634,
+      0.04514895798638463,
+      0.1133599589811638,
+      0.08974275004584342,
+      0.047102624957915395,
+      0.04953729099361226,
+      0.06749704200774431,
+      0.04952670802595094,
+      0.04757029196480289,
+      0.04412712500197813,
+      0.05024691700236872,
+      0.06527554104104638,
+      0.05458791699493304,
+      0.050442749983631074,
+      0.04871591698611155,
+      0.05290250002872199,
+      0.04721699998481199,
+      0.04855679097818211,
+      0.05261350004002452,
+      0.05582387500908226,
+      0.049311083974316716,
+      0.04924937500618398,
+      0.05263516597915441,
+      0.04947387502761558,
+      0.05929058400215581,
+      0.055259082990232855,
+      0.046151749964337796,
+      0.04794583300827071,
+      0.0570798339904286,
+      0.057102708029560745,
+      0.07254866702714935,
+      0.08279591595055535,
+      0.09158495900919661,
+      0.07653204101370648,
+      0.07991220901021734,
+      0.07687166600953788,
+      0.06870745896594599,
+      0.057974499999545515,
+      0.07678916602162644,
+      0.0853133340133354,
+      0.13530262495623901,
+      0.07594458304811269,
+      0.061891332967206836,
+      0.05362812499515712,
+      0.045985625009052455,
+      0.04655974998604506,
+      0.0493445000029169,
+      0.04693045903695747,
+      0.0464537909720093,
+      0.045425834017805755,
+      0.0491751249646768,
+      0.04408783302642405,
+      0.04723874997580424,
+      0.04304108303040266,
+      0.04408429196337238,
+      0.04513166705146432,
+      0.044301249959971756,
+      0.04801229102304205,
+      0.053151250001974404,
+      0.04550499998731539,
+      0.07001208397559822,
+      0.05094929103506729,
+      0.04506024997681379,
+      0.04866383399348706,
+      0.04941375000635162,
+      0.04976895800791681,
+      0.049235082988161594,
+      0.04908945900388062,
+      0.050119708001147956,
+      0.04871412500506267,
+      0.05472600000211969,
+      0.05674924998311326,
+      0.04832579201320186,
+      0.048691708012484014,
+      0.04756274999817833,
+      0.05003687500720844,
+      0.049631542002316564,
+      0.05173404101515189,
+      0.05112374998861924,
+      0.048227583989501,
+      0.05024595797294751,
+      0.04725987504934892,
+      0.05254187498940155,
+      0.048703999957069755,
+      0.05166587501298636,
+      0.05566258303588256,
+      0.053021624975372106,
+      0.049156208988279104,
+      0.05079458298860118,
+      0.053971042041666806,
+      0.06900049996329471,
+      0.06880154099781066,
+      0.05543624999700114,
+      0.059824875032063574,
+      0.05154520901851356,
+      0.05870187497930601,
+      0.057345749984961,
+      0.0469582499936223,
+      0.04963891603983939,
+      0.04735383397201076,
+      0.04849083302542567,
+      0.045674707973375916,
+      0.04903100000228733,
+      0.05787437502294779,
+      0.050729084003251046,
+      0.0502409579930827,
+      0.050075208011548966,
+      0.050200500001665205,
+      0.04759879194898531,
+      0.04859737504739314,
+      0.050226124993059784,
+      0.05340212496230379,
+      0.04888025001855567,
+      0.046919166983570904,
+      0.05195083300350234,
+      0.054913333035074174,
+      0.050422208965756,
+      0.04999170801602304,
+      0.05106266698567197,
+      0.04982466599904001,
+      0.04890358401462436,
+      0.04959891602629796,
+      0.047239999985322356,
+      0.056394250015728176,
+      0.06815183395519853,
+      0.05345212499378249,
+      0.05086712504271418,
+      0.05903945799218491,
+      0.04699679196346551,
+      0.047752915997989476,
+      0.04988191701704636,
+      0.04933870799141005,
+      0.04928695899434388,
+      0.04918645799625665,
+      0.04851608304306865,
+      0.049584749969653785,
+      0.05064675002358854,
+      0.049605334002990276,
+      0.0493152909912169,
+      0.049592334020417184,
+      0.04729895800119266,
+      0.046984874992631376,
+      0.05421375000150874,
+      0.04822783300187439,
+      0.04771499999333173,
+      0.05035133397905156,
+      0.0560684580123052,
+      0.09132712497375906,
+      0.11326995800482109,
+      0.06541462504537776,
+      0.05812466697534546,
+      0.054088458011392504,
+      0.05064491700613871,
+      0.054368916957173496,
+      0.05130433302838355,
+      0.05419970798538998,
+      0.05430833401624113,
+      0.05448300001444295,
+      0.05835237499559298,
+      0.05849291599588469,
+      0.058065458957571536,
+      0.06008062500040978,
+      0.05874137504724786,
+      0.05433149996679276,
+      0.06238150002900511,
+      0.053530790959484875,
+      0.05666108400328085,
+      0.055462833028286695,
+      0.05297391698695719,
+      0.05618337501073256,
+      0.05859195801895112,
+      0.06061637500533834,
+      0.05777066695736721,
+      0.061852666025515646,
+      0.061444041959475726,
+      0.06322879204526544,
+      0.060489833005703986,
+      0.05934008298208937,
+      0.060400917020160705,
+      0.05967720795888454,
+      0.06272237503435463,
+      0.06108112499350682,
+      0.06273995898663998,
+      0.06069404102163389,
+      0.05965087498771027,
+      0.06321458402089775,
+      0.058063499978743494,
+      0.05966229096520692,
+      0.06089404202066362,
+      0.05940366699360311,
+      0.05891704099485651,
+      0.05992425000295043,
+      0.058662125025875866,
+      0.054231374990195036,
+      0.0552553340094164,
+      0.0589784579933621,
+      0.051153792010154575,
+      0.05606691597495228,
+      0.0566721250070259,
+      0.05233695899369195,
+      0.05229645798681304,
+      0.05477033305214718,
+      0.056086249998770654,
+      0.0558692499762401,
+      0.05716129200300202,
+      0.0594587079831399,
+      0.055391292029526085,
+      0.058665707998443395,
+      0.059452416957356036,
+      0.06080979201942682,
+      0.06338162499014288,
+      0.05725479102693498,
+      0.0571311250096187
+    ],
+    "driver_bytes": {
+      "after_prefill": 15744040960,
+      "before_decode": 14670299136,
+      "first_token": 14670299136
+    },
+    "elapsed": 25.330790959007572,
+    "first_token_seconds": 3.2726315000327304,
+    "generated_tokens": 384,
+    "input_sha256": "46c799742d1ceff58d9fc8cc3df82d1b0319aae70c6d5a4421335fbf373d70b5",
+    "kv_bits": 32,
+    "kv_bytes": 60276736,
+    "kv_capacity": 566,
+    "limit": 384,
+    "output_sha256": "559621db7a6df12428e309f5ef130df62bb516f45632a03040589ebbcf47166a",
+    "prompt": "Write a Python FastAPI gateway for a local OpenAI-compatible server. Include streaming, cancellation and a short example request. Give working code with the imports.",
+    "prompt_tokens": 183,
+    "stop": "limit",
+    "tokens_per_second": 17.380819426208166
+  }
+}

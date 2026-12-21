@@ -1,0 +1,15 @@
+{
+  "format": "rotquant-qwen4-fidelity-v1",
+  "model": "../models/qwen4-15gb/model",
+  "digest": "19818dc99372200949b0aa936dbaa129e73aa0d4c5c71a8d4083fbf2d14f8ccb",
+  "limit_bytes": 15000000000,
+  "ggml": "../third_party/llama.cpp/build-rotquant/bin/libggml-base.so",
+  "cache": "../inputs/qwen4/source",
+  "inputs": "../inputs/qwen4/inputs.zip",
+  "tokenizer": "../inputs/qwen4/tokenizer.json",
+  "previous": "../inputs/qwen4/previous",
+  "held": "../inputs/qwen4/recovery",
+  "prefix": "../inputs/qwen4/c4-train.00518-of-01024.json.gz",
+  "holdout_ledger": "../runs/qwen4-holdouts.sqlite",
+  "output_root": "../runs"
+}

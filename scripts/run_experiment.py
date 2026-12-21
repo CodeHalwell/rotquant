@@ -1699,6 +1699,27 @@ def _export_checkpoint(cfg: dict[str, Any], model, tokenizer, model_name: str,
     )
 
 
+def _bind_recovery_checkpoint(cfg, output_dir, run_id):
+    training = (cfg.get("patch") or {}).get("train_rotation") or {}
+    if not training.get("distill_steps") or not (
+            training.get("distill_checkpoint_interval") or training.get("distill_resume")):
+        return
+    if training.get("distill_checkpoint_path"):
+        return  # A caller-supplied path is checked against the full contract.
+    directory = Path(output_dir) / "checkpoints"
+    name = _slug(run_id)
+    path = directory / f"{name}.pt"
+    # Preserve earlier attempts. Opting into resume selects the last attempt.
+    attempt = 1
+    while path.exists():
+        attempt += 1
+        fresh = directory / f"{name}.attempt-{attempt}.pt"
+        if training.get("distill_resume") and not fresh.exists():
+            break
+        path = fresh
+    training["distill_checkpoint_path"] = str(path)
+
+
 def run(config_path: str, output_dir: str = "results",
         overrides: dict[str, Any] | None = None,
         sets: list | None = None,
@@ -1725,10 +1746,14 @@ def run(config_path: str, output_dir: str = "results",
     effective_sets = list(sets)
     if apply_device_defaults(cfg, device):
         effective_sets.append(("patch.fallback", True))
+    # Enabling resume must find the original run.
+    identity_sets = [(key, value) for key, value in effective_sets
+                     if key != "patch.train_rotation.distill_resume"]
     run_id = derive_run_id(cfg, config_path,
-                           slug=override_slug(overrides.get("model"), effective_sets,
+                           slug=override_slug(overrides.get("model"), identity_sets,
                                               overrides.get("device")),
                            seed_overridden=overrides.get("seed") is not None)
+    _bind_recovery_checkpoint(cfg, output_dir, run_id)
     seed = int(cfg.get("seed", 0))
     set_seed(seed)
 

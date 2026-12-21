@@ -1,0 +1,7 @@
+{
+  "format": "rotquant-special-v1",
+  "model": "Cloudflare/clef-2",
+  "revision": "0fe0dd34811ce7402715d7f37ea48ae3147394df",
+  "bits": 4,
+  "maximum_input_tokens": 8192
+}

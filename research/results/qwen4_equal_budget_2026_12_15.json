@@ -1,0 +1,416 @@
+{
+  "format": "qwen4-equal-budget-design-v1",
+  "status": "metadata_only",
+  "quality_passed": null,
+  "promoted": false,
+  "hybrid_parent_manifest": "3118aaf96126ef05f11529389816c7961ca64ab23d9f2355928d82b0e4871c22",
+  "neutral_manifest": "b381d2bb79144eebb22fb6683861124eb54c6de2c2e587f528612e59fabf58a3",
+  "checked_backbone_sha256": "35289c1dd4ed0a258cf2a4b0907206838c501704a50e3a0afcc36be95cf3c2aa",
+  "source_layout": "3b9518008d5a7d8b7e85cb0a254789f6e8ed540c19b89a6de6b8d2f5e62c17ac",
+  "direct_manifest": "c60bdf748de5af3a97317aa64c067da5470375c5df39a3df3d00d3d902928738",
+  "cap": 11994454509,
+  "direct_bytes": 10987775597,
+  "formats": {
+    "gate": {
+      "IQ1_S": {
+        "layers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          8,
+          9,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23
+        ],
+        "bytes": 1258291200
+      },
+      "IQ1_M": {
+        "layers": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "bytes": 469762048
+      },
+      "IQ2_XXS": {
+        "layers": [
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "bytes": 553648128
+      }
+    },
+    "up": {
+      "IQ1_S": {
+        "layers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          8,
+          9,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23
+        ],
+        "bytes": 1258291200
+      },
+      "IQ1_M": {
+        "layers": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "bytes": 469762048
+      },
+      "IQ2_XXS": {
+        "layers": [
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "bytes": 553648128
+      }
+    },
+    "down": {
+      "IQ2_XXS": {
+        "layers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          8,
+          9,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "bytes": 2214592512
+      },
+      "IQ2_XS": {
+        "layers": [
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "bytes": 620756992
+      }
+    }
+  },
+  "breakdown": {
+    "gate_up": {
+      "parameters": 21474836480,
+      "hybrid": 4563402752,
+      "direct": 4007147520,
+      "hybrid_bpw": 1.7,
+      "direct_bpw": 1.4927787780761719,
+      "difference": 556255232
+    },
+    "down": {
+      "parameters": 10737418240,
+      "hybrid": 2835349504,
+      "direct": 2207129600,
+      "hybrid_bpw": 2.1125,
+      "direct_bpw": 1.644439697265625,
+      "difference": 628219904
+    }
+  },
+  "hybrid_expert_bytes": 7398752256,
+  "direct_expert_bytes": 6214277120,
+  "direct_plans": [
+    {
+      "model": "Qwen/Qwen4-35B-A3B",
+      "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+      "audit_sha256": "d61401ae3df9381180536a0eb85be413abdb0dedbeaec4fe41faadbba6e76131",
+      "scope": "text",
+      "source": {
+        "tensors": 1102,
+        "parameters": 55518065792,
+        "i64_elements": 35,
+        "source_bytes": 111036131864
+      },
+      "status": "estimate",
+      "artifact_bytes": null,
+      "quality_passed": null,
+      "budget_bytes": 11994454509,
+      "projected_bytes": 11742919250,
+      "slack_bytes": 251535259,
+      "fixed_bytes": {
+        "body": 1745996696,
+        "routers_bf16": 42106880,
+        "shared_bf16": 251658240,
+        "ple": 2721175040,
+        "tokenizer": 13305274,
+        "framing_reserve": 12000000
+      },
+      "body_payload_bytes": {
+        "protected": 42756632,
+        "codes": 1660682240,
+        "scales": 41517056,
+        "signs": 1040640,
+        "books": 128
+      },
+      "body_bits": 5,
+      "vocab_bits": 5,
+      "body_overrides": {
+        "indexer.index_qk_proj.weight": 16
+      },
+      "ple_mode": "trellis10",
+      "routed_parameters": 32212254720,
+      "max_routed_bpw": 1.7901789096494516,
+      "routed_bpw": 1.727709452311198,
+      "routed_bytes": 6956677120,
+      "experts": 10240,
+      "group_size": 128,
+      "roles": {
+        "gate_up": {
+          "shape": [
+            1024,
+            2048
+          ],
+          "ternary_rows": 1024,
+          "ternary_fraction": 1.0,
+          "frame_bytes": 452763
+        },
+        "down": {
+          "shape": [
+            2048,
+            512
+          ],
+          "ternary_rows": 2048,
+          "ternary_fraction": 1.0,
+          "frame_bytes": 226600
+        }
+      }
+    },
+    {
+      "model": "Qwen/Qwen4-35B-A3B",
+      "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+      "audit_sha256": "d61401ae3df9381180536a0eb85be413abdb0dedbeaec4fe41faadbba6e76131",
+      "scope": "text",
+      "source": {
+        "tensors": 1102,
+        "parameters": 55518065792,
+        "i64_elements": 35,
+        "source_bytes": 111036131864
+      },
+      "status": "estimate",
+      "artifact_bytes": null,
+      "quality_passed": null,
+      "budget_bytes": 11994454509,
+      "projected_bytes": 11993266770,
+      "slack_bytes": 1187739,
+      "fixed_bytes": {
+        "body": 1745996696,
+        "routers_bf16": 42106880,
+        "shared_bf16": 251658240,
+        "ple": 2721175040,
+        "tokenizer": 13305274,
+        "framing_reserve": 12000000
+      },
+      "body_payload_bytes": {
+        "protected": 42756632,
+        "codes": 1660682240,
+        "scales": 41517056,
+        "signs": 1040640,
+        "books": 128
+      },
+      "body_bits": 5,
+      "vocab_bits": 5,
+      "body_overrides": {
+        "indexer.index_qk_proj.weight": 16
+      },
+      "ple_mode": "trellis10",
+      "routed_parameters": 32212254720,
+      "max_routed_bpw": 1.7901789096494516,
+      "routed_bpw": 1.7898839314778645,
+      "routed_bytes": 7207024640,
+      "experts": 10240,
+      "group_size": 64,
+      "roles": {
+        "gate_up": {
+          "shape": [
+            1024,
+            2048
+          ],
+          "ternary_rows": 864,
+          "ternary_fraction": 0.84375,
+          "frame_bytes": 460891
+        },
+        "down": {
+          "shape": [
+            2048,
+            512
+          ],
+          "ternary_rows": 2048,
+          "ternary_fraction": 1.0,
+          "frame_bytes": 242920
+        }
+      }
+    },
+    {
+      "model": "Qwen/Qwen4-35B-A3B",
+      "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+      "audit_sha256": "d61401ae3df9381180536a0eb85be413abdb0dedbeaec4fe41faadbba6e76131",
+      "scope": "text",
+      "source": {
+        "tensors": 1102,
+        "parameters": 55518065792,
+        "i64_elements": 35,
+        "source_bytes": 111036131864
+      },
+      "status": "estimate",
+      "artifact_bytes": null,
+      "quality_passed": null,
+      "budget_bytes": 11994454509,
+      "projected_bytes": 11537922706,
+      "slack_bytes": 456531803,
+      "fixed_bytes": {
+        "body": 1541000152,
+        "routers_bf16": 42106880,
+        "shared_bf16": 251658240,
+        "ple": 2721175040,
+        "tokenizer": 13305274,
+        "framing_reserve": 12000000
+      },
+      "body_payload_bytes": {
+        "protected": 42756632,
+        "codes": 1455685632,
+        "scales": 41517056,
+        "signs": 1040640,
+        "books": 192
+      },
+      "body_bits": 4,
+      "vocab_bits": 5,
+      "body_overrides": {
+        "indexer.index_qk_proj.weight": 16
+      },
+      "ple_mode": "trellis10",
+      "routed_parameters": 32212254720,
+      "max_routed_bpw": 1.841090352088213,
+      "routed_bpw": 1.727709452311198,
+      "routed_bytes": 6956677120,
+      "experts": 10240,
+      "group_size": 128,
+      "roles": {
+        "gate_up": {
+          "shape": [
+            1024,
+            2048
+          ],
+          "ternary_rows": 1024,
+          "ternary_fraction": 1.0,
+          "frame_bytes": 452763
+        },
+        "down": {
+          "shape": [
+            2048,
+            512
+          ],
+          "ternary_rows": 2048,
+          "ternary_fraction": 1.0,
+          "frame_bytes": 226600
+        }
+      }
+    }
+  ],
+  "expert_allowance_hypotheses": [
+    {
+      "body_bits": 5,
+      "vocabulary_bits": 5,
+      "expert_allowance": 7398752256,
+      "other_bytes_including_reserve": 4786242130,
+      "size_estimate": 12184994386,
+      "headroom": -190539877
+    },
+    {
+      "body_bits": 4,
+      "vocabulary_bits": 5,
+      "expert_allowance": 7398752256,
+      "other_bytes_including_reserve": 4581245586,
+      "size_estimate": 11979997842,
+      "headroom": 14456667
+    }
+  ]
+}

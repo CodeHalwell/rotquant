@@ -13,7 +13,7 @@ from pathlib import Path
 import torch
 from torch import nn
 
-from .adapters import resolve_model_adapter
+from .adapters import projection_coverage, resolve_model_adapter
 from .auto_bank import VariantBank
 from .auto_search import fingerprint, prior_profile, refinement_sites, sensitivity_profile
 from .calibrate import HessianAccumulator, collect_activations
@@ -38,7 +38,7 @@ def model_digest(model, check):
     return h.hexdigest()
 
 
-def discover(model):
+def discover(model, *, coverage_out=None):
     adapter = resolve_model_adapter(model)
     head = model.get_output_embeddings()
     embeddings = model.get_input_embeddings()
@@ -65,7 +65,11 @@ def discover(model):
             "visual",
             "vision_tower",
             "vision_model",
+            "vision_adapter",
+            "vision_projection",
+            "embed_vision",
             "audio_tower",
+            "embed_audio",
             "router",
             "gate",
             "in_proj_a",
@@ -74,6 +78,11 @@ def discover(model):
             excluded[name] = "non-text or routing/state control"
         else:
             selected[name] = module
+    coverage = projection_coverage(model, selected.values())
+    if coverage.dense_experts or selected:
+        coverage.check()
+    if coverage_out is not None:
+        coverage_out.update(coverage.to_dict())
     if not selected:
         raise ValueError("no supported text projections found")
     return selected, excluded
@@ -141,7 +150,8 @@ def fit_table(model, samples, settings, cache, source, identity, check, progress
     from safetensors import safe_open
 
     device = next(model.parameters()).device
-    selected, excluded = discover(model)
+    coverage = {}
+    selected, excluded = discover(model, coverage_out=coverage)
     path, reused = _sample(
         model, samples, selected, device, settings, cache / "activation", identity, check
     )
@@ -157,6 +167,7 @@ def fit_table(model, samples, settings, cache, source, identity, check, progress
         "extra_rotations": 0,
         "refitted": 0,
         "excluded": excluded,
+        "coverage": coverage,
     }
     table = {}
 
@@ -166,6 +177,10 @@ def fit_table(model, samples, settings, cache, source, identity, check, progress
             excluded[name] = "not exercised by calibration"
         if not exercised or not exercised <= selected.keys():
             raise ValueError("activation sample coverage mismatch")
+        if exercised != selected.keys():
+            actual = projection_coverage(model, (selected[k] for k in exercised))
+            actual.check()
+            stats["coverage"] = actual.to_dict()
 
         def fit(name, attempt=0, refit=False):
             check()

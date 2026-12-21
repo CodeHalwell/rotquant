@@ -1,0 +1,5063 @@
+{
+  "format": "qwen4-coverage-study-v1",
+  "run": "qwen4-coverage-boQpUAlm",
+  "ranking_sha256": "6798a759eb0c749d8e721fa1bc61f9af7cc7c28b360a3d9d7e28e12b2158f0e1",
+  "development": {
+    "format": "qwen4-coverage-rank-v1",
+    "split": "development",
+    "source": "5754d54108838c66e904365697f25be902e804ec4d08b5725efd4df336cfe4cc",
+    "budget_bytes": 11994454509,
+    "baseline": {
+      "comparison_sha256": "cfd55e64afa282b3a868a7417d903e8f22495a241f22e13dbf5b76ccf6ca111b",
+      "manifest_sha256": "5b68b915d870df9d34e550d21ccf0bd6796b0ef01646e105f3d2b1febe7ff654",
+      "artifact_bytes": 11994156848
+    },
+    "rule": "Lower C4 and no higher pooled domain PPL within budget, then lowest C4, domains, name",
+    "arms": {
+      "balance": {
+        "comparison_sha256": "b5521eeb313dda33264dc839546924cc9314100a7ae4bdb1d9bde407d11b075a",
+        "manifest_sha256": "2db549dd412cf821e679c944adb3e68536d77b9f12410547fff12eefeb8f0de0",
+        "artifact_bytes": 11994135690,
+        "result_sha256": "19684e7c8497c8ce0c9fa63c633f05cac2c864aa2a5120e9925e1c467d0184d0",
+        "selection_sha256": "ae090cb7948fd0ee5a457fe15dd913cc45745d657302f5ea30899800f2df8041",
+        "selected_layers": 40,
+        "paired_sha256": "5a0583b177355088a649caa56e355f81dbd9085ef079eb903b50b50ab7528ae1",
+        "c4": {
+          "documents": 32,
+          "scored_tokens": 4064,
+          "nll": 2.733975997401482,
+          "teacher_kl": 0.41340337357518575,
+          "top1_agreement": 0.719242125984252,
+          "ppl": 15.393971895036005,
+          "top8_overlap": 0.7983268737792969,
+          "baseline_ppl": 15.413228328868708,
+          "vs_baseline": {
+            "change_percent": -0.12493446163149642,
+            "ci95": [
+              -0.8238306390843041,
+              0.5720471109325556
+            ],
+            "one_sided_upper_95_percent": 0.4583145905491608,
+            "wins": 15,
+            "ties": 0,
+            "losses": 17
+          },
+          "vs_bf16": {
+            "change_percent": 11.730309080268858,
+            "ci95": [
+              7.573722931567521,
+              16.53527225743316
+            ],
+            "one_sided_upper_95_percent": 15.534985118527796,
+            "wins": 5,
+            "ties": 0,
+            "losses": 27
+          }
+        },
+        "domains": {
+          "documents": 25,
+          "scored_tokens": 2225,
+          "nll": 2.5429182385135096,
+          "teacher_kl": 0.37800894532510265,
+          "top1_agreement": 0.7343820224719102,
+          "ppl": 12.716727318331804,
+          "top8_overlap": 0.7756208333333333,
+          "baseline_ppl": 12.682739038028009,
+          "vs_baseline": {
+            "change_percent": 0.26798848578278006,
+            "ci95": [
+              -1.2186813437481667,
+              1.7015653484468096
+            ],
+            "one_sided_upper_95_percent": 1.5167642561125543,
+            "wins": 14,
+            "ties": 0,
+            "losses": 11
+          },
+          "vs_bf16": {
+            "change_percent": 8.450005868869487,
+            "ci95": [
+              1.4801580118694748,
+              15.794415104272744
+            ],
+            "one_sided_upper_95_percent": 14.687956151541165,
+            "wins": 6,
+            "ties": 0,
+            "losses": 19
+          }
+        },
+        "code": {
+          "documents": 5,
+          "scored_tokens": 445,
+          "nll": 2.6822733191141515,
+          "teacher_kl": 0.37119355674472826,
+          "top1_agreement": 0.7213483146067416,
+          "ppl": 14.618287583560713,
+          "baseline_ppl": 14.769540904169865,
+          "vs_baseline": {
+            "change_percent": -1.024089520388885,
+            "ci95": [
+              -3.839865520181847,
+              2.3392176061031886
+            ],
+            "one_sided_upper_95_percent": 1.813579900860571,
+            "wins": 4,
+            "ties": 0,
+            "losses": 1
+          },
+          "vs_bf16": {
+            "change_percent": 15.906830237430805,
+            "ci95": [
+              1.9270487223482877,
+              30.03381858398409
+            ],
+            "one_sided_upper_95_percent": 27.778671814304357,
+            "wins": 1,
+            "ties": 0,
+            "losses": 4
+          }
+        },
+        "strategy": "balance",
+        "parents": {
+          "fine": "5b68b915d870df9d34e550d21ccf0bd6796b0ef01646e105f3d2b1febe7ff654",
+          "wider": "df74ae98a717f934ebf3d67182b851a0aa4568d90d7617319eb0e2ae1d989df7"
+        },
+        "direct_only": true,
+        "layer_receipts_sha256": "885df8d2ac749e6144a2bc2ce584ee5e4c6fa5c94d99fce105deb1e2cf42c078"
+      },
+      "combined": {
+        "comparison_sha256": "c09b2bead0df7b640c1ce4557dc358f82917a51ddd06d4c07667df918ce2b0c2",
+        "manifest_sha256": "427c48a38d00f69601c36b8b938c0362b62e88ce51270480ad82457f3c1176bb",
+        "artifact_bytes": 11994142950,
+        "result_sha256": "d29cbb209eeabcff5c5c69697c7bd46e7ed4b14f79828d664917d9d38b8485e0",
+        "selection_sha256": "f84ff5ef289ba545f3144c1a59f0bb8117309068a9323da096c89602b499f055",
+        "selected_layers": 40,
+        "paired_sha256": "b5bd3ed9b2370931aaf949f49d4f6975eab4bf3bfe5c646ff708f81325e805a0",
+        "c4": {
+          "documents": 32,
+          "scored_tokens": 4064,
+          "nll": 2.7321263967367786,
+          "teacher_kl": 0.4125583228556093,
+          "top1_agreement": 0.7167814960629921,
+          "ppl": 15.365525509722758,
+          "top8_overlap": 0.798468017578125,
+          "baseline_ppl": 15.413228328868708,
+          "vs_baseline": {
+            "change_percent": -0.309492717087709,
+            "ci95": [
+              -0.994296981014141,
+              0.45394139196174205
+            ],
+            "one_sided_upper_95_percent": 0.3202744350975502,
+            "wins": 19,
+            "ties": 0,
+            "losses": 13
+          },
+          "vs_bf16": {
+            "change_percent": 11.52384362450887,
+            "ci95": [
+              7.325059071817678,
+              16.228525652296632
+            ],
+            "one_sided_upper_95_percent": 15.383657277310533,
+            "wins": 5,
+            "ties": 0,
+            "losses": 27
+          }
+        },
+        "domains": {
+          "documents": 25,
+          "scored_tokens": 2225,
+          "nll": 2.5429682757248306,
+          "teacher_kl": 0.3768535311131199,
+          "top1_agreement": 0.7298876404494382,
+          "ppl": 12.717363643823786,
+          "top8_overlap": 0.7755027777777778,
+          "baseline_ppl": 12.682739038028009,
+          "vs_baseline": {
+            "change_percent": 0.2730057418351055,
+            "ci95": [
+              -1.1110045251370704,
+              1.6289247096058095
+            ],
+            "one_sided_upper_95_percent": 1.4111612053936309,
+            "wins": 11,
+            "ties": 0,
+            "losses": 14
+          },
+          "vs_bf16": {
+            "change_percent": 8.455432540497569,
+            "ci95": [
+              1.5717071039915118,
+              15.662743143743155
+            ],
+            "one_sided_upper_95_percent": 14.58565560058094,
+            "wins": 6,
+            "ties": 0,
+            "losses": 19
+          }
+        },
+        "code": {
+          "documents": 5,
+          "scored_tokens": 445,
+          "nll": 2.6916317928822453,
+          "teacher_kl": 0.3675921070354107,
+          "top1_agreement": 0.7123595505617978,
+          "ppl": 14.755734588396141,
+          "baseline_ppl": 14.769540904169865,
+          "vs_baseline": {
+            "change_percent": -0.09347830012659589,
+            "ci95": [
+              -3.3490617451352613,
+              3.6940809971304915
+            ],
+            "one_sided_upper_95_percent": 3.1205162597125455,
+            "wins": 2,
+            "ties": 0,
+            "losses": 3
+          },
+          "vs_bf16": {
+            "change_percent": 16.996632758077578,
+            "ci95": [
+              2.7314671391693977,
+              31.456593304403274
+            ],
+            "one_sided_upper_95_percent": 28.927188022877754,
+            "wins": 1,
+            "ties": 0,
+            "losses": 4
+          }
+        },
+        "strategy": "consensus",
+        "direct_only": true,
+        "parents": {
+          "wider": "df74ae98a717f934ebf3d67182b851a0aa4568d90d7617319eb0e2ae1d989df7",
+          "strong": "36c21b57d8fe94444501fdb769862f83db238e19c480adb5492b56ccae8a2536"
+        }
+      },
+      "consensus": {
+        "comparison_sha256": "1fe6bc80c1a0b1d91b7097febcf4d6102671c04768abf098ef6d975737d7d5b3",
+        "manifest_sha256": "2f67de135c7d1558797dd49c90bd0e466f4d565b84508cf0ea01c2334d3db734",
+        "artifact_bytes": 11994142893,
+        "result_sha256": "76a77a550546d2b9be4889a88b6515a99b5e8b416e16f99bb8116b08faafcb44",
+        "selection_sha256": "5ee81c2a1c8e91bdf18c69b2d770bb3f214ddb9b7598762ca3381d358b55eaf7",
+        "selected_layers": 40,
+        "paired_sha256": "4de2d0adaea478645fa1d2dbee2aef7f18691f61e021b71cce53fe304099ef2a",
+        "c4": {
+          "documents": 32,
+          "scored_tokens": 4064,
+          "nll": 2.728861660503111,
+          "teacher_kl": 0.4113987869638513,
+          "top1_agreement": 0.718011811023622,
+          "ppl": 15.315442919549008,
+          "top8_overlap": 0.7984771728515625,
+          "baseline_ppl": 15.413228328868708,
+          "vs_baseline": {
+            "change_percent": -0.6344252302845087,
+            "ci95": [
+              -1.3450471109779398,
+              0.15810156343677825
+            ],
+            "one_sided_upper_95_percent": 0.015726539211467085,
+            "wins": 19,
+            "ties": 0,
+            "losses": 13
+          },
+          "vs_bf16": {
+            "change_percent": 11.160341383644159,
+            "ci95": [
+              6.95870736560453,
+              15.854522894967774
+            ],
+            "one_sided_upper_95_percent": 15.003325782836585,
+            "wins": 4,
+            "ties": 0,
+            "losses": 28
+          }
+        },
+        "domains": {
+          "documents": 25,
+          "scored_tokens": 2225,
+          "nll": 2.5415356540914855,
+          "teacher_kl": 0.3788375350192683,
+          "top1_agreement": 0.7343820224719102,
+          "ppl": 12.699157517907313,
+          "top8_overlap": 0.7753916666666667,
+          "baseline_ppl": 12.682739038028009,
+          "vs_baseline": {
+            "change_percent": 0.12945531584364164,
+            "ci95": [
+              -1.3276612840608286,
+              1.5276500220488372
+            ],
+            "one_sided_upper_95_percent": 1.3325048811930025,
+            "wins": 12,
+            "ties": 0,
+            "losses": 13
+          },
+          "vs_bf16": {
+            "change_percent": 8.300168185678478,
+            "ci95": [
+              1.4186383880231577,
+              15.523958576137398
+            ],
+            "one_sided_upper_95_percent": 14.302651580085904,
+            "wins": 6,
+            "ties": 0,
+            "losses": 19
+          }
+        },
+        "code": {
+          "documents": 5,
+          "scored_tokens": 445,
+          "nll": 2.681752662555566,
+          "teacher_kl": 0.37067989209197666,
+          "top1_agreement": 0.7213483146067416,
+          "ppl": 14.610678457297682,
+          "baseline_ppl": 14.769540904169865,
+          "vs_baseline": {
+            "change_percent": -1.0756085642941844,
+            "ci95": [
+              -4.474810424873284,
+              2.0631510065872565
+            ],
+            "one_sided_upper_95_percent": 1.7511092410495692,
+            "wins": 2,
+            "ties": 0,
+            "losses": 3
+          },
+          "vs_bf16": {
+            "change_percent": 15.846498293556882,
+            "ci95": [
+              1.7029377678452413,
+              29.011364240856395
+            ],
+            "one_sided_upper_95_percent": 27.482635417507545,
+            "wins": 1,
+            "ties": 0,
+            "losses": 4
+          }
+        },
+        "strategy": "consensus",
+        "direct_only": true,
+        "parents": {
+          "wider": "df74ae98a717f934ebf3d67182b851a0aa4568d90d7617319eb0e2ae1d989df7",
+          "fine": "5b68b915d870df9d34e550d21ccf0bd6796b0ef01646e105f3d2b1febe7ff654"
+        }
+      },
+      "early": {
+        "comparison_sha256": "2bb4ddb8042723845919436ce160cf460b04668790e94ad83ea5bf20af36692d",
+        "manifest_sha256": "96fb06a0dfc606f9b2112d4caace5694eec6a666e61144e971bed5e0dbe5f1ec",
+        "artifact_bytes": 11994150787,
+        "result_sha256": "880b32505309463d8926890527c987ebd21092034e9fab71ca0920de1bc02eea",
+        "selection_sha256": "8c04b73fe959cbf7f9390dde41bf3a152c56797a75dbf5a00f87411ba7f3089d",
+        "selected_layers": 40,
+        "paired_sha256": "1576ed3bdeb792b5d4d5b36e7b672c5df4258b1127d9957349467b9dd97aba2c",
+        "c4": {
+          "documents": 32,
+          "scored_tokens": 4064,
+          "nll": 2.7323601516030895,
+          "teacher_kl": 0.41258414535577864,
+          "top1_agreement": 0.71751968503937,
+          "ppl": 15.369117695913225,
+          "top8_overlap": 0.7984046936035156,
+          "baseline_ppl": 15.413228328868708,
+          "vs_baseline": {
+            "change_percent": -0.28618685206176625,
+            "ci95": [
+              -0.9846303804755473,
+              0.4805283199236548
+            ],
+            "one_sided_upper_95_percent": 0.3418278807509384,
+            "wins": 17,
+            "ties": 0,
+            "losses": 15
+          },
+          "vs_bf16": {
+            "change_percent": 11.549915912809212,
+            "ci95": [
+              7.362726166147494,
+              16.19441780370643
+            ],
+            "one_sided_upper_95_percent": 15.380795736323646,
+            "wins": 5,
+            "ties": 0,
+            "losses": 27
+          }
+        },
+        "domains": {
+          "documents": 25,
+          "scored_tokens": 2225,
+          "nll": 2.5413435766798576,
+          "teacher_kl": 0.37905583593406605,
+          "top1_agreement": 0.733932584269663,
+          "ppl": 12.696718530846077,
+          "top8_overlap": 0.7751958333333333,
+          "baseline_ppl": 12.682739038028009,
+          "vs_baseline": {
+            "change_percent": 0.11022455619523772,
+            "ci95": [
+              -1.258899842572585,
+              1.4108640924876639
+            ],
+            "one_sided_upper_95_percent": 1.2261733897539722,
+            "wins": 12,
+            "ties": 0,
+            "losses": 13
+          },
+          "vs_bf16": {
+            "change_percent": 8.279368167365277,
+            "ci95": [
+              1.65666123111345,
+              15.151885903201393
+            ],
+            "one_sided_upper_95_percent": 14.179812412614021,
+            "wins": 6,
+            "ties": 0,
+            "losses": 19
+          }
+        },
+        "code": {
+          "documents": 5,
+          "scored_tokens": 445,
+          "nll": 2.6807278104773933,
+          "teacher_kl": 0.3686533827159023,
+          "top1_agreement": 0.7258426966292134,
+          "ppl": 14.595712343453583,
+          "baseline_ppl": 14.769540904169865,
+          "vs_baseline": {
+            "change_percent": -1.1769394989603654,
+            "ci95": [
+              -4.94267778176788,
+              2.379769369576199
+            ],
+            "one_sided_upper_95_percent": 1.7533325647916178,
+            "wins": 2,
+            "ties": 0,
+            "losses": 3
+          },
+          "vs_bf16": {
+            "change_percent": 15.727833586303971,
+            "ci95": [
+              1.7890823501452473,
+              29.46489370787147
+            ],
+            "one_sided_upper_95_percent": 26.851584282568332,
+            "wins": 1,
+            "ties": 0,
+            "losses": 4
+          }
+        },
+        "strategy": "consensus",
+        "direct_only": true,
+        "parents": {
+          "wider": "df74ae98a717f934ebf3d67182b851a0aa4568d90d7617319eb0e2ae1d989df7",
+          "fine": "5b68b915d870df9d34e550d21ccf0bd6796b0ef01646e105f3d2b1febe7ff654"
+        }
+      },
+      "late": {
+        "comparison_sha256": "8a4d4ebe049eebb1afc6405f56ff4e8d776ce046aa28bfe0c88f280cef678aff",
+        "manifest_sha256": "24a6579b0c2cb1b419cdaa434c0a17d0ae0f5c3e29f0de12709aad582f27886f",
+        "artifact_bytes": 11994148981,
+        "result_sha256": "fd274262a256a7cda9e5d7cadf351f65d264c82b44d0769e25f14ece580535c0",
+        "selection_sha256": "ab117b26e92e6a224fc691e840434e161f52a2d5349394109421e69df6f98363",
+        "selected_layers": 40,
+        "paired_sha256": "d4126b640c07367d2fe8c34482b6669f5adeb78fc4962cbdbd2c3e3470e7250d",
+        "c4": {
+          "documents": 32,
+          "scored_tokens": 4064,
+          "nll": 2.733776406837453,
+          "teacher_kl": 0.40939075935565655,
+          "top1_agreement": 0.7234251968503937,
+          "ppl": 15.390899710102588,
+          "top8_overlap": 0.7974357604980469,
+          "baseline_ppl": 15.413228328868708,
+          "vs_baseline": {
+            "change_percent": -0.144866593095872,
+            "ci95": [
+              -0.4284016935457418,
+              0.11561972342059988
+            ],
+            "one_sided_upper_95_percent": 0.07228719420801571,
+            "wins": 19,
+            "ties": 0,
+            "losses": 13
+          },
+          "vs_bf16": {
+            "change_percent": 11.708010990178618,
+            "ci95": [
+              7.633746708594437,
+              16.237180774000866
+            ],
+            "one_sided_upper_95_percent": 15.41153590607625,
+            "wins": 5,
+            "ties": 0,
+            "losses": 27
+          }
+        },
+        "domains": {
+          "documents": 25,
+          "scored_tokens": 2225,
+          "nll": 2.5421628837066432,
+          "teacher_kl": 0.3792730198423322,
+          "top1_agreement": 0.7397752808988765,
+          "ppl": 12.707125304144624,
+          "top8_overlap": 0.7751750000000001,
+          "baseline_ppl": 12.682739038028009,
+          "vs_baseline": {
+            "change_percent": 0.19227917600050912,
+            "ci95": [
+              -0.18002274593952142,
+              0.5675690635580504
+            ],
+            "one_sided_upper_95_percent": 0.5036352928744288,
+            "wins": 9,
+            "ties": 0,
+            "losses": 16
+          },
+          "vs_bf16": {
+            "change_percent": 8.368118566508981,
+            "ci95": [
+              2.1034188113289267,
+              14.856242245329188
+            ],
+            "one_sided_upper_95_percent": 14.113456878457548,
+            "wins": 6,
+            "ties": 0,
+            "losses": 19
+          }
+        },
+        "code": {
+          "documents": 5,
+          "scored_tokens": 445,
+          "nll": 2.690495247770398,
+          "teacher_kl": 0.3690634738535274,
+          "top1_agreement": 0.7191011235955056,
+          "ppl": 14.738973557016356,
+          "baseline_ppl": 14.769540904169865,
+          "vs_baseline": {
+            "change_percent": -0.2069620670800832,
+            "ci95": [
+              -0.8088545577336154,
+              0.39858271096956527
+            ],
+            "one_sided_upper_95_percent": 0.33941037953462494,
+            "wins": 2,
+            "ties": 0,
+            "losses": 3
+          },
+          "vs_bf16": {
+            "change_percent": 16.863736342704954,
+            "ci95": [
+              4.424592129611528,
+              28.36144889189427
+            ],
+            "one_sided_upper_95_percent": 27.238997025310734,
+            "wins": 1,
+            "ties": 0,
+            "losses": 4
+          }
+        },
+        "strategy": "consensus",
+        "direct_only": true,
+        "parents": {
+          "wider": "df74ae98a717f934ebf3d67182b851a0aa4568d90d7617319eb0e2ae1d989df7",
+          "fine": "5b68b915d870df9d34e550d21ccf0bd6796b0ef01646e105f3d2b1febe7ff654"
+        }
+      },
+      "mix": {
+        "comparison_sha256": "68adec5cb735a023d588e0c54a76628a313af14a4e6e757e20d83bb18f8737cb",
+        "manifest_sha256": "d1eee1b4b7fd091fa62aa37aac26aef3e604f270fb1b2e00bc26cd7248892b00",
+        "artifact_bytes": 11994135015,
+        "result_sha256": "0864e365ed25ce314ec97af146bada18c4286ca8b28b3344b30c415147b694a0",
+        "selection_sha256": "fa80f353e5f2d87f5d9e8373e235c8b4015fd9236b5da683b91f34abdda13f01",
+        "selected_layers": 40,
+        "paired_sha256": "6a2871d459dc9616741a0e283cafb89618965e64c106798c5d59f534a04bff9e",
+        "c4": {
+          "documents": 32,
+          "scored_tokens": 4064,
+          "nll": 2.7344239866205347,
+          "teacher_kl": 0.41220878530927996,
+          "top1_agreement": 0.7160433070866141,
+          "ppl": 15.400869773455602,
+          "top8_overlap": 0.7985916137695312,
+          "baseline_ppl": 15.413228328868708,
+          "vs_baseline": {
+            "change_percent": -0.08018148534114766,
+            "ci95": [
+              -0.882500419015392,
+              0.6927132242577165
+            ],
+            "one_sided_upper_95_percent": 0.5751939022020937,
+            "wins": 14,
+            "ties": 0,
+            "losses": 18
+          },
+          "vs_bf16": {
+            "change_percent": 11.780374267673034,
+            "ci95": [
+              7.698363614144402,
+              16.31187775152188
+            ],
+            "one_sided_upper_95_percent": 15.418425562843947,
+            "wins": 5,
+            "ties": 0,
+            "losses": 27
+          }
+        },
+        "domains": {
+          "documents": 25,
+          "scored_tokens": 2225,
+          "nll": 2.5433768335764517,
+          "teacher_kl": 0.37830360455849316,
+          "top1_agreement": 0.7334831460674157,
+          "ppl": 12.722560484125058,
+          "top8_overlap": 0.7756361111111112,
+          "baseline_ppl": 12.682739038028009,
+          "vs_baseline": {
+            "change_percent": 0.31398143553729013,
+            "ci95": [
+              -1.3274215813338435,
+              1.8230321877152307
+            ],
+            "one_sided_upper_95_percent": 1.6369578035820058,
+            "wins": 12,
+            "ties": 0,
+            "losses": 13
+          },
+          "vs_bf16": {
+            "change_percent": 8.499751911910042,
+            "ci95": [
+              1.9263062726730178,
+              15.38879565580964
+            ],
+            "one_sided_upper_95_percent": 14.350954268940086,
+            "wins": 6,
+            "ties": 0,
+            "losses": 19
+          }
+        },
+        "code": {
+          "documents": 5,
+          "scored_tokens": 445,
+          "nll": 2.6845585009547177,
+          "teacher_kl": 0.36825161919842425,
+          "top1_agreement": 0.7235955056179775,
+          "ppl": 14.65173122673616,
+          "baseline_ppl": 14.769540904169865,
+          "vs_baseline": {
+            "change_percent": -0.7976529412666976,
+            "ci95": [
+              -4.103757017139348,
+              2.5416415725850006
+            ],
+            "one_sided_upper_95_percent": 2.088856188117312,
+            "wins": 3,
+            "ties": 0,
+            "losses": 2
+          },
+          "vs_bf16": {
+            "change_percent": 16.17200128772659,
+            "ci95": [
+              0.9662292988085639,
+              30.308472661784396
+            ],
+            "one_sided_upper_95_percent": 28.317827371158224,
+            "wins": 1,
+            "ties": 0,
+            "losses": 4
+          }
+        },
+        "strategy": "fine",
+        "top": 48,
+        "direct_only": true,
+        "parents": {
+          "strong": "36c21b57d8fe94444501fdb769862f83db238e19c480adb5492b56ccae8a2536",
+          "wider": "df74ae98a717f934ebf3d67182b851a0aa4568d90d7617319eb0e2ae1d989df7"
+        }
+      },
+      "strict": {
+        "comparison_sha256": "59ab1ee92bd19f81ac55e398303c87618c5d084fdb23a3d959097e0657a31225",
+        "manifest_sha256": "491af7f6603753714441ee8c3c4088ff78dc581c348db560edd027871ffd24ab",
+        "artifact_bytes": 11994156365,
+        "result_sha256": "b57d6e2eb1ed49ae3972c3edecf7cb643562c3e086c47da29b7bdf4d9497fd70",
+        "selection_sha256": "8881b912cf6f152ecc5d799ad8d0f80592f46b4f61a47acc81dbc726551f1474",
+        "selected_layers": 40,
+        "paired_sha256": "c5e79f62b6071b131e915b2d290c5dc0b1d4233ce4e8334923fd81ac56ee9ee1",
+        "c4": {
+          "documents": 32,
+          "scored_tokens": 4064,
+          "nll": 2.7348559596575823,
+          "teacher_kl": 0.4142527237552626,
+          "top1_agreement": 0.7199803149606299,
+          "ppl": 15.407523971058318,
+          "top8_overlap": 0.7979545593261719,
+          "baseline_ppl": 15.413228328868708,
+          "vs_baseline": {
+            "change_percent": -0.037009493979311726,
+            "ci95": [
+              -0.7225382241856307,
+              0.748327048589244
+            ],
+            "one_sided_upper_95_percent": 0.5947133259799486,
+            "wins": 17,
+            "ties": 0,
+            "losses": 15
+          },
+          "vs_bf16": {
+            "change_percent": 11.828670806077962,
+            "ci95": [
+              7.858041072681371,
+              16.349434802161515
+            ],
+            "one_sided_upper_95_percent": 15.459341260358281,
+            "wins": 5,
+            "ties": 0,
+            "losses": 27
+          }
+        },
+        "domains": {
+          "documents": 25,
+          "scored_tokens": 2225,
+          "nll": 2.545909740805794,
+          "teacher_kl": 0.3760418601402892,
+          "top1_agreement": 0.7406741573033707,
+          "ppl": 12.754826395580755,
+          "top8_overlap": 0.7755291666666666,
+          "baseline_ppl": 12.682739038028009,
+          "vs_baseline": {
+            "change_percent": 0.5683895043223657,
+            "ci95": [
+              -0.7382752182345844,
+              1.9869336570040401
+            ],
+            "one_sided_upper_95_percent": 1.7596553813090134,
+            "wins": 12,
+            "ties": 0,
+            "losses": 13
+          },
+          "vs_bf16": {
+            "change_percent": 8.77492005848896,
+            "ci95": [
+              2.6184979907697676,
+              15.538174744511673
+            ],
+            "one_sided_upper_95_percent": 14.467955280109358,
+            "wins": 7,
+            "ties": 0,
+            "losses": 18
+          }
+        },
+        "code": {
+          "documents": 5,
+          "scored_tokens": 445,
+          "nll": 2.6833853199078668,
+          "teacher_kl": 0.36959307125258917,
+          "top1_agreement": 0.7303370786516854,
+          "ppl": 14.634552172398248,
+          "baseline_ppl": 14.769540904169865,
+          "vs_baseline": {
+            "change_percent": -0.9139670125664001,
+            "ci95": [
+              -4.092843887176068,
+              2.4878632618086276
+            ],
+            "one_sided_upper_95_percent": 2.1131201533691186,
+            "wins": 3,
+            "ties": 0,
+            "losses": 2
+          },
+          "vs_bf16": {
+            "change_percent": 16.035790413272082,
+            "ci95": [
+              3.796747265005191,
+              29.58354490690806
+            ],
+            "one_sided_upper_95_percent": 28.487361004668195,
+            "wins": 1,
+            "ties": 0,
+            "losses": 4
+          }
+        },
+        "strategy": "balance",
+        "parents": {
+          "fine": "5b68b915d870df9d34e550d21ccf0bd6796b0ef01646e105f3d2b1febe7ff654",
+          "wider": "df74ae98a717f934ebf3d67182b851a0aa4568d90d7617319eb0e2ae1d989df7"
+        },
+        "direct_only": true,
+        "layer_receipts_sha256": "e2d4e2719ad5fecbc4ebef1fce0b05798802c1adaba36204516aa07c5fe9b755"
+      },
+      "strong": {
+        "comparison_sha256": "b2ecba4bbcb0d4fdfc05c7a6ff56edb63ea7cca6a9326d793ec98af973d19ba6",
+        "manifest_sha256": "36c21b57d8fe94444501fdb769862f83db238e19c480adb5492b56ccae8a2536",
+        "artifact_bytes": 11994156787,
+        "result_sha256": "f8672d9200629f0f2d143f6334c79b445afceabb9476d4031c36ddb63709911d",
+        "selection_sha256": "a5f9cf68dd4180efc434c40a330855842998b5764b10376033ca31f1ee193d20",
+        "selected_layers": 40,
+        "paired_sha256": "29a6beeb03c4b7ae0e7fedfdb1cd6eea20eac1725c56875398aab7996740fd2f",
+        "c4": {
+          "documents": 32,
+          "scored_tokens": 4064,
+          "nll": 2.736975268578673,
+          "teacher_kl": 0.4120853685740414,
+          "top1_agreement": 0.7197342519685039,
+          "ppl": 15.44021189973679,
+          "top8_overlap": 0.79730224609375,
+          "baseline_ppl": 15.413228328868708,
+          "vs_baseline": {
+            "change_percent": 0.17506761265283696,
+            "ci95": [
+              -0.088255999817213,
+              0.4747619566345593
+            ],
+            "one_sided_upper_95_percent": 0.42163298145203915,
+            "wins": 14,
+            "ties": 0,
+            "losses": 18
+          },
+          "vs_bf16": {
+            "change_percent": 12.065921620834686,
+            "ci95": [
+              7.996960458099451,
+              16.566155509095466
+            ],
+            "one_sided_upper_95_percent": 15.788670632471598,
+            "wins": 5,
+            "ties": 0,
+            "losses": 27
+          }
+        },
+        "domains": {
+          "documents": 25,
+          "scored_tokens": 2225,
+          "nll": 2.5395875854340098,
+          "teacher_kl": 0.378835196112723,
+          "top1_agreement": 0.7379775280898876,
+          "ppl": 12.674442768001144,
+          "top8_overlap": 0.775034722222222,
+          "baseline_ppl": 12.682739038028009,
+          "vs_baseline": {
+            "change_percent": -0.06541386684679172,
+            "ci95": [
+              -0.4960399304156314,
+              0.3415297103932979
+            ],
+            "one_sided_upper_95_percent": 0.282543347197453,
+            "wins": 13,
+            "ties": 0,
+            "losses": 12
+          },
+          "vs_bf16": {
+            "change_percent": 8.089397387085707,
+            "ci95": [
+              1.9005731981091376,
+              14.46611380115406
+            ],
+            "one_sided_upper_95_percent": 13.732145306468379,
+            "wins": 6,
+            "ties": 0,
+            "losses": 19
+          }
+        },
+        "code": {
+          "documents": 5,
+          "scored_tokens": 445,
+          "nll": 2.6923845799772588,
+          "teacher_kl": 0.36993820856520937,
+          "top1_agreement": 0.7235955056179775,
+          "ppl": 14.766846696972939,
+          "baseline_ppl": 14.769540904169865,
+          "vs_baseline": {
+            "change_percent": -0.018241644844668448,
+            "ci95": [
+              -0.7277900134897843,
+              0.6951385696489867
+            ],
+            "one_sided_upper_95_percent": 0.6387806601446429,
+            "wins": 2,
+            "ties": 0,
+            "losses": 3
+          },
+          "vs_bf16": {
+            "change_percent": 17.08473947201572,
+            "ci95": [
+              4.824699797163151,
+              29.13287368083611
+            ],
+            "one_sided_upper_95_percent": 27.805450640725347,
+            "wins": 1,
+            "ties": 0,
+            "losses": 4
+          }
+        },
+        "strategy": "fine",
+        "top": 16,
+        "direct_only": true,
+        "penalties": [
+          0.0,
+          0.25,
+          1.0,
+          2.0,
+          4.0
+        ]
+      },
+      "wide-strong": {
+        "comparison_sha256": "cb04048624ed143e7f919f8c90ee45013daa4af7d0f6d3439bfae563d9d375e6",
+        "manifest_sha256": "710c704116712ad70fb09789d8f7d51e0cad8401730b0fe5786f6dcc50cafb80",
+        "artifact_bytes": 11994135038,
+        "result_sha256": "c03c5acff7897d53e25e6d36fc2be7dcb96608135d2f24c8bced72fbedd3f9c0",
+        "selection_sha256": "43539cf7c36150e5ebc92cc031d63145789f4f7e75f10b8af87691d46221a694",
+        "selected_layers": 40,
+        "paired_sha256": "87d8a2a313b471c00f3ec715470762b6301710c1405881ec8a37d4c85aa7536e",
+        "c4": {
+          "documents": 32,
+          "scored_tokens": 4064,
+          "nll": 2.7337818865725696,
+          "teacher_kl": 0.4114285817857408,
+          "top1_agreement": 0.7177657480314961,
+          "ppl": 15.390984048387283,
+          "top8_overlap": 0.798443603515625,
+          "baseline_ppl": 15.413228328868708,
+          "vs_baseline": {
+            "change_percent": -0.14431941191554093,
+            "ci95": [
+              -0.8810997326020352,
+              0.5799315682008477
+            ],
+            "one_sided_upper_95_percent": 0.47828467937324864,
+            "wins": 15,
+            "ties": 0,
+            "losses": 17
+          },
+          "vs_bf16": {
+            "change_percent": 11.708623122166435,
+            "ci95": [
+              7.539668126660912,
+              16.559919214389044
+            ],
+            "one_sided_upper_95_percent": 15.5606312507027,
+            "wins": 5,
+            "ties": 0,
+            "losses": 27
+          }
+        },
+        "domains": {
+          "documents": 25,
+          "scored_tokens": 2225,
+          "nll": 2.541155808435485,
+          "teacher_kl": 0.3798261016938171,
+          "top1_agreement": 0.7271910112359551,
+          "ppl": 12.694334714107795,
+          "top8_overlap": 0.7756013888888889,
+          "baseline_ppl": 12.682739038028009,
+          "vs_baseline": {
+            "change_percent": 0.09142879976492668,
+            "ci95": [
+              -1.4391495055426549,
+              1.5617312222825956
+            ],
+            "one_sided_upper_95_percent": 1.3784948357323312,
+            "wins": 11,
+            "ties": 0,
+            "losses": 14
+          },
+          "vs_bf16": {
+            "change_percent": 8.259038649181454,
+            "ci95": [
+              1.2603348093620295,
+              15.583343981810218
+            ],
+            "one_sided_upper_95_percent": 14.450163506269964,
+            "wins": 6,
+            "ties": 0,
+            "losses": 19
+          }
+        },
+        "code": {
+          "documents": 5,
+          "scored_tokens": 445,
+          "nll": 2.690024664671111,
+          "teacher_kl": 0.37485482990726837,
+          "top1_agreement": 0.7168539325842697,
+          "ppl": 14.732039276865075,
+          "baseline_ppl": 14.769540904169865,
+          "vs_baseline": {
+            "change_percent": -0.2539119363839166,
+            "ci95": [
+              -4.079464945834087,
+              3.768832894937815
+            ],
+            "one_sided_upper_95_percent": 3.31767521627665,
+            "wins": 2,
+            "ties": 0,
+            "losses": 3
+          },
+          "vs_bf16": {
+            "change_percent": 16.808755181079874,
+            "ci95": [
+              1.4807492565915603,
+              31.777325062966217
+            ],
+            "one_sided_upper_95_percent": 29.02885990855536,
+            "wins": 1,
+            "ties": 0,
+            "losses": 4
+          }
+        },
+        "strategy": "fine",
+        "top": 48,
+        "direct_only": true,
+        "penalties": [
+          0.0,
+          0.25,
+          1.0,
+          2.0,
+          4.0
+        ]
+      },
+      "wider": {
+        "comparison_sha256": "2952a35cc0cc891b23c832506cf0298620ed1df37a5a79b0fe89320e2c2fe51a",
+        "manifest_sha256": "df74ae98a717f934ebf3d67182b851a0aa4568d90d7617319eb0e2ae1d989df7",
+        "artifact_bytes": 11994134598,
+        "result_sha256": "5bb17d80af5bd71e8ada6f9338f5c0eea2435fc69da5eb68174ba3f3275b9b4a",
+        "selection_sha256": "9a38151d2023138676b71f6a1ff2f4e6f1500040eec37e638d653ba4909c47b2",
+        "selected_layers": 38,
+        "paired_sha256": "af11a15d0ff41d43370f251bbd815a68f0172387a2f97874425a5f274d9faa1e",
+        "c4": {
+          "documents": 32,
+          "scored_tokens": 4064,
+          "nll": 2.733242196520089,
+          "teacher_kl": 0.41124275750865685,
+          "top1_agreement": 0.7204724409448819,
+          "ppl": 15.382679928425507,
+          "top8_overlap": 0.798480224609375,
+          "baseline_ppl": 15.413228328868708,
+          "vs_baseline": {
+            "change_percent": -0.19819598977839034,
+            "ci95": [
+              -0.9908465938201074,
+              0.6133185307931194
+            ],
+            "one_sided_upper_95_percent": 0.48609991410796316,
+            "wins": 12,
+            "ties": 0,
+            "losses": 20
+          },
+          "vs_bf16": {
+            "change_percent": 11.648351354990563,
+            "ci95": [
+              7.447051156133226,
+              16.29677589242972
+            ],
+            "one_sided_upper_95_percent": 15.462022531595487,
+            "wins": 5,
+            "ties": 0,
+            "losses": 27
+          }
+        },
+        "domains": {
+          "documents": 25,
+          "scored_tokens": 2225,
+          "nll": 2.541504717086598,
+          "teacher_kl": 0.3797879311904014,
+          "top1_agreement": 0.729438202247191,
+          "ppl": 12.69876465008622,
+          "top8_overlap": 0.775625,
+          "baseline_ppl": 12.682739038028009,
+          "vs_baseline": {
+            "change_percent": 0.12635765831153495,
+            "ci95": [
+              -1.405030845596983,
+              1.6087986265253242
+            ],
+            "one_sided_upper_95_percent": 1.4341212956228269,
+            "wins": 12,
+            "ties": 0,
+            "losses": 13
+          },
+          "vs_bf16": {
+            "change_percent": 8.296817754672432,
+            "ci95": [
+              1.316789847201478,
+              15.542433662795977
+            ],
+            "one_sided_upper_95_percent": 14.507190569071893,
+            "wins": 6,
+            "ties": 0,
+            "losses": 19
+          }
+        },
+        "code": {
+          "documents": 5,
+          "scored_tokens": 445,
+          "nll": 2.6903050453724533,
+          "teacher_kl": 0.3745319869199248,
+          "top1_agreement": 0.7168539325842697,
+          "ppl": 14.73617043549124,
+          "baseline_ppl": 14.769540904169865,
+          "vs_baseline": {
+            "change_percent": -0.22594113720354478,
+            "ci95": [
+              -3.9694179704485055,
+              3.6634644044265148
+            ],
+            "one_sided_upper_95_percent": 3.169761167622056,
+            "wins": 2,
+            "ties": 0,
+            "losses": 3
+          },
+          "vs_bf16": {
+            "change_percent": 16.841510693572705,
+            "ci95": [
+              1.8881312665029417,
+              31.68896656069144
+            ],
+            "one_sided_upper_95_percent": 28.894463262868765,
+            "wins": 1,
+            "ties": 0,
+            "losses": 4
+          }
+        },
+        "strategy": "fine",
+        "top": 48,
+        "direct_only": true,
+        "penalties": [
+          0.0,
+          0.25,
+          1.0
+        ]
+      },
+      "head": {
+        "comparison_sha256": "4bec11ee62456af59af32078f33c04a5e1a82aa64632df3e9b06445234f52149",
+        "manifest_sha256": "c17afa5532d4fb6cf5b5ff37287d870ae47aec0d14317a199bfd5414b32e3b1a",
+        "artifact_bytes": 11994156870,
+        "result_sha256": "5f79475437d1c619ca822b34f00929685a7086159e8ecba719cfe546f40dc9ef",
+        "selection_sha256": "70e9001c98f50951762327386aaa8db24a47dfa682a1801a2ea9c016a79a299b",
+        "selected_layers": 0,
+        "paired_sha256": "6636255049ef604751d669b81728522fb2d720f399dbcafabeffb660514bc955",
+        "c4": {
+          "documents": 32,
+          "scored_tokens": 4064,
+          "nll": 2.742534842499341,
+          "teacher_kl": 0.4238366001296401,
+          "top1_agreement": 0.7199803149606299,
+          "ppl": 15.526291961658215,
+          "top8_overlap": 0.7973236083984375,
+          "baseline_ppl": 15.413228328868708,
+          "vs_baseline": {
+            "change_percent": 0.7335493277403684,
+            "ci95": [
+              0.4207834744287699,
+              1.072929471177796
+            ],
+            "one_sided_upper_95_percent": 1.0254481961418838,
+            "wins": 7,
+            "ties": 0,
+            "losses": 25
+          },
+          "vs_bf16": {
+            "change_percent": 12.690695525172572,
+            "ci95": [
+              8.763049276179109,
+              17.164177108645834
+            ],
+            "one_sided_upper_95_percent": 16.27270536479475,
+            "wins": 5,
+            "ties": 0,
+            "losses": 27
+          }
+        },
+        "domains": {
+          "documents": 25,
+          "scored_tokens": 2225,
+          "nll": 2.544790359645182,
+          "teacher_kl": 0.3922523825013197,
+          "top1_agreement": 0.7370786516853933,
+          "ppl": 12.74055687121503,
+          "top8_overlap": 0.7750208333333333,
+          "baseline_ppl": 12.682739038028009,
+          "vs_baseline": {
+            "change_percent": 0.4558781270643556,
+            "ci95": [
+              0.11866181053733212,
+              0.8076413817640947
+            ],
+            "one_sided_upper_95_percent": 0.7537471734957812,
+            "wins": 8,
+            "ties": 0,
+            "losses": 17
+          },
+          "vs_bf16": {
+            "change_percent": 8.65322758506634,
+            "ci95": [
+              2.463456119888373,
+              15.065174100576447
+            ],
+            "one_sided_upper_95_percent": 14.282132008805037,
+            "wins": 6,
+            "ties": 0,
+            "losses": 19
+          }
+        },
+        "code": {
+          "documents": 5,
+          "scored_tokens": 445,
+          "nll": 2.6940772832843494,
+          "teacher_kl": 0.38664995859458934,
+          "top1_agreement": 0.7168539325842697,
+          "ppl": 14.79186375446685,
+          "baseline_ppl": 14.769540904169865,
+          "vs_baseline": {
+            "change_percent": 0.15114112511570593,
+            "ci95": [
+              -0.628752283189332,
+              0.8383419974999426
+            ],
+            "one_sided_upper_95_percent": 0.7492053815845087,
+            "wins": 2,
+            "ties": 0,
+            "losses": 3
+          },
+          "vs_bf16": {
+            "change_percent": 17.283097030615675,
+            "ci95": [
+              4.870347743896807,
+              29.406539807207878
+            ],
+            "one_sided_upper_95_percent": 27.67160157866987,
+            "wins": 1,
+            "ties": 0,
+            "losses": 4
+          }
+        },
+        "direct_only": true,
+        "strategy": "head",
+        "parent_name": "fine",
+        "parent_manifest": "5b68b915d870df9d34e550d21ccf0bd6796b0ef01646e105f3d2b1febe7ff654",
+        "head_choice": "strong@0.95",
+        "vs_parent": {
+          "c4": {
+            "change_percent": 0.7335493277403684,
+            "ci95": [
+              0.4207834744287699,
+              1.072929471177796
+            ],
+            "one_sided_upper_95_percent": 1.0254481961418838,
+            "wins": 7,
+            "ties": 0,
+            "losses": 25
+          },
+          "domains": {
+            "change_percent": 0.4558781270643556,
+            "ci95": [
+              0.11866181053733212,
+              0.8076413817640947
+            ],
+            "one_sided_upper_95_percent": 0.7537471734957812,
+            "wins": 8,
+            "ties": 0,
+            "losses": 17
+          }
+        }
+      }
+    },
+    "eligible": [],
+    "winner": null,
+    "promoted": false,
+    "quality_passed": null,
+    "build_parent": "48dc9d9591e0ce3a7340efe00c45f7daf7b711871afb74365ed1d9e39eddd564",
+    "hybrid": {
+      "name": "q4",
+      "comparison_sha256": "0552afa0594095863f791aa6f897ef9b5e1c3e90187d05567b8fddf1b95e79a0",
+      "manifest_sha256": "12ff3d4de1b373c2b80a269f93d281b9a8e3b6ac79005c6ec9a107e7bbfedeec",
+      "artifact_bytes": 11994430358,
+      "result_sha256": "ec83813229e129c4ddb0c5e2c65be434f35b18645916b390d86a681464631a3d",
+      "selection_sha256": "19182020aed9b8d778741b2e3bcfb9e63a2c6f20df0e28fc356c239b83c527a6",
+      "selected_layers": 40,
+      "paired_sha256": "750be1386c58528463facd4467a36f2c6bb2bb246bee811ee0a44904f70a4ed1",
+      "c4": {
+        "documents": 32,
+        "scored_tokens": 4064,
+        "nll": 2.7388077881943187,
+        "teacher_kl": 0.41306995999203006,
+        "top1_agreement": 0.7189960629921259,
+        "ppl": 15.46853233186118,
+        "top8_overlap": 0.7948234558105469,
+        "baseline_ppl": 15.413228328868708,
+        "vs_baseline": {
+          "change_percent": 0.35880869219905787,
+          "ci95": [
+            -1.2537404851299105,
+            1.8839631970660142
+          ],
+          "one_sided_upper_95_percent": 1.6098206035760672,
+          "wins": 17,
+          "ties": 0,
+          "losses": 15
+        },
+        "vs_bf16": {
+          "change_percent": 12.271472901304733,
+          "ci95": [
+            8.205268021397565,
+            16.919286379563896
+          ],
+          "one_sided_upper_95_percent": 16.017025679870965,
+          "wins": 3,
+          "ties": 0,
+          "losses": 29
+        }
+      },
+      "domains": {
+        "documents": 25,
+        "scored_tokens": 2225,
+        "nll": 2.5632344849066895,
+        "teacher_kl": 0.388657451339039,
+        "top1_agreement": 0.7379775280898876,
+        "ppl": 12.97772576098622,
+        "top8_overlap": 0.7697527777777777,
+        "baseline_ppl": 12.682739038028009,
+        "vs_baseline": {
+          "change_percent": 2.325891292675205,
+          "ci95": [
+            -1.642059992146247,
+            6.424719308298914
+          ],
+          "one_sided_upper_95_percent": 5.695234793401417,
+          "wins": 11,
+          "ties": 0,
+          "losses": 14
+        },
+        "vs_bf16": {
+          "change_percent": 10.675836613611034,
+          "ci95": [
+            2.7215534377132777,
+            18.743623800597202
+          ],
+          "one_sided_upper_95_percent": 17.24906665127445,
+          "wins": 7,
+          "ties": 0,
+          "losses": 18
+        }
+      },
+      "code": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "nll": 2.7257828936807478,
+        "teacher_kl": 0.3822515052859559,
+        "top1_agreement": 0.7258426966292135,
+        "ppl": 15.268362753633546,
+        "baseline_ppl": 14.769540904169865,
+        "vs_baseline": {
+          "change_percent": 3.37736868532486,
+          "ci95": [
+            -2.923534975144154,
+            9.182571180177174
+          ],
+          "one_sided_upper_95_percent": 8.27411853922822,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "vs_bf16": {
+          "change_percent": 21.06120635354546,
+          "ci95": [
+            9.434060600944862,
+            30.734737092957477
+          ],
+          "one_sided_upper_95_percent": 29.13254632581093,
+          "wins": 0,
+          "ties": 0,
+          "losses": 5
+        }
+      },
+      "variant": "q4-hybrid",
+      "direct_only": false,
+      "source": "5754d54108838c66e904365697f25be902e804ec4d08b5725efd4df336cfe4cc",
+      "budget_bytes": 11994454509,
+      "routed_experts": 10240,
+      "expert_source": {
+        "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+        "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+        "tier": "UD-Q4_K_XL",
+        "filename": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+        "sha256": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
+        "bytes": 24719106144
+      },
+      "eligible": false
+    }
+  },
+  "calibration": {
+    "balance": {
+      "manifest_sha256": "2db549dd412cf821e679c944adb3e68536d77b9f12410547fff12eefeb8f0de0",
+      "layer_receipts_sha256": "885df8d2ac749e6144a2bc2ce584ee5e4c6fa5c94d99fce105deb1e2cf42c078",
+      "method": "qwen4-coverage-balance-v1",
+      "strategy": "balance",
+      "direct_only": true,
+      "parents": {
+        "fine": "5b68b915d870df9d34e550d21ccf0bd6796b0ef01646e105f3d2b1febe7ff654",
+        "wider": "df74ae98a717f934ebf3d67182b851a0aa4568d90d7617319eb0e2ae1d989df7"
+      },
+      "counts": {
+        "wider": 37,
+        "fine": 3
+      },
+      "mean_layer_ratios": {
+        "prior": 0.985471094209968,
+        "multilingual": 0.9847593899091813,
+        "math": 0.9822048338194302,
+        "code": 0.9876966256834396,
+        "agentic": 0.9861691052882778
+      }
+    },
+    "combined": {
+      "manifest_sha256": "427c48a38d00f69601c36b8b938c0362b62e88ce51270480ad82457f3c1176bb",
+      "layer_receipts_sha256": "38f72c7b2d094960c8bb1d7a6196dc5de3fe69023753842355acc534f3e3c329",
+      "method": "qwen4-coverage-consensus-v1",
+      "layers_by_source": {
+        "wider": 28,
+        "strong": 12
+      },
+      "wider_receipts_sha256": "c4f32c318aaa682f1c0769d627753b6073e5f9531307217d7388642a9963a032"
+    },
+    "consensus": {
+      "manifest_sha256": "2f67de135c7d1558797dd49c90bd0e466f4d565b84508cf0ea01c2334d3db734",
+      "layer_receipts_sha256": "922defbba4386e498f7ba7bc78374e77d598cd43682bfc26983acecbe39bc754",
+      "method": "qwen4-coverage-consensus-v1",
+      "layers_by_source": {
+        "wider": 28,
+        "fine": 12
+      },
+      "wider_receipts_sha256": "c4f32c318aaa682f1c0769d627753b6073e5f9531307217d7388642a9963a032"
+    },
+    "early": {
+      "manifest_sha256": "96fb06a0dfc606f9b2112d4caace5694eec6a666e61144e971bed5e0dbe5f1ec",
+      "layer_receipts_sha256": "0bd0de11d2adbf374a93c90cfabaa8c3bb7a97eb042455f856c315474409020c",
+      "method": "qwen4-coverage-consensus-v1",
+      "layers_by_source": {
+        "wider": 17,
+        "fine": 23
+      },
+      "wider_receipts_sha256": "c4f32c318aaa682f1c0769d627753b6073e5f9531307217d7388642a9963a032"
+    },
+    "late": {
+      "manifest_sha256": "24a6579b0c2cb1b419cdaa434c0a17d0ae0f5c3e29f0de12709aad582f27886f",
+      "layer_receipts_sha256": "564744db7cea50a2f27b2e691389c280952b5cd6a762f0c87aa95c4e13762993",
+      "method": "qwen4-coverage-consensus-v1",
+      "layers_by_source": {
+        "fine": 29,
+        "wider": 11
+      },
+      "wider_receipts_sha256": "c4f32c318aaa682f1c0769d627753b6073e5f9531307217d7388642a9963a032"
+    },
+    "mix": {
+      "manifest_sha256": "d1eee1b4b7fd091fa62aa37aac26aef3e604f270fb1b2e00bc26cd7248892b00",
+      "layer_receipts_sha256": "49cd66de7eb18cbd047ee3851c90624c606d436896d4315ba150ca7fe4c80c0b",
+      "method": "qwen4-joint-code-mix-v1",
+      "strategy": "fine",
+      "top": 48,
+      "counts": {
+        "mix": 35,
+        "wider": 4,
+        "strong": 1
+      },
+      "mean_layer_ratios": {
+        "code": 0.9677650816391269,
+        "prior": 0.9660212711337198
+      },
+      "expert_choices_on_mixed_layers": {
+        "wider": 1168,
+        "strong": 475,
+        "base": 60
+      }
+    },
+    "strict": {
+      "manifest_sha256": "491af7f6603753714441ee8c3c4088ff78dc581c348db560edd027871ffd24ab",
+      "layer_receipts_sha256": "e2d4e2719ad5fecbc4ebef1fce0b05798802c1adaba36204516aa07c5fe9b755",
+      "method": "qwen4-coverage-balance-v1",
+      "min_gain": 0.01,
+      "strategy": "balance",
+      "direct_only": true,
+      "parents": {
+        "fine": "5b68b915d870df9d34e550d21ccf0bd6796b0ef01646e105f3d2b1febe7ff654",
+        "wider": "df74ae98a717f934ebf3d67182b851a0aa4568d90d7617319eb0e2ae1d989df7"
+      },
+      "counts": {
+        "wider": 9,
+        "fine": 31
+      },
+      "mean_layer_ratios": {
+        "prior": 0.993843490881083,
+        "multilingual": 0.9946195205821048,
+        "math": 0.9941306016781181,
+        "code": 0.9949039815616929,
+        "agentic": 0.9947950059469001
+      }
+    },
+    "strong": {
+      "manifest_sha256": "36c21b57d8fe94444501fdb769862f83db238e19c480adb5492b56ccae8a2536",
+      "layer_receipts_sha256": "38a68c605fb0bf6a792490fb7e1ca8f644c33a345df0c42c60529e8b983bdfc5",
+      "method": "qwen4-joint-code-build-v1",
+      "counts": {
+        "0.25": 7,
+        "1.0": 25,
+        "2.0": 6,
+        "4.0": 2
+      },
+      "mean_layer_ratios": {
+        "prior": 0.957815219999637,
+        "code": 0.9632551936446102
+      },
+      "strategy": "fine",
+      "top": 16,
+      "pilot": "978f2acb4a2d4745417e678443673d9ce23da7a2ee35bdd028aa1e53e01e41a9",
+      "proposed_coordinate_choices": {
+        "kept": 16593582,
+        "gate": 3822385,
+        "up": 3157547,
+        "both": 314358
+      },
+      "student_traces": null
+    },
+    "wide-strong": {
+      "manifest_sha256": "710c704116712ad70fb09789d8f7d51e0cad8401730b0fe5786f6dcc50cafb80",
+      "layer_receipts_sha256": "125e31513f07fc676f3507a1779282826fbdd1772e11cd4a8bba8989e2a9127c",
+      "method": "qwen4-joint-code-build-v1",
+      "counts": {
+        "0.25": 9,
+        "1.0": 24,
+        "2.0": 6,
+        "4.0": 1
+      },
+      "mean_layer_ratios": {
+        "prior": 0.9659957095753863,
+        "code": 0.967456998468966
+      },
+      "strategy": "fine",
+      "top": 48,
+      "pilot": "978f2acb4a2d4745417e678443673d9ce23da7a2ee35bdd028aa1e53e01e41a9",
+      "proposed_coordinate_choices": {
+        "kept": 43336745,
+        "gate": 10646163,
+        "up": 8871035,
+        "both": 945353
+      },
+      "student_traces": null
+    },
+    "wider": {
+      "manifest_sha256": "df74ae98a717f934ebf3d67182b851a0aa4568d90d7617319eb0e2ae1d989df7",
+      "layer_receipts_sha256": "c4f32c318aaa682f1c0769d627753b6073e5f9531307217d7388642a9963a032",
+      "method": "qwen4-joint-code-build-v1",
+      "counts": {
+        "0.25": 10,
+        "1.0": 28,
+        "unchanged": 2
+      },
+      "mean_layer_ratios": {
+        "prior": 0.9664716956403927,
+        "code": 0.9681148217467084
+      },
+      "strategy": "fine",
+      "top": 48,
+      "pilot": "ea238509de41e58f49cba89e1f4073532e2533c9b01b5fbe6597d38cf1f47278",
+      "proposed_coordinate_choices": {
+        "kept": 43322759,
+        "gate": 10554481,
+        "up": 8856476,
+        "both": 1065580
+      },
+      "student_traces": null
+    },
+    "head": {
+      "manifest_sha256": "c17afa5532d4fb6cf5b5ff37287d870ae47aec0d14317a199bfd5414b32e3b1a",
+      "layer_receipts_sha256": "a1bda6baa27c9649805ef72c91571c16514b6b4a6e773ae9e91784307ae19b9d",
+      "method": "qwen4-coverage-head-v1",
+      "selected": "strong@0.95",
+      "parent": "5b68b915d870df9d34e550d21ccf0bd6796b0ef01646e105f3d2b1febe7ff654",
+      "calibration": "41678d9e612d1f1ec0ca879da9819b89d66cf9493a56e3640a071508367301ad"
+    },
+    "q4": {
+      "manifest_sha256": "12ff3d4de1b373c2b80a269f93d281b9a8e3b6ac79005c6ec9a107e7bbfedeec",
+      "layer_receipts_sha256": "a79a93bd23b528a5c7e512f065bfefeb1a11f9e2ac93102895d0d28f0e805f4d",
+      "method": "qwen4-q4-hybrid-v1",
+      "routed_experts": 10240,
+      "joint_experts": 729,
+      "joint_block_choices": {
+        "kept": 2194829,
+        "gate": 402789,
+        "up": 310382,
+        "both": 77984
+      },
+      "corrections_by_role": {
+        "gate": 304220,
+        "up": 305721,
+        "down": 495810
+      },
+      "stream_bytes": {
+        "gate_up_ans": 4419096115,
+        "down_ans": 2749626191
+      }
+    }
+  },
+  "confirmed_arm": null,
+  "confirmation": null,
+  "promoted": false,
+  "development_report_sha256": "e2c15261946c40f40b0d30fa37bcb6c36d1bd8dddd2ea020dabfff57e99cb031",
+  "q4_tensor_index_sha256": "10c85135091c8ab626f31dd9ff91aeb2a5df13b41310109a71ca0b891a53d15e",
+  "device": "cpu",
+  "text_bytes_bf16": 111036131864,
+  "per_domain": {
+    "wider": {
+      "agentic": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.8338464460067914,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 17.010766140832555
+          },
+          "baseline": {
+            "nll": 2.875903736631186,
+            "teacher_kl": 0.34554290284868394,
+            "top1_agreement": 0.750561797752809,
+            "ppl": 17.74145047725513
+          },
+          "candidate": {
+            "nll": 2.872570324362533,
+            "teacher_kl": 0.34548514757586657,
+            "top1_agreement": 0.7235955056179775,
+            "ppl": 17.68240936742076
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.33278626181133975,
+          "ci95": [
+            -2.1370067210433077,
+            2.05605348118787
+          ],
+          "one_sided_upper_95_percent": 1.685292310419469,
+          "wins": 4,
+          "ties": 0,
+          "losses": 1
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 3.948342014860785,
+          "ci95": [
+            -8.321655446995452,
+            16.46121687148045
+          ],
+          "one_sided_upper_95_percent": 14.212255105009012,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 4.29542285381633,
+          "ci95": [
+            -6.3509785680681965,
+            13.989034430819025
+          ],
+          "one_sided_upper_95_percent": 13.354081623256928,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "code": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5346568243322194,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.612101938786264
+          },
+          "baseline": {
+            "nll": 2.6925670130656094,
+            "teacher_kl": 0.3719451287310388,
+            "top1_agreement": 0.7168539325842697,
+            "ppl": 14.769540904169865
+          },
+          "candidate": {
+            "nll": 2.6903050453724533,
+            "teacher_kl": 0.3745319869199248,
+            "top1_agreement": 0.7168539325842697,
+            "ppl": 14.73617043549124
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.22594113720354478,
+          "ci95": [
+            -3.9694179704485055,
+            3.6634644044265148
+          ],
+          "one_sided_upper_95_percent": 3.169761167622056,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 16.841510693572705,
+          "ci95": [
+            1.8881312665029417,
+            31.68896656069144
+          ],
+          "one_sided_upper_95_percent": 28.894463262868765,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 17.10610155115212,
+          "ci95": [
+            5.0213918210883035,
+            28.939647751562497
+          ],
+          "one_sided_upper_95_percent": 27.637386020618187,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "math": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 1.6444701648289481,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 5.17826555277012
+          },
+          "baseline": {
+            "nll": 1.7412675733880298,
+            "teacher_kl": 0.2513673722339493,
+            "top1_agreement": 0.804494382022472,
+            "ppl": 5.704569802592899
+          },
+          "candidate": {
+            "nll": 1.7377154860651256,
+            "teacher_kl": 0.2526461600089276,
+            "top1_agreement": 0.8067415730337079,
+            "ppl": 5.684342618144956
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.35457861237407123,
+          "ci95": [
+            -3.7428421024358762,
+            2.8027251253483954
+          ],
+          "one_sided_upper_95_percent": 2.0330186262155423,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 9.773099896433626,
+          "ci95": [
+            -3.808666111997563,
+            25.240610470713865
+          ],
+          "one_sided_upper_95_percent": 23.008192909717323,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 10.163716875068946,
+          "ci95": [
+            -4.224328873952938,
+            25.3379332365586
+          ],
+          "one_sided_upper_95_percent": 24.34575862224862,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        }
+      },
+      "multilingual": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.755701242594024,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 15.73206903255228
+          },
+          "baseline": {
+            "nll": 2.8240121383106156,
+            "teacher_kl": 0.6128287128819655,
+            "top1_agreement": 0.6359550561797753,
+            "ppl": 16.8442969288333
+          },
+          "candidate": {
+            "nll": 2.8302687339029498,
+            "teacher_kl": 0.6223791980977776,
+            "top1_agreement": 0.6247191011235955,
+            "ppl": 16.95001525630338
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.6276208969524103,
+          "ci95": [
+            -3.921137760445956,
+            3.658607946264858
+          ],
+          "one_sided_upper_95_percent": 3.378247580637354,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 7.741805742340456,
+          "ci95": [
+            -12.178047344802634,
+            31.38822688579861
+          ],
+          "one_sided_upper_95_percent": 25.47703407318514,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 7.069813220242301,
+          "ci95": [
+            -8.539476908205392,
+            26.712233005037938
+          ],
+          "one_sided_upper_95_percent": 21.37739037745604,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "long_document": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5403209878021054,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.683741643833462
+          },
+          "baseline": {
+            "nll": 2.567459229327178,
+            "teacher_kl": 0.31471425628183314,
+            "top1_agreement": 0.7730337078651686,
+            "ppl": 13.032669315000723
+          },
+          "candidate": {
+            "nll": 2.5766639957299295,
+            "teacher_kl": 0.30389716334951034,
+            "top1_agreement": 0.7752808988764045,
+            "ppl": 13.153185803790318
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.9247260547835302,
+          "ci95": [
+            -1.9564197256283962,
+            4.834434037869878
+          ],
+          "one_sided_upper_95_percent": 4.16345305268606,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 3.7011488655249147,
+          "ci95": [
+            -11.164422901566605,
+            15.227862742151268
+          ],
+          "one_sided_upper_95_percent": 14.507811749507141,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 2.750983747267541,
+          "ci95": [
+            -11.886555589377597,
+            13.777593297655832
+          ],
+          "one_sided_upper_95_percent": 12.61035049318752,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      }
+    },
+    "strong": {
+      "agentic": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.8338464460067914,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 17.010766140832555
+          },
+          "baseline": {
+            "nll": 2.875903736631186,
+            "teacher_kl": 0.34554290284868394,
+            "top1_agreement": 0.750561797752809,
+            "ppl": 17.74145047725513
+          },
+          "candidate": {
+            "nll": 2.8723922051833366,
+            "teacher_kl": 0.3465895661680556,
+            "top1_agreement": 0.7662921348314606,
+            "ppl": 17.679260071661336
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.35053732316598873,
+          "ci95": [
+            -1.0197461615787595,
+            0.49113028392655567
+          ],
+          "one_sided_upper_95_percent": 0.32319605880009367,
+          "wins": 4,
+          "ties": 0,
+          "losses": 1
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 3.9298284703599133,
+          "ci95": [
+            -5.847479711999825,
+            13.244948266219508
+          ],
+          "one_sided_upper_95_percent": 12.754548038128604,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 4.29542285381633,
+          "ci95": [
+            -6.3509785680681965,
+            13.989034430819025
+          ],
+          "one_sided_upper_95_percent": 13.354081623256928,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "code": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5346568243322194,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.612101938786264
+          },
+          "baseline": {
+            "nll": 2.6925670130656094,
+            "teacher_kl": 0.3719451287310388,
+            "top1_agreement": 0.7168539325842697,
+            "ppl": 14.769540904169865
+          },
+          "candidate": {
+            "nll": 2.6923845799772588,
+            "teacher_kl": 0.36993820856520937,
+            "top1_agreement": 0.7235955056179775,
+            "ppl": 14.766846696972939
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.018241644844668448,
+          "ci95": [
+            -0.7277900134897843,
+            0.6951385696489867
+          ],
+          "one_sided_upper_95_percent": 0.6387806601446429,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 17.08473947201572,
+          "ci95": [
+            4.824699797163151,
+            29.13287368083611
+          ],
+          "one_sided_upper_95_percent": 27.805450640725347,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 17.10610155115212,
+          "ci95": [
+            5.0213918210883035,
+            28.939647751562497
+          ],
+          "one_sided_upper_95_percent": 27.637386020618187,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "math": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 1.6444701648289481,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 5.17826555277012
+          },
+          "baseline": {
+            "nll": 1.7412675733880298,
+            "teacher_kl": 0.2513673722339493,
+            "top1_agreement": 0.804494382022472,
+            "ppl": 5.704569802592899
+          },
+          "candidate": {
+            "nll": 1.7446885930840499,
+            "teacher_kl": 0.25178313644685585,
+            "top1_agreement": 0.802247191011236,
+            "ppl": 5.724118667705544
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.3426878062524303,
+          "ci95": [
+            0.23372917623297593,
+            0.48580877369072534
+          ],
+          "one_sided_upper_95_percent": 0.45525074680445754,
+          "wins": 0,
+          "ties": 0,
+          "losses": 5
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 10.541234499714259,
+          "ci95": [
+            -3.8366542103903614,
+            25.68995499487723
+          ],
+          "one_sided_upper_95_percent": 24.812883423622793,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 10.163716875068946,
+          "ci95": [
+            -4.224328873952938,
+            25.3379332365586
+          ],
+          "one_sided_upper_95_percent": 24.34575862224862,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        }
+      },
+      "multilingual": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.755701242594024,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 15.73206903255228
+          },
+          "baseline": {
+            "nll": 2.8240121383106156,
+            "teacher_kl": 0.6128287128819655,
+            "top1_agreement": 0.6359550561797753,
+            "ppl": 16.8442969288333
+          },
+          "candidate": {
+            "nll": 2.8308509906351675,
+            "teacher_kl": 0.6125663387674867,
+            "top1_agreement": 0.6337078651685394,
+            "ppl": 16.95988739057697
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.686229067511908,
+          "ci95": [
+            -0.3543949777726597,
+            1.8367620021308526
+          ],
+          "one_sided_upper_95_percent": 1.6265608919206427,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 7.804557401090312,
+          "ci95": [
+            -7.103530461435289,
+            26.987853330046157
+          ],
+          "one_sided_upper_95_percent": 22.040310862155618,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 7.069813220242301,
+          "ci95": [
+            -8.539476908205392,
+            26.712233005037938
+          ],
+          "one_sided_upper_95_percent": 21.37739037745604,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "long_document": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5403209878021054,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.683741643833462
+          },
+          "baseline": {
+            "nll": 2.567459229327178,
+            "teacher_kl": 0.31471425628183314,
+            "top1_agreement": 0.7730337078651686,
+            "ppl": 13.032669315000723
+          },
+          "candidate": {
+            "nll": 2.5576215582902364,
+            "teacher_kl": 0.3132987306160074,
+            "top1_agreement": 0.7640449438202247,
+            "ppl": 12.905086787961032
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.9789439442988366,
+          "ci95": [
+            -1.7163825451799892,
+            -0.3105071063024161
+          ],
+          "one_sided_upper_95_percent": -0.3458723245710749,
+          "wins": 5,
+          "ties": 0,
+          "losses": 0
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 1.7451092141661837,
+          "ci95": [
+            -12.53432151173574,
+            12.41952831396606
+          ],
+          "one_sided_upper_95_percent": 11.45529178182035,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 2.750983747267541,
+          "ci95": [
+            -11.886555589377597,
+            13.777593297655832
+          ],
+          "one_sided_upper_95_percent": 12.61035049318752,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      }
+    },
+    "mix": {
+      "agentic": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.8338464460067914,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 17.010766140832555
+          },
+          "baseline": {
+            "nll": 2.875903736631186,
+            "teacher_kl": 0.34554290284868394,
+            "top1_agreement": 0.750561797752809,
+            "ppl": 17.74145047725513
+          },
+          "candidate": {
+            "nll": 2.874122077549168,
+            "teacher_kl": 0.34882879224253566,
+            "top1_agreement": 0.7348314606741573,
+            "ppl": 17.709869402592407
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.17800728696451348,
+          "ci95": [
+            -2.1169140171549086,
+            1.9770844463164179
+          ],
+          "one_sided_upper_95_percent": 1.524779616126739,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 4.1097694011660835,
+          "ci95": [
+            -6.43924576126272,
+            15.513353424546947
+          ],
+          "one_sided_upper_95_percent": 13.392537744817174,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 4.29542285381633,
+          "ci95": [
+            -6.3509785680681965,
+            13.989034430819025
+          ],
+          "one_sided_upper_95_percent": 13.354081623256928,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "code": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5346568243322194,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.612101938786264
+          },
+          "baseline": {
+            "nll": 2.6925670130656094,
+            "teacher_kl": 0.3719451287310388,
+            "top1_agreement": 0.7168539325842697,
+            "ppl": 14.769540904169865
+          },
+          "candidate": {
+            "nll": 2.6845585009547177,
+            "teacher_kl": 0.36825161919842425,
+            "top1_agreement": 0.7235955056179775,
+            "ppl": 14.65173122673616
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.7976529412666976,
+          "ci95": [
+            -4.103757017139348,
+            2.5416415725850006
+          ],
+          "one_sided_upper_95_percent": 2.088856188117312,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 16.17200128772659,
+          "ci95": [
+            0.9662292988085639,
+            30.308472661784396
+          ],
+          "one_sided_upper_95_percent": 28.317827371158224,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 17.10610155115212,
+          "ci95": [
+            5.0213918210883035,
+            28.939647751562497
+          ],
+          "one_sided_upper_95_percent": 27.637386020618187,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "math": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 1.6444701648289481,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 5.17826555277012
+          },
+          "baseline": {
+            "nll": 1.7412675733880298,
+            "teacher_kl": 0.2513673722339493,
+            "top1_agreement": 0.804494382022472,
+            "ppl": 5.704569802592899
+          },
+          "candidate": {
+            "nll": 1.7275408435550865,
+            "teacher_kl": 0.24782282035026051,
+            "top1_agreement": 0.8089887640449438,
+            "ppl": 5.62679969983095
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -1.3632947873930874,
+          "ci95": [
+            -3.922447727632889,
+            0.357770488703947
+          ],
+          "one_sided_upper_95_percent": 0.2682907083486272,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 8.661860665312652,
+          "ci95": [
+            -4.7733177955858475,
+            23.228688244648662
+          ],
+          "one_sided_upper_95_percent": 21.963558576549115,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 10.163716875068946,
+          "ci95": [
+            -4.224328873952938,
+            25.3379332365586
+          ],
+          "one_sided_upper_95_percent": 24.34575862224862,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        }
+      },
+      "multilingual": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.755701242594024,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 15.73206903255228
+          },
+          "baseline": {
+            "nll": 2.8240121383106156,
+            "teacher_kl": 0.6128287128819655,
+            "top1_agreement": 0.6359550561797753,
+            "ppl": 16.8442969288333
+          },
+          "candidate": {
+            "nll": 2.835633486012007,
+            "teacher_kl": 0.6238158885612769,
+            "top1_agreement": 0.6247191011235955,
+            "ppl": 17.041192238675443
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 1.168913791261318,
+          "ci95": [
+            -3.515272226977151,
+            4.455657029058654
+          ],
+          "one_sided_upper_95_percent": 4.31210098375167,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 8.321367033251448,
+          "ci95": [
+            -11.997604570686038,
+            32.27865771454056
+          ],
+          "one_sided_upper_95_percent": 26.59777797904609,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 7.069813220242301,
+          "ci95": [
+            -8.539476908205392,
+            26.712233005037938
+          ],
+          "one_sided_upper_95_percent": 21.37739037745604,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "long_document": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5403209878021054,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.683741643833462
+          },
+          "baseline": {
+            "nll": 2.567459229327178,
+            "teacher_kl": 0.31471425628183314,
+            "top1_agreement": 0.7730337078651686,
+            "ppl": 13.032669315000723
+          },
+          "candidate": {
+            "nll": 2.5950292598112785,
+            "teacher_kl": 0.30279890243996854,
+            "top1_agreement": 0.7752808988764045,
+            "ppl": 13.396979348760526
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 2.795360067491895,
+          "ci95": [
+            -0.8476576971642003,
+            6.795512831877636
+          ],
+          "one_sided_upper_95_percent": 6.250010958923687,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 5.623243715893745,
+          "ci95": [
+            -5.6693099786603165,
+            14.40332702720111
+          ],
+          "one_sided_upper_95_percent": 13.73599431152428,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 2.750983747267541,
+          "ci95": [
+            -11.886555589377597,
+            13.777593297655832
+          ],
+          "one_sided_upper_95_percent": 12.61035049318752,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      }
+    },
+    "consensus": {
+      "agentic": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.8338464460067914,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 17.010766140832555
+          },
+          "baseline": {
+            "nll": 2.875903736631186,
+            "teacher_kl": 0.34554290284868394,
+            "top1_agreement": 0.750561797752809,
+            "ppl": 17.74145047725513
+          },
+          "candidate": {
+            "nll": 2.8719851779720904,
+            "teacher_kl": 0.34473736097503144,
+            "top1_agreement": 0.7348314606741573,
+            "ppl": 17.672065596010476
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.39108911266078994,
+          "ci95": [
+            -2.00010746513404,
+            1.877099427444439
+          ],
+          "one_sided_upper_95_percent": 1.542336959817481,
+          "wins": 4,
+          "ties": 0,
+          "losses": 1
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 3.8875348100315206,
+          "ci95": [
+            -7.578539537605254,
+            15.86684767113932
+          ],
+          "one_sided_upper_95_percent": 14.092243765002493,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 4.29542285381633,
+          "ci95": [
+            -6.3509785680681965,
+            13.989034430819025
+          ],
+          "one_sided_upper_95_percent": 13.354081623256928,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "code": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5346568243322194,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.612101938786264
+          },
+          "baseline": {
+            "nll": 2.6925670130656094,
+            "teacher_kl": 0.3719451287310388,
+            "top1_agreement": 0.7168539325842697,
+            "ppl": 14.769540904169865
+          },
+          "candidate": {
+            "nll": 2.681752662555566,
+            "teacher_kl": 0.37067989209197666,
+            "top1_agreement": 0.7213483146067416,
+            "ppl": 14.610678457297682
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -1.0756085642941844,
+          "ci95": [
+            -4.474810424873284,
+            2.0631510065872565
+          ],
+          "one_sided_upper_95_percent": 1.7511092410495692,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 15.846498293556882,
+          "ci95": [
+            1.7029377678452413,
+            29.011364240856395
+          ],
+          "one_sided_upper_95_percent": 27.482635417507545,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 17.10610155115212,
+          "ci95": [
+            5.0213918210883035,
+            28.939647751562497
+          ],
+          "one_sided_upper_95_percent": 27.637386020618187,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "math": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 1.6444701648289481,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 5.17826555277012
+          },
+          "baseline": {
+            "nll": 1.7412675733880298,
+            "teacher_kl": 0.2513673722339493,
+            "top1_agreement": 0.804494382022472,
+            "ppl": 5.704569802592899
+          },
+          "candidate": {
+            "nll": 1.7349054036079088,
+            "teacher_kl": 0.25139527692058716,
+            "top1_agreement": 0.8134831460674157,
+            "ppl": 5.6683915690510505
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.6341974030259744,
+          "ci95": [
+            -3.308251701478447,
+            2.004662135749981
+          ],
+          "one_sided_upper_95_percent": 1.6135323501301702,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 9.465061443570374,
+          "ci95": [
+            -4.759991059247237,
+            25.3676623307235
+          ],
+          "one_sided_upper_95_percent": 23.680809746115,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 10.163716875068946,
+          "ci95": [
+            -4.224328873952938,
+            25.3379332365586
+          ],
+          "one_sided_upper_95_percent": 24.34575862224862,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        }
+      },
+      "multilingual": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.755701242594024,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 15.73206903255228
+          },
+          "baseline": {
+            "nll": 2.8240121383106156,
+            "teacher_kl": 0.6128287128819655,
+            "top1_agreement": 0.6359550561797753,
+            "ppl": 16.8442969288333
+          },
+          "candidate": {
+            "nll": 2.8399012412442275,
+            "teacher_kl": 0.6228480615222586,
+            "top1_agreement": 0.6269662921348315,
+            "ppl": 17.114075288902114
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 1.601600596383567,
+          "ci95": [
+            -2.597964062394386,
+            5.046486726642133
+          ],
+          "one_sided_upper_95_percent": 4.60520300637053,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 8.784643987324474,
+          "ci95": [
+            -9.938981802624289,
+            30.709486702402224
+          ],
+          "one_sided_upper_95_percent": 26.8711079509728,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 7.069813220242301,
+          "ci95": [
+            -8.539476908205392,
+            26.712233005037938
+          ],
+          "one_sided_upper_95_percent": 21.37739037745604,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "long_document": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5403209878021054,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.683741643833462
+          },
+          "baseline": {
+            "nll": 2.567459229327178,
+            "teacher_kl": 0.31471425628183314,
+            "top1_agreement": 0.7730337078651686,
+            "ppl": 13.032669315000723
+          },
+          "candidate": {
+            "nll": 2.579133785077635,
+            "teacher_kl": 0.3045270835864878,
+            "top1_agreement": 0.7752808988764045,
+            "ppl": 13.185711551315753
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 1.1742969350022066,
+          "ci95": [
+            -1.471076233873922,
+            4.54723595510251
+          ],
+          "one_sided_upper_95_percent": 3.9043566642469787,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 3.9575854000963187,
+          "ci95": [
+            -9.943452457369574,
+            14.993511142197658
+          ],
+          "one_sided_upper_95_percent": 14.132440186685628,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 2.750983747267541,
+          "ci95": [
+            -11.886555589377597,
+            13.777593297655832
+          ],
+          "one_sided_upper_95_percent": 12.61035049318752,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      }
+    },
+    "early": {
+      "agentic": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.8338464460067914,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 17.010766140832555
+          },
+          "baseline": {
+            "nll": 2.875903736631186,
+            "teacher_kl": 0.34554290284868394,
+            "top1_agreement": 0.750561797752809,
+            "ppl": 17.74145047725513
+          },
+          "candidate": {
+            "nll": 2.870302880408237,
+            "teacher_kl": 0.34767849478461754,
+            "top1_agreement": 0.7370786516853933,
+            "ppl": 17.642360916170983
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.5585200669538279,
+          "ci95": [
+            -2.9016587268802394,
+            1.9901424037377022
+          ],
+          "one_sided_upper_95_percent": 1.597659138583172,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 3.712911988263417,
+          "ci95": [
+            -9.096553106262546,
+            16.464537938011517
+          ],
+          "one_sided_upper_95_percent": 13.660528195789976,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 4.29542285381633,
+          "ci95": [
+            -6.3509785680681965,
+            13.989034430819025
+          ],
+          "one_sided_upper_95_percent": 13.354081623256928,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "code": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5346568243322194,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.612101938786264
+          },
+          "baseline": {
+            "nll": 2.6925670130656094,
+            "teacher_kl": 0.3719451287310388,
+            "top1_agreement": 0.7168539325842697,
+            "ppl": 14.769540904169865
+          },
+          "candidate": {
+            "nll": 2.6807278104773933,
+            "teacher_kl": 0.3686533827159023,
+            "top1_agreement": 0.7258426966292134,
+            "ppl": 14.595712343453583
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -1.1769394989603654,
+          "ci95": [
+            -4.94267778176788,
+            2.379769369576199
+          ],
+          "one_sided_upper_95_percent": 1.7533325647916178,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 15.727833586303971,
+          "ci95": [
+            1.7890823501452473,
+            29.46489370787147
+          ],
+          "one_sided_upper_95_percent": 26.851584282568332,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 17.10610155115212,
+          "ci95": [
+            5.0213918210883035,
+            28.939647751562497
+          ],
+          "one_sided_upper_95_percent": 27.637386020618187,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "math": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 1.6444701648289481,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 5.17826555277012
+          },
+          "baseline": {
+            "nll": 1.7412675733880298,
+            "teacher_kl": 0.2513673722339493,
+            "top1_agreement": 0.804494382022472,
+            "ppl": 5.704569802592899
+          },
+          "candidate": {
+            "nll": 1.7394132911350517,
+            "teacher_kl": 0.2511494760263255,
+            "top1_agreement": 0.8134831460674157,
+            "ppl": 5.694001721178059
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.18525641337647122,
+          "ci95": [
+            -2.9569513568216137,
+            2.2634560591031807
+          ],
+          "one_sided_upper_95_percent": 1.9966552910825355,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 9.959631524343985,
+          "ci95": [
+            -4.384331761202951,
+            25.72592304862664
+          ],
+          "one_sided_upper_95_percent": 24.120623982551617,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 10.163716875068946,
+          "ci95": [
+            -4.224328873952938,
+            25.3379332365586
+          ],
+          "one_sided_upper_95_percent": 24.34575862224862,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        }
+      },
+      "multilingual": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.755701242594024,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 15.73206903255228
+          },
+          "baseline": {
+            "nll": 2.8240121383106156,
+            "teacher_kl": 0.6128287128819655,
+            "top1_agreement": 0.6359550561797753,
+            "ppl": 16.8442969288333
+          },
+          "candidate": {
+            "nll": 2.8387070642557948,
+            "teacher_kl": 0.6204086733444566,
+            "top1_agreement": 0.6179775280898877,
+            "ppl": 17.09365025199561
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 1.4803427190568712,
+          "ci95": [
+            -0.9255229989027457,
+            3.8055214308012446
+          ],
+          "one_sided_upper_95_percent": 3.482163591767034,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 8.65481340455595,
+          "ci95": [
+            -8.666723164816146,
+            29.36996516189022
+          ],
+          "one_sided_upper_95_percent": 25.56483894854724,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 7.069813220242301,
+          "ci95": [
+            -8.539476908205392,
+            26.712233005037938
+          ],
+          "one_sided_upper_95_percent": 21.37739037745604,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "long_document": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5403209878021054,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.683741643833462
+          },
+          "baseline": {
+            "nll": 2.567459229327178,
+            "teacher_kl": 0.31471425628183314,
+            "top1_agreement": 0.7730337078651686,
+            "ppl": 13.032669315000723
+          },
+          "candidate": {
+            "nll": 2.57756683712281,
+            "teacher_kl": 0.3073891527990283,
+            "top1_agreement": 0.7752808988764045,
+            "ppl": 13.16506640672527
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 1.0158862204242012,
+          "ci95": [
+            -1.4076892192798063,
+            4.080209100767706
+          ],
+          "one_sided_upper_95_percent": 3.5501983979618985,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 3.7948168325063425,
+          "ci95": [
+            -10.912674306666934,
+            15.321645410898036
+          ],
+          "one_sided_upper_95_percent": 14.75917327008293,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 2.750983747267541,
+          "ci95": [
+            -11.886555589377597,
+            13.777593297655832
+          ],
+          "one_sided_upper_95_percent": 12.61035049318752,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      }
+    },
+    "late": {
+      "agentic": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.8338464460067914,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 17.010766140832555
+          },
+          "baseline": {
+            "nll": 2.875903736631186,
+            "teacher_kl": 0.34554290284868394,
+            "top1_agreement": 0.750561797752809,
+            "ppl": 17.74145047725513
+          },
+          "candidate": {
+            "nll": 2.8760958455174013,
+            "teacher_kl": 0.3462946397324661,
+            "top1_agreement": 0.750561797752809,
+            "ppl": 17.744859094948552
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.019212734030949717,
+          "ci95": [
+            -0.9258874683548076,
+            0.8645693470270799
+          ],
+          "one_sided_upper_95_percent": 0.7492001604058832,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 4.3154608560156875,
+          "ci95": [
+            -6.017545234652896,
+            14.287622851402329
+          ],
+          "one_sided_upper_95_percent": 13.859232979039362,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 4.29542285381633,
+          "ci95": [
+            -6.3509785680681965,
+            13.989034430819025
+          ],
+          "one_sided_upper_95_percent": 13.354081623256928,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "code": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5346568243322194,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.612101938786264
+          },
+          "baseline": {
+            "nll": 2.6925670130656094,
+            "teacher_kl": 0.3719451287310388,
+            "top1_agreement": 0.7168539325842697,
+            "ppl": 14.769540904169865
+          },
+          "candidate": {
+            "nll": 2.690495247770398,
+            "teacher_kl": 0.3690634738535274,
+            "top1_agreement": 0.7191011235955056,
+            "ppl": 14.738973557016356
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.2069620670800832,
+          "ci95": [
+            -0.8088545577336154,
+            0.39858271096956527
+          ],
+          "one_sided_upper_95_percent": 0.33941037953462494,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 16.863736342704954,
+          "ci95": [
+            4.424592129611528,
+            28.36144889189427
+          ],
+          "one_sided_upper_95_percent": 27.238997025310734,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 17.10610155115212,
+          "ci95": [
+            5.0213918210883035,
+            28.939647751562497
+          ],
+          "one_sided_upper_95_percent": 27.637386020618187,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "math": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 1.6444701648289481,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 5.17826555277012
+          },
+          "baseline": {
+            "nll": 1.7412675733880298,
+            "teacher_kl": 0.2513673722339493,
+            "top1_agreement": 0.804494382022472,
+            "ppl": 5.704569802592899
+          },
+          "candidate": {
+            "nll": 1.742978247477715,
+            "teacher_kl": 0.252044543337111,
+            "top1_agreement": 0.8112359550561798,
+            "ppl": 5.71433681405186
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.17121381273169664,
+          "ci95": [
+            -0.26015292908226095,
+            0.5116410974482049
+          ],
+          "one_sided_upper_95_percent": 0.4429610301254147,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 10.352332374977705,
+          "ci95": [
+            -3.724212550999924,
+            25.274902264330613
+          ],
+          "one_sided_upper_95_percent": 24.247701979401686,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 10.163716875068946,
+          "ci95": [
+            -4.224328873952938,
+            25.3379332365586
+          ],
+          "one_sided_upper_95_percent": 24.34575862224862,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        }
+      },
+      "multilingual": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.755701242594024,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 15.73206903255228
+          },
+          "baseline": {
+            "nll": 2.8240121383106156,
+            "teacher_kl": 0.6128287128819655,
+            "top1_agreement": 0.6359550561797753,
+            "ppl": 16.8442969288333
+          },
+          "candidate": {
+            "nll": 2.834412654856837,
+            "teacher_kl": 0.6153009393222562,
+            "top1_agreement": 0.6382022471910112,
+            "ppl": 17.020400514443963
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 1.0454789912259,
+          "ci95": [
+            0.04670068718208835,
+            2.1898116423049645
+          ],
+          "one_sided_upper_95_percent": 1.8597330182068013,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 8.189205623404746,
+          "ci95": [
+            -7.772151685257539,
+            27.930987608885022
+          ],
+          "one_sided_upper_95_percent": 22.932724055240264,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 7.069813220242301,
+          "ci95": [
+            -8.539476908205392,
+            26.712233005037938
+          ],
+          "one_sided_upper_95_percent": 21.37739037745604,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "long_document": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5403209878021054,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.683741643833462
+          },
+          "baseline": {
+            "nll": 2.567459229327178,
+            "teacher_kl": 0.31471425628183314,
+            "top1_agreement": 0.7730337078651686,
+            "ppl": 13.032669315000723
+          },
+          "candidate": {
+            "nll": 2.566832422910865,
+            "teacher_kl": 0.31366150296630024,
+            "top1_agreement": 0.7797752808988764,
+            "ppl": 13.024502913896074
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.06266100142089522,
+          "ci95": [
+            -0.5224049356588084,
+            0.3850950324294243
+          ],
+          "one_sided_upper_95_percent": 0.3390893245121038,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 2.686598951881682,
+          "ci95": [
+            -11.65797486627697,
+            13.54597155631895
+          ],
+          "one_sided_upper_95_percent": 12.05404055697438,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 2.750983747267541,
+          "ci95": [
+            -11.886555589377597,
+            13.777593297655832
+          ],
+          "one_sided_upper_95_percent": 12.61035049318752,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      }
+    },
+    "combined": {
+      "agentic": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.8338464460067914,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 17.010766140832555
+          },
+          "baseline": {
+            "nll": 2.875903736631186,
+            "teacher_kl": 0.34554290284868394,
+            "top1_agreement": 0.750561797752809,
+            "ppl": 17.74145047725513
+          },
+          "candidate": {
+            "nll": 2.8715578316914288,
+            "teacher_kl": 0.34298944694805455,
+            "top1_agreement": 0.7325842696629213,
+            "ppl": 17.66451511795568
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.43364751601384893,
+          "ci95": [
+            -2.3159609558418377,
+            1.6054370771740503
+          ],
+          "one_sided_upper_95_percent": 1.2818736563513324,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 3.843148343294615,
+          "ci95": [
+            -7.160308740705945,
+            15.208713946696554
+          ],
+          "one_sided_upper_95_percent": 13.418183356413252,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 4.29542285381633,
+          "ci95": [
+            -6.3509785680681965,
+            13.989034430819025
+          ],
+          "one_sided_upper_95_percent": 13.354081623256928,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "code": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5346568243322194,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.612101938786264
+          },
+          "baseline": {
+            "nll": 2.6925670130656094,
+            "teacher_kl": 0.3719451287310388,
+            "top1_agreement": 0.7168539325842697,
+            "ppl": 14.769540904169865
+          },
+          "candidate": {
+            "nll": 2.6916317928822453,
+            "teacher_kl": 0.3675921070354107,
+            "top1_agreement": 0.7123595505617978,
+            "ppl": 14.755734588396141
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.09347830012659589,
+          "ci95": [
+            -3.3490617451352613,
+            3.6940809971304915
+          ],
+          "one_sided_upper_95_percent": 3.1205162597125455,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 16.996632758077578,
+          "ci95": [
+            2.7314671391693977,
+            31.456593304403274
+          ],
+          "one_sided_upper_95_percent": 28.927188022877754,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 17.10610155115212,
+          "ci95": [
+            5.0213918210883035,
+            28.939647751562497
+          ],
+          "one_sided_upper_95_percent": 27.637386020618187,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "math": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 1.6444701648289481,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 5.17826555277012
+          },
+          "baseline": {
+            "nll": 1.7412675733880298,
+            "teacher_kl": 0.2513673722339493,
+            "top1_agreement": 0.804494382022472,
+            "ppl": 5.704569802592899
+          },
+          "candidate": {
+            "nll": 1.738819526378538,
+            "teacher_kl": 0.2504111072853735,
+            "top1_agreement": 0.8089887640449438,
+            "ppl": 5.690621827162769
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.24450529860799183,
+          "ci95": [
+            -2.7234172720722847,
+            2.4548951165948245
+          ],
+          "one_sided_upper_95_percent": 2.0459386844706025,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 9.894360750165898,
+          "ci95": [
+            -4.863476630239143,
+            26.21395004643743
+          ],
+          "one_sided_upper_95_percent": 24.58772666946163,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 10.163716875068946,
+          "ci95": [
+            -4.224328873952938,
+            25.3379332365586
+          ],
+          "one_sided_upper_95_percent": 24.34575862224862,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        }
+      },
+      "multilingual": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.755701242594024,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 15.73206903255228
+          },
+          "baseline": {
+            "nll": 2.8240121383106156,
+            "teacher_kl": 0.6128287128819655,
+            "top1_agreement": 0.6359550561797753,
+            "ppl": 16.8442969288333
+          },
+          "candidate": {
+            "nll": 2.8357506983600205,
+            "teacher_kl": 0.6184286844893766,
+            "top1_agreement": 0.6202247191011236,
+            "ppl": 17.043189793897465
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 1.1807727321863268,
+          "ci95": [
+            -2.6955109343296235,
+            4.062662228680742
+          ],
+          "one_sided_upper_95_percent": 3.8259839175372887,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 8.334064379149755,
+          "ci95": [
+            -10.725324418298301,
+            30.291408414928572
+          ],
+          "one_sided_upper_95_percent": 25.982029141853303,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 7.069813220242301,
+          "ci95": [
+            -8.539476908205392,
+            26.712233005037938
+          ],
+          "one_sided_upper_95_percent": 21.37739037745604,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "long_document": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5403209878021054,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.683741643833462
+          },
+          "baseline": {
+            "nll": 2.567459229327178,
+            "teacher_kl": 0.31471425628183314,
+            "top1_agreement": 0.7730337078651686,
+            "ppl": 13.032669315000723
+          },
+          "candidate": {
+            "nll": 2.5770815293119207,
+            "teacher_kl": 0.30484630980738403,
+            "top1_agreement": 0.7752808988764045,
+            "ppl": 13.158678847258825
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.9668743157095326,
+          "ci95": [
+            -1.6308066274995006,
+            4.111169804063496
+          ],
+          "one_sided_upper_95_percent": 3.350339609555239,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 3.7444566182587473,
+          "ci95": [
+            -10.563972391411241,
+            15.054163056051756
+          ],
+          "one_sided_upper_95_percent": 14.14661667052613,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 2.750983747267541,
+          "ci95": [
+            -11.886555589377597,
+            13.777593297655832
+          ],
+          "one_sided_upper_95_percent": 12.61035049318752,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      }
+    },
+    "balance": {
+      "agentic": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.8338464460067914,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 17.010766140832555
+          },
+          "baseline": {
+            "nll": 2.875903736631186,
+            "teacher_kl": 0.34554290284868394,
+            "top1_agreement": 0.750561797752809,
+            "ppl": 17.74145047725513
+          },
+          "candidate": {
+            "nll": 2.8801880683157206,
+            "teacher_kl": 0.3434339191343068,
+            "top1_agreement": 0.7280898876404495,
+            "ppl": 17.8176237950273
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.4293522554417497,
+          "ci95": [
+            -1.255061083444812,
+            2.9153047748010983
+          ],
+          "one_sided_upper_95_percent": 2.609601027025816,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 4.7432176041617,
+          "ci95": [
+            -7.370382029982705,
+            17.312162194330362
+          ],
+          "one_sided_upper_95_percent": 15.291571814184108,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 4.29542285381633,
+          "ci95": [
+            -6.3509785680681965,
+            13.989034430819025
+          ],
+          "one_sided_upper_95_percent": 13.354081623256928,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "code": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5346568243322194,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.612101938786264
+          },
+          "baseline": {
+            "nll": 2.6925670130656094,
+            "teacher_kl": 0.3719451287310388,
+            "top1_agreement": 0.7168539325842697,
+            "ppl": 14.769540904169865
+          },
+          "candidate": {
+            "nll": 2.6822733191141515,
+            "teacher_kl": 0.37119355674472826,
+            "top1_agreement": 0.7213483146067416,
+            "ppl": 14.618287583560713
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -1.024089520388885,
+          "ci95": [
+            -3.839865520181847,
+            2.3392176061031886
+          ],
+          "one_sided_upper_95_percent": 1.813579900860571,
+          "wins": 4,
+          "ties": 0,
+          "losses": 1
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 15.906830237430805,
+          "ci95": [
+            1.9270487223482877,
+            30.03381858398409
+          ],
+          "one_sided_upper_95_percent": 27.778671814304357,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 17.10610155115212,
+          "ci95": [
+            5.0213918210883035,
+            28.939647751562497
+          ],
+          "one_sided_upper_95_percent": 27.637386020618187,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "math": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 1.6444701648289481,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 5.17826555277012
+          },
+          "baseline": {
+            "nll": 1.7412675733880298,
+            "teacher_kl": 0.2513673722339493,
+            "top1_agreement": 0.804494382022472,
+            "ppl": 5.704569802592899
+          },
+          "candidate": {
+            "nll": 1.7389063773231286,
+            "teacher_kl": 0.24795162521539238,
+            "top1_agreement": 0.8157303370786517,
+            "ppl": 5.691116084506813
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.23584106342201908,
+          "ci95": [
+            -3.374076130140761,
+            2.7079505122806538
+          ],
+          "one_sided_upper_95_percent": 2.3125472943462215,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 9.903905593685563,
+          "ci95": [
+            -4.187611128074403,
+            25.991795938709274
+          ],
+          "one_sided_upper_95_percent": 23.98404286004472,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 10.163716875068946,
+          "ci95": [
+            -4.224328873952938,
+            25.3379332365586
+          ],
+          "one_sided_upper_95_percent": 24.34575862224862,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        }
+      },
+      "multilingual": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.755701242594024,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 15.73206903255228
+          },
+          "baseline": {
+            "nll": 2.8240121383106156,
+            "teacher_kl": 0.6128287128819655,
+            "top1_agreement": 0.6359550561797753,
+            "ppl": 16.8442969288333
+          },
+          "candidate": {
+            "nll": 2.8295557024797136,
+            "teacher_kl": 0.6241945918087739,
+            "top1_agreement": 0.6247191011235955,
+            "ppl": 16.9379336705883
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.5558958153647131,
+          "ci95": [
+            -3.7001231165342237,
+            3.847047124792062
+          ],
+          "one_sided_upper_95_percent": 3.7344814332636305,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 7.665009831452443,
+          "ci95": [
+            -11.923628865628007,
+            31.586912321618072
+          ],
+          "one_sided_upper_95_percent": 25.888870355683935,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 7.069813220242301,
+          "ci95": [
+            -8.539476908205392,
+            26.712233005037938
+          ],
+          "one_sided_upper_95_percent": 21.37739037745604,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "long_document": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5403209878021054,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.683741643833462
+          },
+          "baseline": {
+            "nll": 2.567459229327178,
+            "teacher_kl": 0.31471425628183314,
+            "top1_agreement": 0.7730337078651686,
+            "ppl": 13.032669315000723
+          },
+          "candidate": {
+            "nll": 2.5836677253348332,
+            "teacher_kl": 0.3032710337223117,
+            "top1_agreement": 0.7820224719101123,
+            "ppl": 13.24563051158693
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 1.6340566267655117,
+          "ci95": [
+            -0.7953443318047423,
+            5.372378965981579
+          ],
+          "one_sided_upper_95_percent": 4.964623909208405,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 4.42999300625652,
+          "ci95": [
+            -10.763114219470813,
+            16.126420863187555
+          ],
+          "one_sided_upper_95_percent": 15.518491086527336,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 2.750983747267541,
+          "ci95": [
+            -11.886555589377597,
+            13.777593297655832
+          ],
+          "one_sided_upper_95_percent": 12.61035049318752,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      }
+    },
+    "strict": {
+      "agentic": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.8338464460067914,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 17.010766140832555
+          },
+          "baseline": {
+            "nll": 2.875903736631186,
+            "teacher_kl": 0.34554290284868394,
+            "top1_agreement": 0.750561797752809,
+            "ppl": 17.74145047725513
+          },
+          "candidate": {
+            "nll": 2.8797078141078005,
+            "teacher_kl": 0.34452692671055385,
+            "top1_agreement": 0.7460674157303371,
+            "ppl": 17.80906886066064
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.3811322162875461,
+          "ci95": [
+            -1.491496757202752,
+            2.1076438951239513
+          ],
+          "one_sided_upper_95_percent": 1.9364763988407394,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 4.692926310425547,
+          "ci95": [
+            -7.107928477276042,
+            16.135253110180685
+          ],
+          "one_sided_upper_95_percent": 14.307953154985986,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 4.29542285381633,
+          "ci95": [
+            -6.3509785680681965,
+            13.989034430819025
+          ],
+          "one_sided_upper_95_percent": 13.354081623256928,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "code": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5346568243322194,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.612101938786264
+          },
+          "baseline": {
+            "nll": 2.6925670130656094,
+            "teacher_kl": 0.3719451287310388,
+            "top1_agreement": 0.7168539325842697,
+            "ppl": 14.769540904169865
+          },
+          "candidate": {
+            "nll": 2.6833853199078668,
+            "teacher_kl": 0.36959307125258917,
+            "top1_agreement": 0.7303370786516854,
+            "ppl": 14.634552172398248
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.9139670125664001,
+          "ci95": [
+            -4.092843887176068,
+            2.4878632618086276
+          ],
+          "one_sided_upper_95_percent": 2.1131201533691186,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 16.035790413272082,
+          "ci95": [
+            3.796747265005191,
+            29.58354490690806
+          ],
+          "one_sided_upper_95_percent": 28.487361004668195,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 17.10610155115212,
+          "ci95": [
+            5.0213918210883035,
+            28.939647751562497
+          ],
+          "one_sided_upper_95_percent": 27.637386020618187,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "math": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 1.6444701648289481,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 5.17826555277012
+          },
+          "baseline": {
+            "nll": 1.7412675733880298,
+            "teacher_kl": 0.2513673722339493,
+            "top1_agreement": 0.804494382022472,
+            "ppl": 5.704569802592899
+          },
+          "candidate": {
+            "nll": 1.742625121186959,
+            "teacher_kl": 0.2468936098825043,
+            "top1_agreement": 0.8112359550561798,
+            "ppl": 5.712319287730342
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.13584696840628172,
+          "ci95": [
+            -1.1777090897779368,
+            1.3789900480265689
+          ],
+          "one_sided_upper_95_percent": 1.2668597829932646,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 10.313370944727408,
+          "ci95": [
+            -3.5337789213408617,
+            24.821869710823997
+          ],
+          "one_sided_upper_95_percent": 24.053733320022374,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 10.163716875068946,
+          "ci95": [
+            -4.224328873952938,
+            25.3379332365586
+          ],
+          "one_sided_upper_95_percent": 24.34575862224862,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        }
+      },
+      "multilingual": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.755701242594024,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 15.73206903255228
+          },
+          "baseline": {
+            "nll": 2.8240121383106156,
+            "teacher_kl": 0.6128287128819655,
+            "top1_agreement": 0.6359550561797753,
+            "ppl": 16.8442969288333
+          },
+          "candidate": {
+            "nll": 2.829404052377422,
+            "teacher_kl": 0.6114821492528263,
+            "top1_agreement": 0.6314606741573033,
+            "ppl": 16.93536522597192
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.5406476596997478,
+          "ci95": [
+            -2.3535482269213763,
+            3.5206261802828367
+          ],
+          "one_sided_upper_95_percent": 3.076681234263642,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 7.648683659662432,
+          "ci95": [
+            -9.536838509088847,
+            29.180990558864455
+          ],
+          "one_sided_upper_95_percent": 25.10525935105617,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 7.069813220242301,
+          "ci95": [
+            -8.539476908205392,
+            26.712233005037938
+          ],
+          "one_sided_upper_95_percent": 21.37739037745604,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "long_document": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5403209878021054,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.683741643833462
+          },
+          "baseline": {
+            "nll": 2.567459229327178,
+            "teacher_kl": 0.31471425628183314,
+            "top1_agreement": 0.7730337078651686,
+            "ppl": 13.032669315000723
+          },
+          "candidate": {
+            "nll": 2.594426396448921,
+            "teacher_kl": 0.30771354360297226,
+            "top1_agreement": 0.7842696629213484,
+            "ppl": 13.388905234783191
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 2.7334071875240094,
+          "ci95": [
+            -0.8935169315092408,
+            7.067768253544333
+          ],
+          "one_sided_upper_95_percent": 6.3412684304001905,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 5.5595865222669785,
+          "ci95": [
+            -5.20180971334064,
+            13.310896554482065
+          ],
+          "one_sided_upper_95_percent": 12.938564933933879,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 2.750983747267541,
+          "ci95": [
+            -11.886555589377597,
+            13.777593297655832
+          ],
+          "one_sided_upper_95_percent": 12.61035049318752,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      }
+    },
+    "head": {
+      "agentic": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.8338464460067914,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 17.010766140832555
+          },
+          "baseline": {
+            "nll": 2.875903736631186,
+            "teacher_kl": 0.34554290284868394,
+            "top1_agreement": 0.750561797752809,
+            "ppl": 17.74145047725513
+          },
+          "candidate": {
+            "nll": 2.8836763650118415,
+            "teacher_kl": 0.36320662493819805,
+            "top1_agreement": 0.752808988764045,
+            "ppl": 17.879885483731268
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.7802913671213847,
+          "ci95": [
+            -0.13496083997066646,
+            1.6796662497900638
+          ],
+          "one_sided_upper_95_percent": 1.5396344261209778,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 5.109231034647403,
+          "ci95": [
+            -6.012027782556617,
+            15.663046598036296
+          ],
+          "one_sided_upper_95_percent": 13.77721972558193,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 4.29542285381633,
+          "ci95": [
+            -6.3509785680681965,
+            13.989034430819025
+          ],
+          "one_sided_upper_95_percent": 13.354081623256928,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "code": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5346568243322194,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.612101938786264
+          },
+          "baseline": {
+            "nll": 2.6925670130656094,
+            "teacher_kl": 0.3719451287310388,
+            "top1_agreement": 0.7168539325842697,
+            "ppl": 14.769540904169865
+          },
+          "candidate": {
+            "nll": 2.6940772832843494,
+            "teacher_kl": 0.38664995859458934,
+            "top1_agreement": 0.7168539325842697,
+            "ppl": 14.79186375446685
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.15114112511570593,
+          "ci95": [
+            -0.628752283189332,
+            0.8383419974999426
+          ],
+          "one_sided_upper_95_percent": 0.7492053815845087,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 17.283097030615675,
+          "ci95": [
+            4.870347743896807,
+            29.406539807207878
+          ],
+          "one_sided_upper_95_percent": 27.67160157866987,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 17.10610155115212,
+          "ci95": [
+            5.0213918210883035,
+            28.939647751562497
+          ],
+          "one_sided_upper_95_percent": 27.637386020618187,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "math": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 1.6444701648289481,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 5.17826555277012
+          },
+          "baseline": {
+            "nll": 1.7412675733880298,
+            "teacher_kl": 0.2513673722339493,
+            "top1_agreement": 0.804494382022472,
+            "ppl": 5.704569802592899
+          },
+          "candidate": {
+            "nll": 1.7436523884616915,
+            "teacher_kl": 0.2610519315849754,
+            "top1_agreement": 0.8089887640449438,
+            "ppl": 5.718190381472382
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.23876610070213575,
+          "ci95": [
+            -0.13624163292202263,
+            0.619049713487536
+          ],
+          "one_sided_upper_95_percent": 0.5692830444642226,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 10.42675048624009,
+          "ci95": [
+            -3.781698889153641,
+            25.69453754468117
+          ],
+          "one_sided_upper_95_percent": 24.581310851205725,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 10.163716875068946,
+          "ci95": [
+            -4.224328873952938,
+            25.3379332365586
+          ],
+          "one_sided_upper_95_percent": 24.34575862224862,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        }
+      },
+      "multilingual": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.755701242594024,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 15.73206903255228
+          },
+          "baseline": {
+            "nll": 2.8240121383106156,
+            "teacher_kl": 0.6128287128819655,
+            "top1_agreement": 0.6359550561797753,
+            "ppl": 16.8442969288333
+          },
+          "candidate": {
+            "nll": 2.826213370962461,
+            "teacher_kl": 0.6200224511511858,
+            "top1_agreement": 0.6337078651685394,
+            "ppl": 16.8814159840805
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.22036571430688814,
+          "ci95": [
+            -0.39066480093510036,
+            1.0233882745352785
+          ],
+          "one_sided_upper_95_percent": 0.8351444554537154,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 7.305758378952139,
+          "ci95": [
+            -8.387538559702005,
+            26.824528245419053
+          ],
+          "one_sided_upper_95_percent": 21.203142756960077,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 7.069813220242301,
+          "ci95": [
+            -8.539476908205392,
+            26.712233005037938
+          ],
+          "one_sided_upper_95_percent": 21.37739037745604,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "long_document": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5403209878021054,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.683741643833462
+          },
+          "baseline": {
+            "nll": 2.567459229327178,
+            "teacher_kl": 0.31471425628183314,
+            "top1_agreement": 0.7730337078651686,
+            "ppl": 13.032669315000723
+          },
+          "candidate": {
+            "nll": 2.576332390505567,
+            "teacher_kl": 0.3303309462376502,
+            "top1_agreement": 0.7730337078651686,
+            "ppl": 13.14882486175631
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.8912644366867027,
+          "ci95": [
+            -0.01597483055197624,
+            1.6309964955021918
+          ],
+          "one_sided_upper_95_percent": 1.5617407220114559,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 3.6667667237526707,
+          "ci95": [
+            -11.156492504893732,
+            15.357495679912386
+          ],
+          "one_sided_upper_95_percent": 13.677750978668044,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 2.750983747267541,
+          "ci95": [
+            -11.886555589377597,
+            13.777593297655832
+          ],
+          "one_sided_upper_95_percent": 12.61035049318752,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      }
+    },
+    "wide-strong": {
+      "agentic": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.8338464460067914,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 17.010766140832555
+          },
+          "baseline": {
+            "nll": 2.875903736631186,
+            "teacher_kl": 0.34554290284868394,
+            "top1_agreement": 0.750561797752809,
+            "ppl": 17.74145047725513
+          },
+          "candidate": {
+            "nll": 2.8730142762506476,
+            "teacher_kl": 0.3459783426221673,
+            "top1_agreement": 0.7280898876404495,
+            "ppl": 17.69026124924576
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.2885289907665408,
+          "ci95": [
+            -2.053790763290428,
+            2.1802361438535813
+          ],
+          "one_sided_upper_95_percent": 1.8225256913840544,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 3.994500322840518,
+          "ci95": [
+            -8.416268838713966,
+            16.654774914735643
+          ],
+          "one_sided_upper_95_percent": 14.215844663954375,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 4.29542285381633,
+          "ci95": [
+            -6.3509785680681965,
+            13.989034430819025
+          ],
+          "one_sided_upper_95_percent": 13.354081623256928,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "code": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5346568243322194,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.612101938786264
+          },
+          "baseline": {
+            "nll": 2.6925670130656094,
+            "teacher_kl": 0.3719451287310388,
+            "top1_agreement": 0.7168539325842697,
+            "ppl": 14.769540904169865
+          },
+          "candidate": {
+            "nll": 2.690024664671111,
+            "teacher_kl": 0.37485482990726837,
+            "top1_agreement": 0.7168539325842697,
+            "ppl": 14.732039276865075
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.2539119363839166,
+          "ci95": [
+            -4.079464945834087,
+            3.768832894937815
+          ],
+          "one_sided_upper_95_percent": 3.31767521627665,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 16.808755181079874,
+          "ci95": [
+            1.4807492565915603,
+            31.777325062966217
+          ],
+          "one_sided_upper_95_percent": 29.02885990855536,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 17.10610155115212,
+          "ci95": [
+            5.0213918210883035,
+            28.939647751562497
+          ],
+          "one_sided_upper_95_percent": 27.637386020618187,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "math": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 1.6444701648289481,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 5.17826555277012
+          },
+          "baseline": {
+            "nll": 1.7412675733880298,
+            "teacher_kl": 0.2513673722339493,
+            "top1_agreement": 0.804494382022472,
+            "ppl": 5.704569802592899
+          },
+          "candidate": {
+            "nll": 1.7340846927561278,
+            "teacher_kl": 0.2528573753205261,
+            "top1_agreement": 0.802247191011236,
+            "ppl": 5.663741367074818
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -0.7157145399382174,
+          "ci95": [
+            -3.782876386441911,
+            2.3073326202797486
+          ],
+          "one_sided_upper_95_percent": 1.6176410793436697,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 9.375259135657707,
+          "ci95": [
+            -4.276697349756192,
+            24.92515415000026
+          ],
+          "one_sided_upper_95_percent": 22.85428766973729,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 10.163716875068946,
+          "ci95": [
+            -4.224328873952938,
+            25.3379332365586
+          ],
+          "one_sided_upper_95_percent": 24.34575862224862,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        }
+      },
+      "multilingual": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.755701242594024,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 15.73206903255228
+          },
+          "baseline": {
+            "nll": 2.8240121383106156,
+            "teacher_kl": 0.6128287128819655,
+            "top1_agreement": 0.6359550561797753,
+            "ppl": 16.8442969288333
+          },
+          "candidate": {
+            "nll": 2.8331539411534647,
+            "teacher_kl": 0.6216957411977059,
+            "top1_agreement": 0.6157303370786517,
+            "ppl": 16.998990180646626
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.9183716747982912,
+          "ci95": [
+            -3.6446043866838385,
+            3.792997485028022
+          ],
+          "one_sided_upper_95_percent": 3.5893617466089682,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 8.053112057116444,
+          "ci95": [
+            -11.874066698050843,
+            31.518424816141877
+          ],
+          "one_sided_upper_95_percent": 25.538214859247283,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 7.069813220242301,
+          "ci95": [
+            -8.539476908205392,
+            26.712233005037938
+          ],
+          "one_sided_upper_95_percent": 21.37739037745604,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "long_document": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5403209878021054,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.683741643833462
+          },
+          "baseline": {
+            "nll": 2.567459229327178,
+            "teacher_kl": 0.31471425628183314,
+            "top1_agreement": 0.7730337078651686,
+            "ppl": 13.032669315000723
+          },
+          "candidate": {
+            "nll": 2.575501467346075,
+            "teacher_kl": 0.3037442194214179,
+            "top1_agreement": 0.7730337078651686,
+            "ppl": 13.137903736594849
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.8074663681752218,
+          "ci95": [
+            -1.9161381053419828,
+            4.5719675078034125
+          ],
+          "one_sided_upper_95_percent": 3.861562887851549,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 3.580663383995915,
+          "ci95": [
+            -11.371866056734667,
+            15.03420814545634
+          ],
+          "one_sided_upper_95_percent": 14.25773838713022,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 2.750983747267541,
+          "ci95": [
+            -11.886555589377597,
+            13.777593297655832
+          ],
+          "one_sided_upper_95_percent": 12.61035049318752,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      }
+    },
+    "q4": {
+      "agentic": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.8338464460067914,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 17.010766140832555
+          },
+          "baseline": {
+            "nll": 2.875903736631186,
+            "teacher_kl": 0.34554290284868394,
+            "top1_agreement": 0.750561797752809,
+            "ppl": 17.74145047725513
+          },
+          "candidate": {
+            "nll": 2.894452594828516,
+            "teacher_kl": 0.367513242360768,
+            "top1_agreement": 0.750561797752809,
+            "ppl": 18.073605147938455
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 1.8721956872080805,
+          "ci95": [
+            -3.2426916180959817,
+            9.572811475518773
+          ],
+          "one_sided_upper_95_percent": 7.896350016257708,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 6.248037262440909,
+          "ci95": [
+            -9.281441808882398,
+            24.90098979964551
+          ],
+          "one_sided_upper_95_percent": 21.28297902716588,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 4.29542285381633,
+          "ci95": [
+            -6.3509785680681965,
+            13.989034430819025
+          ],
+          "one_sided_upper_95_percent": 13.354081623256928,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "code": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5346568243322194,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.612101938786264
+          },
+          "baseline": {
+            "nll": 2.6925670130656094,
+            "teacher_kl": 0.3719451287310388,
+            "top1_agreement": 0.7168539325842697,
+            "ppl": 14.769540904169865
+          },
+          "candidate": {
+            "nll": 2.7257828936807478,
+            "teacher_kl": 0.3822515052859559,
+            "top1_agreement": 0.7258426966292135,
+            "ppl": 15.268362753633546
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 3.37736868532486,
+          "ci95": [
+            -2.923534975144154,
+            9.182571180177174
+          ],
+          "one_sided_upper_95_percent": 8.27411853922822,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 21.06120635354546,
+          "ci95": [
+            9.434060600944862,
+            30.734737092957477
+          ],
+          "one_sided_upper_95_percent": 29.13254632581093,
+          "wins": 0,
+          "ties": 0,
+          "losses": 5
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 17.10610155115212,
+          "ci95": [
+            5.0213918210883035,
+            28.939647751562497
+          ],
+          "one_sided_upper_95_percent": 27.637386020618187,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "math": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 1.6444701648289481,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 5.17826555277012
+          },
+          "baseline": {
+            "nll": 1.7412675733880298,
+            "teacher_kl": 0.2513673722339493,
+            "top1_agreement": 0.804494382022472,
+            "ppl": 5.704569802592899
+          },
+          "candidate": {
+            "nll": 1.685992091174435,
+            "teacher_kl": 0.2337748535776981,
+            "top1_agreement": 0.8157303370786517,
+            "ppl": 5.3978033899520295
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -5.377555595891481,
+          "ci95": [
+            -8.750426416252495,
+            -2.1073344937748724
+          ],
+          "one_sided_upper_95_percent": -2.597684646665859,
+          "wins": 5,
+          "ties": 0,
+          "losses": 0
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 4.2396017536116295,
+          "ci95": [
+            -12.25209158082275,
+            21.730811566918014
+          ],
+          "one_sided_upper_95_percent": 20.032052871278253,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 10.163716875068946,
+          "ci95": [
+            -4.224328873952938,
+            25.3379332365586
+          ],
+          "one_sided_upper_95_percent": 24.34575862224862,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        }
+      },
+      "multilingual": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.755701242594024,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 15.73206903255228
+          },
+          "baseline": {
+            "nll": 2.8240121383106156,
+            "teacher_kl": 0.6128287128819655,
+            "top1_agreement": 0.6359550561797753,
+            "ppl": 16.8442969288333
+          },
+          "candidate": {
+            "nll": 2.925203121696802,
+            "teacher_kl": 0.6524114461371889,
+            "top1_agreement": 0.604494382022472,
+            "ppl": 18.63801144994828
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 10.648794239933965,
+          "ci95": [
+            2.8418123482807562,
+            19.048423857885435
+          ],
+          "one_sided_upper_95_percent": 17.515549618819133,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 18.47145732314752,
+          "ci95": [
+            -3.1700424042269177,
+            45.11592269404828
+          ],
+          "one_sided_upper_95_percent": 39.59107558456784,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 7.069813220242301,
+          "ci95": [
+            -8.539476908205392,
+            26.712233005037938
+          ],
+          "one_sided_upper_95_percent": 21.37739037745604,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "long_document": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5403209878021054,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.683741643833462
+          },
+          "baseline": {
+            "nll": 2.567459229327178,
+            "teacher_kl": 0.31471425628183314,
+            "top1_agreement": 0.7730337078651686,
+            "ppl": 13.032669315000723
+          },
+          "candidate": {
+            "nll": 2.5847417231529475,
+            "teacher_kl": 0.30733620933358424,
+            "top1_agreement": 0.7932584269662921,
+            "ppl": 13.259863931818904
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 1.7432700188032502,
+          "ci95": [
+            -10.771445662313765,
+            14.783307474336802
+          ],
+          "one_sided_upper_95_percent": 12.570638576835666,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 4.542210840959057,
+          "ci95": [
+            -6.454191314609033,
+            17.197781117762084
+          ],
+          "one_sided_upper_95_percent": 14.679146443980773,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 2.750983747267541,
+          "ci95": [
+            -11.886555589377597,
+            13.777593297655832
+          ],
+          "one_sided_upper_95_percent": 12.61035049318752,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      }
+    }
+  },
+  "cleanup": {
+    "files": 2366,
+    "logical_bytes": 167699476934,
+    "inventory_sha256": "df50d6bc4d8706c61e230113d1e3f0e136c5100d7548219891919ec502dc067c",
+    "free_before": 24560635904,
+    "free_after": 67250843648,
+    "checked_json": 2173,
+    "changed_json": []
+  }
+}

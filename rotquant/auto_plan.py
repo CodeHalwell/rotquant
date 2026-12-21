@@ -121,7 +121,8 @@ def plan_model(
     if any(p.device.type != "meta" for p in model.parameters()):
         raise RuntimeError("model does not support metadata-only construction")
 
-    selected, excluded = discover(model)
+    coverage = {}
+    selected, excluded = discover(model, coverage_out=coverage)
     vocabulary = _vocabulary(model, settings)
     runtime = choose_cache_plan(model.config, settings)
     parameters = sum(p.numel() for p in model.parameters())
@@ -250,6 +251,7 @@ def plan_model(
         else source_parameters - parameters,
         "ignored_source_key_patterns": ignored,
         "projection_count": len(selected),
+        "coverage": coverage,
         "projection_parameters": projection_parameters,
         "projection_fraction": projection_parameters / parameters,
         "exclusion_counts": dict(Counter(excluded.values())),

@@ -1,0 +1,197 @@
+[
+  {
+    "model": "Qwen/Qwen4-35B-A3B",
+    "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "audit_sha256": "d61401ae3df9381180536a0eb85be413abdb0dedbeaec4fe41faadbba6e76131",
+    "scope": "text",
+    "source": {
+      "tensors": 1102,
+      "parameters": 55518065792,
+      "i64_elements": 35,
+      "source_bytes": 111036131864
+    },
+    "status": "estimate",
+    "artifact_bytes": null,
+    "quality_passed": null,
+    "budget_bytes": 11000000000,
+    "projected_bytes": 10999471186,
+    "slack_bytes": 528814,
+    "fixed_bytes": {
+      "body": 1745996696,
+      "routers_bf16": 42106880,
+      "shared_bf16": 251658240,
+      "ple": 2720126976,
+      "tokenizer": 13305274,
+      "framing_reserve": 12000000
+    },
+    "body_payload_bytes": {
+      "protected": 42756632,
+      "codes": 1660682240,
+      "scales": 41517056,
+      "signs": 1040640,
+      "books": 128
+    },
+    "body_bits": 5,
+    "vocab_bits": 5,
+    "body_overrides": {
+      "indexer.index_qk_proj.weight": 16
+    },
+    "ple_mode": "sign",
+    "routed_parameters": 32212254720,
+    "max_routed_bpw": 1.5434637501835824,
+    "routed_bpw": 1.5433324178059895,
+    "routed_bytes": 6214277120,
+    "experts": 10240,
+    "group_size": 128,
+    "roles": {
+      "gate_up": {
+        "shape": [
+          1024,
+          2048
+        ],
+        "ternary_rows": 624,
+        "ternary_fraction": 0.609375,
+        "frame_bytes": 391323
+      },
+      "down": {
+        "shape": [
+          2048,
+          512
+        ],
+        "ternary_rows": 1760,
+        "ternary_fraction": 0.859375,
+        "frame_bytes": 215540
+      }
+    }
+  },
+  {
+    "model": "Qwen/Qwen4-35B-A3B",
+    "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "audit_sha256": "d61401ae3df9381180536a0eb85be413abdb0dedbeaec4fe41faadbba6e76131",
+    "scope": "text",
+    "source": {
+      "tensors": 1102,
+      "parameters": 55518065792,
+      "i64_elements": 35,
+      "source_bytes": 111036131864
+    },
+    "status": "estimate",
+    "artifact_bytes": null,
+    "quality_passed": null,
+    "budget_bytes": 10500000000,
+    "projected_bytes": 10499308626,
+    "slack_bytes": 691374,
+    "fixed_bytes": {
+      "body": 1745996696,
+      "routers_bf16": 42106880,
+      "shared_bf16": 251658240,
+      "ple": 2720126976,
+      "tokenizer": 13305274,
+      "framing_reserve": 12000000
+    },
+    "body_payload_bytes": {
+      "protected": 42756632,
+      "codes": 1660682240,
+      "scales": 41517056,
+      "signs": 1040640,
+      "books": 128
+    },
+    "body_bits": 5,
+    "vocab_bits": 5,
+    "body_overrides": {
+      "indexer.index_qk_proj.weight": 16
+    },
+    "ple_mode": "sign",
+    "routed_parameters": 32212254720,
+    "max_routed_bpw": 1.4192874069015184,
+    "routed_bpw": 1.419115702311198,
+    "routed_bytes": 5714114560,
+    "experts": 10240,
+    "group_size": 128,
+    "roles": {
+      "gate_up": {
+        "shape": [
+          1024,
+          2048
+        ],
+        "ternary_rows": 412,
+        "ternary_fraction": 0.40234375,
+        "frame_bytes": 358760
+      },
+      "down": {
+        "shape": [
+          2048,
+          512
+        ],
+        "ternary_rows": 1336,
+        "ternary_fraction": 0.65234375,
+        "frame_bytes": 199259
+      }
+    }
+  },
+  {
+    "model": "Qwen/Qwen4-35B-A3B",
+    "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "audit_sha256": "d61401ae3df9381180536a0eb85be413abdb0dedbeaec4fe41faadbba6e76131",
+    "scope": "text",
+    "source": {
+      "tensors": 1102,
+      "parameters": 55518065792,
+      "i64_elements": 35,
+      "source_bytes": 111036131864
+    },
+    "status": "estimate",
+    "artifact_bytes": null,
+    "quality_passed": null,
+    "budget_bytes": 10000000000,
+    "projected_bytes": 9999125586,
+    "slack_bytes": 874414,
+    "fixed_bytes": {
+      "body": 1745996696,
+      "routers_bf16": 42106880,
+      "shared_bf16": 251658240,
+      "ple": 2720126976,
+      "tokenizer": 13305274,
+      "framing_reserve": 12000000
+    },
+    "body_payload_bytes": {
+      "protected": 42756632,
+      "codes": 1660682240,
+      "scales": 41517056,
+      "signs": 1040640,
+      "books": 128
+    },
+    "body_bits": 5,
+    "vocab_bits": 5,
+    "body_overrides": {
+      "indexer.index_qk_proj.weight": 16
+    },
+    "ple_mode": "sign",
+    "routed_parameters": 32212254720,
+    "max_routed_bpw": 1.2951110636194547,
+    "routed_bpw": 1.2948939005533855,
+    "routed_bytes": 5213931520,
+    "experts": 10240,
+    "group_size": 128,
+    "roles": {
+      "gate_up": {
+        "shape": [
+          1024,
+          2048
+        ],
+        "ternary_rows": 200,
+        "ternary_fraction": 0.1953125,
+        "frame_bytes": 326196
+      },
+      "down": {
+        "shape": [
+          2048,
+          512
+        ],
+        "ternary_rows": 912,
+        "ternary_fraction": 0.4453125,
+        "frame_bytes": 182977
+      }
+    }
+  }
+]

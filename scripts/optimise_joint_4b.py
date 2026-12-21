@@ -46,6 +46,8 @@ def main():
         default=2_750_000_000,
         help="Complete checkpoint cap in decimal bytes, including tokenizer",
     )
+    parser.add_argument("--holdout-data", type=Path, help="New test and long_test documents")
+    parser.add_argument("--holdout-ledger", type=Path)
     parser.add_argument("--vision-bits", type=int, default=6)
     parser.add_argument("--kv-cache", default="fp16")
     parser.add_argument(
@@ -90,6 +92,9 @@ def main():
     report = compress(
         args.model,
         data=frozen_inputs(args.model, args.data),
+        holdout_data=args.holdout_data,
+        holdout_ledger=args.holdout_ledger,
+        regression_only=args.holdout_data is None,
         revision=REVISION,
         settings=settings,
         local_files_only=True,

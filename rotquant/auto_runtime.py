@@ -85,6 +85,10 @@ def estimate_cache(config, context_length: int, kv_cache: str) -> dict:
     limit = _context_limit(text)
     if _positive(limit) and context_length > limit:
         return unknown(f"context_length exceeds the configured {limit} positions")
+    # Gemma 4 changes the head dimensions between local and global attention.
+    # HF rejects global reads of per-layer fields. Some layers also reuse KV.
+    if kind in ("gemma4", "gemma4_text", "gemma4_unified", "gemma4_unified_text"):
+        return unknown("Gemma 4 requires a per-layer estimate for global, sliding and shared KV")
     layers = _get(text, "num_hidden_layers", _get(text, "n_layer"))
     heads = _get(text, "num_attention_heads", _get(text, "n_head"))
     kv_heads = _get(text, "num_key_value_heads", heads)
@@ -216,9 +220,12 @@ def estimate_cache(config, context_length: int, kv_cache: str) -> dict:
 
 
 def _cache_choices(config, settings):
-    if not getattr(settings, "joint", False) or settings.kv_cache != "auto":
+    if settings.kv_cache != "auto":
         return [estimate_cache(config, settings.context_length, settings.kv_cache)]
     dense = estimate_cache(config, settings.context_length, "fp16")
+    if not settings.joint:
+        preferred = estimate_cache(config, settings.context_length, "auto")
+        return [dense, preferred] if preferred["policy"] != "fp16" else [preferred]
     plans = [dense]
     if dense["k4v4_cache_bytes"] is not None:
         plans.append(estimate_cache(config, settings.context_length, "k4v4"))
@@ -232,7 +239,9 @@ def _cache_choices(config, settings):
 
 
 def choose_cache_plan(config, settings) -> dict:
-    """Optimistic allocation for planning. Joint auto still needs a paired replay."""
+    """Optimistic allocation for planning. Auto still needs a paired replay."""
+    if not getattr(settings, "joint", False):
+        return estimate_cache(config, settings.context_length, settings.kv_cache)
     plans = _cache_choices(config, settings)
     if len(plans) == 1:
         return plans[0]
@@ -344,7 +353,7 @@ def _replay(model, ids, prompt, policy, check_budget):
         return measured, torch.stack(logits).double()
 
 
-def _probe_inputs(model, input_ids, check_budget):
+def _probe_inputs(model, input_ids, check_budget, *, decode_limit=16):
     if model.training:
         raise ValueError("runtime probe requires model.eval()")
     if (
@@ -361,37 +370,81 @@ def _probe_inputs(model, input_ids, check_budget):
         raise ValueError(f"input_ids exceed the configured {limit} positions")
     device = next(model.parameters(), input_ids).device
     ids = input_ids.to(device=device, dtype=torch.long)
-    return ids, length - min(16, length // 2)
+    # Leave a real prefill and ensure packed comparisons cannot be diluted by
+    # predictions made before the first eviction. Short inputs are diagnostic only.
+    prompt = length - min(decode_limit, length // 2)
+    cutoff = _PACKED.sink_tokens + _PACKED.recent_window + 1
+    if length > cutoff:
+        prompt = max(prompt, cutoff)
+    return ids, prompt
 
 
-def _paired_scores(reference, candidate, labels):
-    teacher = reference.log_softmax(-1)
-    student = candidate.log_softmax(-1)
-    kl = (teacher[1:].exp() * (teacher[1:] - student[1:])).sum(-1).mean().item()
-    top1 = (reference[1:].argmax(-1) == candidate[1:].argmax(-1)).double().mean().item()
-    ppl = torch.nn.functional.nll_loss(student[:-1], labels).exp().item()
-    baseline = torch.nn.functional.nll_loss(teacher[:-1], labels).exp().item()
-    if not all(map(math.isfinite, (kl, ppl, baseline))):
+def _paired_scores(reference, candidate, labels, *, packed_tokens=None):
+    if reference.shape != candidate.shape or reference.ndim != 2 or len(labels) != len(reference) - 1:
+        raise ValueError("mismatched cache replay positions")
+    # Keep all labelled continuation positions for diagnostic PPL. Packed
+    # attention never runs during prefill, and the final timed update has no
+    # label. Each decode step after eviction adds exactly one packed token.
+    scored = len(labels)
+    if packed_tokens is not None:
+        scored = max(0, min(len(labels) - 1, packed_tokens - 1))
+    first = len(labels) - scored
+    # Bound host scratch even with the 248k-token vocabulary.
+    kl = nll = baseline = matches = 0
+    for start in range(0, len(labels), 16):
+        targets = labels[start:start + 16]
+        stop = start + len(targets)
+        teacher = reference[start:stop].double().log_softmax(-1)
+        student = candidate[start:stop].double().log_softmax(-1)
+        nll += torch.nn.functional.nll_loss(student, targets, reduction="sum").item()
+        baseline += torch.nn.functional.nll_loss(teacher, targets, reduction="sum").item()
+        if stop > first:
+            offset = max(0, first - start)
+            teacher, student = teacher[offset:], student[offset:]
+            kl += (teacher.exp() * (teacher - student)).sum().item()
+            matches += (teacher.argmax(-1) == student.argmax(-1)).sum().item()
+    if not all(map(math.isfinite, (kl, nll, baseline))):
         raise ValueError("non-finite runtime probe scores")
     return {
-        "perplexity": ppl,
-        "dense_perplexity": baseline,
-        "mean_teacher_kl": max(0.0, kl),
+        "perplexity": math.exp(nll / len(labels)),
+        "dense_perplexity": math.exp(baseline / len(labels)),
+        "scored_tokens": scored,
+        "mean_teacher_kl": max(0.0, kl / scored) if scored else None,
+        "top1_agreement": matches / scored if scored else None,
+    }
+
+
+def cache_fidelity(rows, settings):
+    """Compare two caches on identical packed weights, pooled by scored position."""
+    if not rows or any(row["scored_tokens"] <= 0 for row in rows):
+        raise ValueError("no paired cache targets")
+    tokens = sum(row["scored_tokens"] for row in rows)
+    def mean(field):
+        return math.fsum(row[field] * row["scored_tokens"] for row in rows) / tokens
+    kl, top1 = mean("mean_teacher_kl"), mean("top1_agreement")
+    return {
+        "comparison": "dense_cache_to_selected_cache",
+        "documents": len(rows),
+        "tokens": tokens,
+        "mean_teacher_kl": kl,
         "top1_agreement": top1,
+        "passed": kl <= settings.max_cache_kl and (
+            settings.min_cache_top1 is None or top1 >= settings.min_cache_top1
+        ),
     }
 
 
 @torch.inference_mode()
 def probe_runtime(
-    model, input_ids: torch.Tensor, policy: str, *, check_budget: Callable[[], None] = lambda: None
+    model, input_ids: torch.Tensor, policy: str, *, check_budget: Callable[[], None] = lambda: None, decode_limit=16
 ) -> dict:
     """Replay one unpadded sequence with an identical, fixed continuation.
 
-    Score every continuation token from its predecessor. Drift compares the
-    logits *after* each single-token update, including the final prediction.
+    Score loss on the full continuation. Packed-cache drift covers only labelled
+    decode positions that read packed KV. Timing includes the final update.
     CUDA resets process peak allocator statistics on this device for each arm.
     """
-    ids, prompt = _probe_inputs(model, input_ids, check_budget)
+    ids, prompt = _probe_inputs(model, input_ids, check_budget, decode_limit=decode_limit)
     policy = estimate_cache(model.config, ids.size(1), policy)["policy"]
     device = ids.device
     dense, reference = _replay(model, ids, prompt, "fp16", check_budget)
@@ -400,7 +453,10 @@ def probe_runtime(
     else:
         selected, candidate = _replay(model, ids, prompt, policy, check_budget)
     check_budget()
-    scores = _paired_scores(reference, candidate, ids[0, prompt:].cpu())
+    scores = _paired_scores(
+        reference, candidate, ids[0, prompt:].cpu(),
+        packed_tokens=None if policy == "fp16" else selected["packed_tokens"],
+    )
     check_budget()
     return dict(
         selected,
@@ -429,8 +485,6 @@ def select_cache(model, ids, settings, weight_bytes, check_budget=lambda: None):
     screen the patcher may retain dense fallback weights, so its allocator peak
     and speed are deliberately excluded. Replay the exported model separately.
     """
-    from .auto_search import below_limit
-
     if type(weight_bytes) is not int or weight_bytes < 0:
         raise ValueError("weight_bytes must be a nonnegative integer")
     check_budget()
@@ -457,7 +511,7 @@ def select_cache(model, ids, settings, weight_bytes, check_budget=lambda: None):
             viable.append((plan, trial))
     if not viable:
         return None, trials
-    if not getattr(settings, "joint", False) or settings.kv_cache != "auto":
+    if settings.kv_cache != "auto":
         # Never substitute a different cache for a policy requested by name.
         plan, trial = viable[0]
         trial.update(
@@ -468,9 +522,7 @@ def select_cache(model, ids, settings, weight_bytes, check_budget=lambda: None):
     if ids.ndim != 2 or ids.size(0) != 1 or ids.dtype not in (torch.int32, torch.int64):
         raise ValueError("expected unpadded integer selection ids of shape [1, seq]")
     ids = ids[:, : settings.context_length]
-    # The logit after the final input has no label. Require a packed token
-    # before that input, otherwise PPL cannot measure any cache perturbation.
-    short = ids.size(1) <= _PACKED.sink_tokens + _PACKED.recent_window + 1
+    short = not packed_window(ids, settings.context_length)
     if short or not any(plan["policy"] != "fp16" for plan, _ in viable):
         selected = None
         for plan, trial in viable:
@@ -481,7 +533,7 @@ def select_cache(model, ids, settings, weight_bytes, check_budget=lambda: None):
                 trial.update(status="skipped", reason="No scored token sees packed KV")
         return selected, trials
 
-    ids, prompt = _probe_inputs(model, ids, check_budget)
+    ids, prompt = _probe_inputs(model, ids, check_budget, decode_limit=128)
     labels = ids[0, prompt:].cpu()
     # One dense control shared by both packed candidates. _replay returns
     # only CPU logits and plain counters, releasing each cache on return.
@@ -496,7 +548,7 @@ def select_cache(model, ids, settings, weight_bytes, check_budget=lambda: None):
         else:
             try:
                 measured, logits = _replay(model, ids, prompt, policy, check_budget)
-                scores = _paired_scores(reference, logits, labels)
+                scores = _paired_scores(reference, logits, labels, packed_tokens=measured["packed_tokens"])
                 del logits
             except torch.OutOfMemoryError:
                 raise
@@ -513,12 +565,10 @@ def select_cache(model, ids, settings, weight_bytes, check_budget=lambda: None):
         )
         if "precision" in measured:
             trial["precision"] = measured["precision"]
-        if policy != "fp16" and measured["packed_tokens"] <= 1:
+        if not scores["scored_tokens"]:
             trial.update(status="rejected", reason="No scored token sees packed KV")
-        elif not below_limit(
-            scores["perplexity"], scores["dense_perplexity"], settings.max_ppl_increase
-        ):
-            trial.update(status="rejected", reason="selection_perplexity")
+        elif not cache_fidelity([trial], settings)["passed"]:
+            trial.update(status="rejected", reason="cache_fidelity")
         else:
             trial.update(status="passed", passed=True)
             winners.append(plan)
@@ -529,18 +579,22 @@ def select_cache(model, ids, settings, weight_bytes, check_budget=lambda: None):
     return dict(selected, reason="Smallest passing cache on selection data"), trials
 
 
+def packed_window(ids, context_length):
+    # A prefill through first eviction, a packed decode, and its next-token label.
+    return min(ids.numel(), context_length) >= _PACKED.sink_tokens + _PACKED.recent_window + 3
+
+
 def select_cache_documents(model, documents, settings, weight_bytes, check_budget=lambda: None):
-    """Require the same policy to pass every selection window that can score packed KV."""
+    """Pool drift over all eligible documents. A failed replay still disqualifies a policy."""
     from .inference import joint_replay
 
     plans = _cache_choices(model.config, settings)
-    cutoff = _PACKED.sink_tokens + _PACKED.recent_window + 1
-    eligible = [x for x in documents if min(x.numel(), settings.context_length) > cutoff]
+    eligible = [x for x in documents if packed_window(x, settings.context_length)]
     if not eligible or len(plans) == 1:
         return select_cache(
             model, max(documents, key=lambda x: x.numel()), settings, weight_bytes, check_budget
         )
-    with joint_replay(model):
+    with joint_replay(model) if settings.joint else nullcontext():
         if len(eligible) == 1:
             return select_cache(model, eligible[0], settings, weight_bytes, check_budget)
         screens = []
@@ -552,7 +606,8 @@ def select_cache_documents(model, documents, settings, weight_bytes, check_budge
     for plan in plans:
         policy = plan["policy"]
         rows = [screen[policy] for screen in screens]
-        failed = next((row for row in rows if not row["passed"]), None)
+        failed = next((row for row in rows if not row["passed"]
+                       and row.get("reason") != "cache_fidelity"), None)
         aggregate = {
             "policy": policy,
             "estimated_cache_bytes": plan["cache_bytes"],
@@ -564,11 +619,16 @@ def select_cache_documents(model, documents, settings, weight_bytes, check_budge
         if failed is not None:
             aggregate["reason"] = failed["reason"]
         else:
-            winners.append(plan)
+            metrics = cache_fidelity(rows, settings)
+            aggregate["fidelity"] = metrics
+            if metrics["passed"]:
+                winners.append(plan)
+            else:
+                aggregate.update(passed=False, status="rejected", reason="cache_fidelity")
         if all("increase_vs_dense" in r for r in rows):
             aggregate["worst_increase_vs_dense"] = max(r["increase_vs_dense"] for r in rows)
         results.append(aggregate)
     if not winners:
         return None, results
     winner = min(winners, key=lambda plan: plan["cache_bytes"])
-    return dict(winner, reason="Smallest cache passing every scored selection window"), results
+    return dict(winner, reason="Smallest cache passing pooled selection fidelity"), results

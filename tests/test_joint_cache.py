@@ -109,7 +109,7 @@ def test_one_dense_control_and_next_best_cache_after_rejection(monkeypatch, faul
         result = {"cache_bytes": 1024, "packed_tokens": 0 if policy == "fp16" else 92}
         if policy == "adaptive":
             if fault == "drift":
-                logits[:, 1] = 0.1
+                logits[:, 1] = 0.6
             elif fault == "empty":
                 result["packed_tokens"] = 0
             elif fault == "nonfinite":
@@ -138,7 +138,7 @@ def test_vram_includes_workspace_and_weight_bytes_and_no_dense_fallback_over_cap
 
     def replay(model, ids, prompt, policy, check):
         orders.append(policy)
-        return {"cache_bytes": 1024, "packed_tokens": 92}, torch.zeros((17, 2)).double()
+        return {"cache_bytes": 1024, "packed_tokens": 92}, torch.zeros((ids.size(1) - prompt + 1, 2)).double()
 
     monkeypatch.setattr(auto_runtime, "_replay", replay)
     plan, trials = select_cache(model, _ids(), replace(opts, max_vram=cost - 1), 1024)
@@ -287,8 +287,11 @@ def test_cache_selection_checks_every_scored_document(monkeypatch, reverse):
     if reverse:
         docs.reverse()
     selected, attempts = auto_runtime.select_cache_documents(_fake_model(), docs, _settings(), 1024)
-    assert selected["policy"] == "k4v4"
-    assert [a["passed"] for a in attempts] == [True, True, False]
+    # A single unlucky PPL window is not a cache rejection. The paired KL is small.
+    assert selected["policy"] == "adaptive"
+    assert [a["passed"] for a in attempts] == [True, True, True]
+    assert attempts[2]["fidelity"]["mean_teacher_kl"] < 0.001
+    assert attempts[2]["fidelity"]["top1_agreement"] == 0.5
     assert len(attempts[2]["documents"]) == 2
     assert attempts[2]["worst_increase_vs_dense"] > 0.02
     assert len(observed) == 6 and len(set(observed)) == 6
@@ -303,3 +306,19 @@ def test_cache_selection_checks_every_scored_document(monkeypatch, reverse):
         is None
     )
     assert len(observed) == 6
+
+
+def test_non_joint_auto_selects_dense_before_lock_on_packed_drift(monkeypatch):
+    def replay(model, ids, prompt, policy, check):
+        logits = torch.zeros((ids.size(1) - prompt + 1, 2), dtype=torch.float64)
+        if policy == "k4v4":
+            logits[:, 1] = 2
+        return {"cache_bytes": 128, "packed_tokens": 92}, logits
+
+    monkeypatch.setattr(auto_runtime, "_replay", replay)
+    settings = CompressionConfig(context_length=512)
+    model = _fake_model()
+    assert choose_cache_plan(model.config, settings)["policy"] == "k4v4"
+    selected, screens = auto_runtime.select_cache_documents(model, [_ids(), _ids()], settings, 500)
+    assert [row["policy"] for row in screens] == ["fp16", "k4v4"]
+    assert selected["policy"] == "fp16" and screens[1]["reason"] == "cache_fidelity"

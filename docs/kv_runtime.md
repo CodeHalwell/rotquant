@@ -3,7 +3,9 @@
 Use [`packed_qwen_cache`](../rotquant/kv_runtime.py) for one append-only
 text-generation request. The caller supplies a loaded Qwen3.5 text or
 conditional-generation model in evaluation mode and tokenized inputs on the
-model's device.
+model's device. This path applies to full-attention layers. The Qwen4
+llama.cpp Metal server uses its own cache. Studio's memory estimate for that
+server does not enable rotated KV.
 
 ```python
 import inspect
@@ -29,9 +31,11 @@ per model. Discard a failed request's cache.
 
 Pass `--kv-cache adaptive` to `python -m rotquant compress` for an explicit
 three-bit **average** code budget on supported Qwen full-attention layers.
-The existing `auto` mode still compares dense and K4/V4. The adaptive
-candidate must meet the same continuation perplexity limits against the
-source and against the compressed model with dense cache. The report
+The `auto` mode compares dense, K4/V4 and adaptive where supported. It
+screens cache candidates against the same quantised weights with dense KV
+using teacher KL and top-1 agreement on positions that see packed tokens.
+The smallest passing policy is frozen before independent verification.
+Continuation perplexity is diagnostic. The report
 records the measured width histogram in `runtime.precision` and estimates
 capacity separately at the requested context length.
 

@@ -1,0 +1,84 @@
+{
+  "format": "rotquant-catalogue-v1",
+  "rows": [
+    {
+      "artifact_bytes": 11994454509,
+      "calibration": "Router and expert scaling, English frequency prior, PLE adjustment and confidence head",
+      "card": "cards/01.md",
+      "cohort": null,
+      "compression_ratio": 9.257289006405784,
+      "device": "Tesla T4",
+      "documents": 512,
+      "download": "https://huggingface.co/HallD/Qwen4-35B-A3B-RotQuant-12GB/tree/f40d96e9c2a8daca9429a608e3a87654c276296f",
+      "effective_bpw": 1.7283677790847487,
+      "eval_peak_bytes": 9064185856,
+      "frontier": null,
+      "id": "01",
+      "increase": 0.019752475723502402,
+      "interval_95": [
+        0.009643010494472096,
+        0.030492654868885357
+      ],
+      "manifest_sha256": "3118aaf96126ef05f11529389816c7961ca64ab23d9f2355928d82b0e4871c22",
+      "method": "qwen4_blind.md",
+      "model": "Qwen/Qwen4-35B-A3B",
+      "parameters": 55518065792,
+      "ppl": 15.505662262218335,
+      "receipt": {
+        "name": "qwen4_blind_2026_12_14.json",
+        "path": "research/results/qwen4_blind_2026_12_14.json",
+        "sha256": "7556144ac9bd9605567743300a150984e1c0cceee9f3d7982580261225bda830"
+      },
+      "scope": "text including n-grams",
+      "source_bytes": 111036131864,
+      "status": "historical",
+      "teacher_ppl": 15.205319556804454,
+      "tier": null,
+      "tokens": 65024
+    },
+    {
+      "artifact_bytes": 14998010288,
+      "calibration": "Output multiplier 0.960709 folded into Q4_K scales",
+      "card": "cards/02.md",
+      "cohort": null,
+      "compression_ratio": 7.4033908319719375,
+      "device": "Apple Silicon \u00b7 Metal",
+      "documents": 256,
+      "download": "https://huggingface.co/HallD/Qwen4-35B-A3B-RotQuant-15GB/tree/265ae7b74e5f3314575d4e16c55b2c84f35355f6",
+      "effective_bpw": 2.161171874278253,
+      "eval_peak_bytes": null,
+      "frontier": null,
+      "id": "02",
+      "increase": -0.0036585852000000003,
+      "interval_95": [
+        -0.014958184000000001,
+        0.007978934
+      ],
+      "manifest_sha256": "19818dc99372200949b0aa936dbaa129e73aa0d4c5c71a8d4083fbf2d14f8ccb",
+      "method": "qwen4_14998_report.md",
+      "model": "Qwen/Qwen4-35B-A3B",
+      "parameters": 55518065792,
+      "ppl": 16.25701348,
+      "receipt": {
+        "name": "qwen4_14998_report_2026_12_14.json",
+        "path": "research/results/qwen4_14998_report_2026_12_14.json",
+        "sha256": "b8a9f65a1636e18bec5d65d01c84e3d3610f54a7b015a418acc64d07b837a153"
+      },
+      "scope": "text including n-grams",
+      "source_bytes": 111036131864,
+      "status": "historical",
+      "teacher_ppl": 16.31670955,
+      "tier": null,
+      "tokens": 32512
+    }
+  ],
+  "tiers": [
+    "RQ1",
+    "RQ2",
+    "RQ3",
+    "RQ4",
+    "RQ5",
+    "RQ6",
+    "RQ8"
+  ]
+}

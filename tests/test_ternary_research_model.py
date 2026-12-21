@@ -172,10 +172,11 @@ def test_mlp_arms_share_w4_remainder_before_qat_and_preserve_it(tmp_path, monkey
     def quantize_remainder(model, tokenizer, cfg, frozen, root):
         assert cfg["quant"]["bits"] == 4
         assert ".mlp." in cfg["patch"]["exclude"]
-        patch_model(model, PatchConfig(
-            quant=QuantConfig(bits=4, group_size=128, scale_bits=8),
-            rotation="fwht", block=128, fallback=False,
-            include=cfg["patch"]["include"], exclude=cfg["patch"]["exclude"], seed=cfg["seed"]))
+        with pytest.warns(UserWarning, match="Low quantization coverage"):
+            patch_model(model, PatchConfig(
+                quant=QuantConfig(bits=4, group_size=128, scale_bits=8),
+                rotation="fwht", block=128, fallback=False,
+                include=cfg["patch"]["include"], exclude=cfg["patch"]["exclude"], seed=cfg["seed"]))
         packed = {name: copy.deepcopy(module) for name, module in model.named_modules()
                   if isinstance(module, QuantLinear)}
         assert packed and all(".mlp." not in name for name in packed)

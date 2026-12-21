@@ -1,0 +1,14 @@
+{
+  "blocks": "d8aebcca2846862744d056b768690a0d5b9d252be9f568335186c25788f8e3a8",
+  "development": "6a95191d883648d1fa76e4494d5750803415accf8664bb6adf1357a640eee1c7",
+  "frequency": "add0b5e1b9d6d5d0ed4af5f6eb9e34047eb5ff84f70d4f15ddb5aa0b39b8eca6",
+  "mapping": "9ebe5effe2caeae4381087b7a758ae2a94f704e99394df372cd5167fd54f18aa",
+  "precision": "efcdac97c8f3f89c8c9926dbd433ba89069f41e77bd46c6f1c4a61624ee53be6",
+  "trials": [
+    {
+      "bytes": 10993230751,
+      "cut": 65536,
+      "slack": 6562343
+    }
+  ]
+}

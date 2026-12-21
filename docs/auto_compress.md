@@ -54,14 +54,18 @@ including the tokenizer, configuration, processor when present, tensor files
 and manifest. The algorithm seeks the smallest passing proposal it measures.
 An unsuccessful search does not prove the target is impossible.
 
-The Python entry point is `rotquant.auto.compress`. Pass a `CompressionConfig`
-via `settings=`. Supply fractions, seconds and integer bytes in Python.
+The [recipe SDK](compression_sdk.md) runs planning, search and verification
+from one JSON file. The lower-level Python entry point is `rotquant.auto.compress`.
+Pass a `CompressionConfig` via `settings=`. Supply fractions, seconds and integer bytes.
 
 ### Inputs and evidence
 
 * The source must be a dense safetensors decoder supported by the installed
   Transformers model class, with ordinary linear projections. Custom remote
-  code is disabled. Vision, routing and selected recurrent control layers stay
+  code is disabled. Inspect `coverage` for the share of non-vocabulary parameters
+  and bytes covered. Unsupported fused MoE experts stop the generic compressor.
+  Use the [Qwen4 workflow](qwen4_fidelity.md) for existing hybrid exports.
+  Vision, routing and selected recurrent control layers stay
   dense. Tests and automatic selection cover text. When `ternary` is in
   `--bits`, auto packs compatible tied or untied vocabularies as PTQ1_0.
   Otherwise auto uses 6 bits for eligible tied weights. Auto keeps unsupported
@@ -80,20 +84,38 @@ via `settings=`. Supply fractions, seconds and integer bytes in Python.
   distinct documents and supply sufficiently long examples for `long_test`.
   `--local-files-only` requires local data or `--smoke` for a live run.
   The built-in smoke sample can never produce a qualified export.
-* Perplexity is token-weighted over all within-document next-token targets.
-  The relative increase must be **strictly below** the limit on selection
-  and each held-out split. The search sees only selection scores. One recipe
-  is locked before scoring the reloaded candidate on held-out text. A failed
-  verification ends the run. Use fresh evaluation data for independent
-  confirmation after tuning.
-* The runtime probe measures a real prefill and up to 16 teacher-forced decode
-  steps on a longer test document. A rotated cache must actually pack tokens
-  and pass the continuation PPL limit against both the source and the same
-  packed model with dense cache. Auto can fall back to dense and checks the
-  revised memory estimate. The checkpoint stores weights. Consult
-  `report.json` for the selected inference cache policy.
-  Opt into the [2–4-bit Qwen cache](kv_runtime.md) with `--kv-cache adaptive`.
-  Auto compares dense and K4/V4.
+* With `--holdout-data new.jsonl`, the development file only needs calibration
+  and selection. The new file supplies all confirmation documents. Label
+  `test` and `long_test` explicitly or let the longest fifth form the long split.
+  Keep one `--holdout-ledger` across attempts and machines. It defaults to
+  `holdouts.sqlite3` in the private fit cache. It records tokenised documents
+  and exact windows, including development data and failed confirmation attempts.
+  A match makes a passing replay `regression_only`. Use `--regression-only` for
+  known historical data outside that ledger. Different crops supplied without
+  their original document, different tokenisers and near duplicates can evade
+  exact matching. Keep related documents together upstream.
+  For repeated runs, point `--holdout-data` at a
+  [directory of unused batches](compression_sdk.md#automate-fresh-batches).
+* The optimiser locks one recipe and cache policy before confirmation. It
+  reloads the original teacher and the export sequentially. Perplexity uses
+  all within-document next-token targets. Selection, each held-out split and
+  the pooled one-sided 95% upper bound must stay strictly below the relative
+  increase limit. `paired_quality` weights paired NLL differences by target
+  count and resamples entire documents 2,000 times. Fewer than 30 documents
+  use a document-level standard error with a Student t critical value.
+* `fidelity` reports teacher-to-export KL in nats on the teacher's top 64
+  IDs plus one residual bucket, a lower bound on full KL. Top-1 agreement
+  uses both full-vocabulary predictions. Set `--teacher-top-k` to change the
+  resolution. `--max-teacher-kl` and `--min-top1-agreement` are optional gates.
+* The paired cache probe compares the selected weights with dense and packed
+  KV on identical inputs. Auto chooses between dense and K4/V4 on selection.
+  Joint auto also considers [adaptive KV](kv_runtime.md). Packed probes time
+  up to 128 decode steps per eligible document. Only labelled positions that
+  read packed KV count towards pooled full-vocabulary KL and agreement.
+  `--max-cache-kl` defaults to 0.02 nats, an independent engineering tolerance.
+  `--min-cache-top1` is optional. A failed confirmation rejects the locked policy.
+  Dense timing uses up to 16 steps. Probe perplexity is diagnostic only.
+  Consult `report.json` for the selected policy and measured coverage.
 
 ### Allocation and reuse
 
@@ -133,7 +155,7 @@ run, 2 an exhausted budget or no qualifying model, and 1 an execution failure.
 
 `--max-vram` is a batch-one serving constraint. The estimate includes model
 tensors, the target-context cache and the workspace reserve. CUDA also checks
-the short probe's measured peak. The fitting process needs room for the dense
+the largest measured and projected peaks across the probes. Fitting needs room for the dense
 source, working tensors and screening weights. Neither planning nor the short
 probe establishes end-to-end performance at the requested maximum context.
 

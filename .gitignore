@@ -12,6 +12,7 @@ results/*.json
 results/*.md
 results/*.png
 results/*.csv
+/results/checkpoints/
 !results/.gitkeep
 /manifests/private/
 /runs/

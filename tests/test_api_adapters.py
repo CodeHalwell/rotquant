@@ -91,7 +91,111 @@ def test_model_inspection_is_non_mutating() -> None:
     assert support.adapter == "dense-decoder"
     assert support.quantizable_modules == 2
     assert support.quantizable_parameters == 72
+    assert support.coverage.floating_parameters == 72
+    assert support.coverage.non_vocabulary_parameters == 48
+    assert support.coverage.covered_parameters == 48
+    assert support.coverage.fraction == 1
     assert isinstance(model.proj, nn.Linear)
+
+
+def test_fused_qwen3_moe_refuses_full_model_before_mutation():
+    hf = pytest.importorskip("transformers")
+    from rotquant.auto import CompressionConfig
+    from rotquant.auto_calibration import discover
+    from rotquant.auto_plan import plan_model
+
+    cfg = hf.Qwen3MoeConfig(
+        vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=1,
+        num_attention_heads=4, num_key_value_heads=2, head_dim=8,
+        moe_intermediate_size=64, num_experts=16, num_experts_per_tok=2,
+    )
+    model = hf.AutoModelForCausalLM.from_config(cfg).eval()
+    before = dict(model.named_parameters())
+    with pytest.warns(UserWarning, match="fused MoE experts"):
+        support = inspect_model(model)
+    assert support.adapter == "moe-decoder"
+    assert not support.supported and "expert_projections" not in support.capabilities
+    assert support.coverage.dense_expert_parameters == 16 * 3 * 64 * 32
+    assert len(support.coverage.dense_experts) == 2
+    assert support.coverage.fraction < 0.1
+    with pytest.raises(ValueError, match="fused MoE experts"):
+        optimize_model(model)
+    assert all(before[name] is p for name, p in model.named_parameters())
+    assert "_rotquant_adapter_name" not in vars(model)
+    with pytest.raises(ValueError, match="fused MoE experts"):
+        discover(model)
+    with pytest.raises(ValueError, match="fused MoE experts"):
+        plan_model(cfg, CompressionConfig())
+
+
+@pytest.mark.parametrize("model_type", ["qwen3_5_moe", "qwen4_moe", "unknown"])
+def test_fused_guard_allows_explicit_partial_projection_profiles(model_type):
+    model = TinyModel(model_type)
+    model.experts = nn.Module()
+    model.experts.gate_up_proj = nn.Parameter(torch.ones(16, 16, 8))
+    with pytest.raises(ValueError, match="fused MoE experts"):
+        optimize_model(model, RotQuantConfig(exclude=()))
+    report = {}
+    with pytest.warns(UserWarning, match="fused MoE experts"):
+        optimize_model(
+            model, RotQuantConfig(include=("proj",), exclude=("experts",), rotation="none"),
+            report=report,
+        )
+    assert isinstance(model.proj, QuantLinear)
+    coverage = report["patch"]["coverage"]
+    assert coverage["dense_expert_parameters"] == 2048
+    assert coverage["covered_parameters"] == 48
+    assert coverage["fraction"] == pytest.approx(48 / (2048 + 48))
+
+
+def test_coverage_counts_tied_weights_once_and_keeps_dense_aliases_in_denominator():
+    model = nn.ModuleDict({"first": nn.Linear(8, 8, bias=False),
+                           "second": nn.Linear(8, 8, bias=False),
+                           "small": nn.Linear(8, 2, bias=False)})
+    model["first"].half()
+    model["second"].weight = model["first"].weight
+    model["alias"] = model["first"]
+    support = inspect_model(model)
+    assert support.quantizable_parameters == 80
+    assert support.coverage.non_vocabulary_bytes == 64 * 2 + 16 * 4
+    report = {}
+    with pytest.warns(UserWarning, match="Low quantization coverage"):
+        optimize_model(
+            model,
+            RotQuantConfig(exclude=("second",), group_size=4, rotation="none"),
+            report=report,
+        )
+    coverage = report["patch"]["coverage"]
+    assert report["patch"]["patched_modules"] == 2
+    assert model["first"] is model["alias"]
+    assert isinstance(model["second"], nn.Linear)
+    assert coverage["covered_parameters"] == 16
+    assert coverage["fraction"] == pytest.approx(16 / 80)
+    assert coverage["byte_fraction"] == pytest.approx(64 / (128 + 64))
+
+
+def test_unknown_dense_projection_warns_both_at_inspection_and_optimization():
+    model = TinyModel("custom")
+    model.extra = nn.Parameter(torch.zeros(64, 64))
+    with pytest.warns(UserWarning, match="Low quantization coverage"):
+        support = inspect_model(model)
+    assert support.coverage.non_vocabulary_parameters == 4096 + 48
+    with pytest.warns(UserWarning, match="Low quantization coverage"):
+        optimize_model(model, RotQuantConfig(rotation="none"))
+
+
+def test_coverage_excludes_unrelated_tied_vocabulary_and_integer_parameters():
+    model = nn.ModuleDict({
+        "tokens": nn.Embedding(512, 8),
+        "output": nn.Linear(8, 512, bias=False),
+        "proj": nn.Linear(8, 8, bias=False),
+    })
+    model["output"].weight = model["tokens"].weight
+    model.register_parameter("ids", nn.Parameter(torch.ones(512, dtype=torch.int64), False))
+    coverage = inspect_model(model).coverage
+    assert coverage.floating_parameters == 512 * 8 + 64
+    assert coverage.non_vocabulary_parameters == coverage.covered_parameters == 64
+    assert coverage.fraction == coverage.byte_fraction == 1.0
 
 
 def test_custom_adapter_converts_non_linear_projection(monkeypatch) -> None:

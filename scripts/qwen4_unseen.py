@@ -58,6 +58,19 @@ def _convert(tokens, before, after):
     return after.encode(text, add_special_tokens=False).ids
 
 
+def prior_source_rows():
+    """Validate the repository inventory even on a selectively uploaded worker."""
+    if not _HISTORY_FILE.is_file():
+        raise FileNotFoundError(
+            "Include research/eval_suites/w4_prior_c4_rows_v1.json from the pinned "
+            "RotQuant checkout on the evaluation host"
+        )
+    history = _HISTORY_FILE.read_bytes()
+    if fresh._sha(history) != _HISTORY:
+        raise ValueError("Unexpected prior C4 row inventory")
+    return set(json.loads(history)["source_rows"])
+
+
 def _archive(inputs, tokenizer):
     from tokenizers import Tokenizer
 
@@ -81,10 +94,7 @@ def _archive(inputs, tokenizer):
     }
     if any(previous[r["row"]][:WIDTH] != r["ids"] for r in new + old):
         raise ValueError("Inconsistent previous Qwen4 windows")
-    history = _HISTORY_FILE.read_bytes()
-    if fresh._sha(history) != _HISTORY:
-        raise ValueError("Unexpected prior C4 row inventory")
-    excluded = set(previous) | set(json.loads(history)["source_rows"])
+    excluded = set(previous) | prior_source_rows()
     return before, after, previous, excluded
 
 

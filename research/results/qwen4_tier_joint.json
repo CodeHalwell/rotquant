@@ -1,0 +1,2653 @@
+{
+  "format": "qwen4-tier-joint-v1",
+  "metric": "selected expert NMSE on teacher routes",
+  "scope": "calibration only, excludes other experts, non-expert weights, PLE and routing drift",
+  "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+  "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+  "ranges_sha256": "6f83b6118b6712533a77c624d84f3d48b3cf315aebe1f1cea155c4ba4e1c50b7",
+  "range_bytes": 422756352,
+  "teacher_sha256": "5754d54108838c66e904365697f25be902e804ec4d08b5725efd4df336cfe4cc",
+  "prior_sha256": "274976dfcc805a52fe5756b7e5c40a56b23641c20c984805399229e6710358dd",
+  "projection_sha256": "9d0792bcd6b158408eb3133afb0d010742d33ad99ee31710db4880b8640f03ca",
+  "ggml_revision": "17252c769a63c1cb650ce98ae309cf4de0da7778",
+  "torch": "2.15.0",
+  "layers": [
+    {
+      "layer": 0,
+      "experts": [
+        40,
+        94
+      ],
+      "fit_counts": [
+        725,
+        467
+      ],
+      "dispatches": {
+        "prior": [
+          56,
+          35
+        ],
+        "code": [
+          10,
+          7
+        ]
+      },
+      "energy": {
+        "weights": 4616.601851353246,
+        "prior": 42.98353291648172,
+        "code": 14.597621634286762
+      },
+      "target_layout": {
+        "gate_up": "IQ1_S",
+        "down": "IQ2_XXS"
+      },
+      "arms": {
+        "BF16": {
+          "source_bytes": 12582912,
+          "layout": {
+            "gate": "BF16",
+            "up": "BF16",
+            "down": "BF16"
+          },
+          "source_sse": {
+            "weights": 0.0,
+            "prior": 0.0,
+            "code": 0.0
+          },
+          "repacked_sse": {
+            "weights": 1196.888648152944,
+            "prior": 2.360274987585904,
+            "code": 1.388838936840072
+          },
+          "joint_sse": {
+            "weights": 1178.728414018935,
+            "prior": 2.170563628694612,
+            "code": 1.3397729459889738
+          },
+          "choices": [
+            [
+              3055,
+              539,
+              381,
+              121
+            ],
+            [
+              3036,
+              536,
+              425,
+              99
+            ]
+          ],
+          "artifact": {
+            "path": "BF16/layer00.safetensors",
+            "sha256": "23e13d969c0ea4224081e0d09e1fc40a82c5747bf7a889c303799d5cafbbe54e",
+            "bytes": 1360032
+          }
+        },
+        "UD-Q3_K_XL": {
+          "source_bytes": 2981888,
+          "layout": {
+            "gate": "IQ3_S",
+            "up": "IQ3_S",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 90.84696197385897,
+            "prior": 0.18754948551035516,
+            "code": 0.07594295109965872
+          },
+          "repacked_sse": {
+            "weights": 1317.3457463787336,
+            "prior": 2.5345513737948924,
+            "code": 1.4286563455486025
+          },
+          "joint_sse": {
+            "weights": 1300.5602108638172,
+            "prior": 2.384944311885507,
+            "code": 1.3959869494621684
+          },
+          "choices": [
+            [
+              3064,
+              527,
+              414,
+              91
+            ],
+            [
+              3080,
+              492,
+              416,
+              108
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q3_K_XL/layer00.safetensors",
+            "sha256": "87dd6fba4ad5bff83da88f3c37dfdd0436b84036fc804806271d151770153193",
+            "bytes": 1360032
+          }
+        },
+        "UD-IQ4_XS": {
+          "source_bytes": 3407872,
+          "layout": {
+            "gate": "IQ4_XS",
+            "up": "IQ4_XS",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 32.24245382008891,
+            "prior": 0.1345282942853191,
+            "code": 0.048918474566321896
+          },
+          "repacked_sse": {
+            "weights": 1221.6025673485356,
+            "prior": 2.5228587688148734,
+            "code": 1.4727435435013922
+          },
+          "joint_sse": {
+            "weights": 1203.7109931492935,
+            "prior": 2.3355840509504775,
+            "code": 1.4104911603043708
+          },
+          "choices": [
+            [
+              3082,
+              493,
+              400,
+              121
+            ],
+            [
+              3023,
+              557,
+              400,
+              116
+            ]
+          ],
+          "artifact": {
+            "path": "UD-IQ4_XS/layer00.safetensors",
+            "sha256": "50259accab5d317c8375e28f01c3b9a66d15cff52d4a7e4cf035af196dc8ed56",
+            "bytes": 1360032
+          }
+        },
+        "UD-Q4_K_XL": {
+          "source_bytes": 3801088,
+          "layout": {
+            "gate": "Q4_K",
+            "up": "Q4_K",
+            "down": "Q5_K"
+          },
+          "source_sse": {
+            "weights": 23.911399396663004,
+            "prior": 0.042749288903055745,
+            "code": 0.016121517833173726
+          },
+          "repacked_sse": {
+            "weights": 1215.6538933380416,
+            "prior": 2.4308408422275694,
+            "code": 1.4745743229247334
+          },
+          "joint_sse": {
+            "weights": 1197.7238902831914,
+            "prior": 2.2353448407658805,
+            "code": 1.4449035559205212
+          },
+          "choices": [
+            [
+              3028,
+              544,
+              419,
+              105
+            ],
+            [
+              3043,
+              558,
+              392,
+              103
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q4_K_XL/layer00.safetensors",
+            "sha256": "7f390ab71e34c843a69de1ad653948944349663eb91051814ff13fc164f80d3e",
+            "bytes": 1360032
+          }
+        },
+        "UD-Q6_K_XL": {
+          "source_bytes": 5160960,
+          "layout": {
+            "gate": "Q6_K",
+            "up": "Q6_K",
+            "down": "Q6_K"
+          },
+          "source_sse": {
+            "weights": 1.8423298493903646,
+            "prior": 0.008629162357062348,
+            "code": 0.003109991450354666
+          },
+          "repacked_sse": {
+            "weights": 1198.2120563792444,
+            "prior": 2.381453615117973,
+            "code": 1.4313921077657716
+          },
+          "joint_sse": {
+            "weights": 1179.4854874746952,
+            "prior": 2.199637312915221,
+            "code": 1.3649386877694067
+          },
+          "choices": [
+            [
+              2999,
+              535,
+              438,
+              124
+            ],
+            [
+              3002,
+              558,
+              415,
+              121
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q6_K_XL/layer00.safetensors",
+            "sha256": "76f84dde5ea703252ead0ae93b3a04492470a6ae0edeaf878a94910a9d750747",
+            "bytes": 1360032
+          }
+        },
+        "Q8_0": {
+          "source_bytes": 6684672,
+          "layout": {
+            "gate": "Q8_0",
+            "up": "Q8_0",
+            "down": "Q8_0"
+          },
+          "source_sse": {
+            "weights": 0.1546843943829801,
+            "prior": 0.0011429330766703958,
+            "code": 0.00039166558285483723
+          },
+          "repacked_sse": {
+            "weights": 1196.8642531804585,
+            "prior": 2.3781776666031105,
+            "code": 1.3471286234741573
+          },
+          "joint_sse": {
+            "weights": 1178.8256514567406,
+            "prior": 2.1818440815821605,
+            "code": 1.2923543183491506
+          },
+          "choices": [
+            [
+              3054,
+              508,
+              415,
+              119
+            ],
+            [
+              3023,
+              548,
+              410,
+              115
+            ]
+          ],
+          "artifact": {
+            "path": "Q8_0/layer00.safetensors",
+            "sha256": "048472d6096cf80c7f497fd4b6ba363e1c95f5608406aa78cd8a8d426027509b",
+            "bytes": 1360032
+          }
+        }
+      },
+      "target_bytes": 1359872
+    },
+    {
+      "layer": 8,
+      "experts": [
+        101,
+        14
+      ],
+      "fit_counts": [
+        3093,
+        1013
+      ],
+      "dispatches": {
+        "prior": [
+          247,
+          96
+        ],
+        "code": [
+          6,
+          35
+        ]
+      },
+      "energy": {
+        "weights": 4568.911073892585,
+        "prior": 75.8382639526041,
+        "code": 20.302139093856592
+      },
+      "target_layout": {
+        "gate_up": "IQ1_S",
+        "down": "IQ2_XXS"
+      },
+      "arms": {
+        "BF16": {
+          "source_bytes": 12582912,
+          "layout": {
+            "gate": "BF16",
+            "up": "BF16",
+            "down": "BF16"
+          },
+          "source_sse": {
+            "weights": 0.0,
+            "prior": 0.0,
+            "code": 0.0
+          },
+          "repacked_sse": {
+            "weights": 934.8267826912033,
+            "prior": 17.82016612296806,
+            "code": 5.206493354115451
+          },
+          "joint_sse": {
+            "weights": 934.631778503719,
+            "prior": 17.422124032106815,
+            "code": 5.229303947191743
+          },
+          "choices": [
+            [
+              3526,
+              340,
+              195,
+              35
+            ],
+            [
+              2925,
+              586,
+              483,
+              102
+            ]
+          ],
+          "artifact": {
+            "path": "BF16/layer08.safetensors",
+            "sha256": "e5aafcec62c164ea137c5e0fa7fe2a00c28684cf4bb560531bbe82b432c86e81",
+            "bytes": 1360032
+          }
+        },
+        "UD-Q3_K_XL": {
+          "source_bytes": 2981888,
+          "layout": {
+            "gate": "IQ3_S",
+            "up": "IQ3_S",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 74.309026032074,
+            "prior": 1.6521593088228248,
+            "code": 0.29163917336452455
+          },
+          "repacked_sse": {
+            "weights": 1031.972824773738,
+            "prior": 18.954750463634333,
+            "code": 5.262427617696345
+          },
+          "joint_sse": {
+            "weights": 1033.3606486572935,
+            "prior": 18.751287619524483,
+            "code": 5.336871715209824
+          },
+          "choices": [
+            [
+              3562,
+              315,
+              189,
+              30
+            ],
+            [
+              2952,
+              564,
+              476,
+              104
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q3_K_XL/layer08.safetensors",
+            "sha256": "497353eddcb38b0d0f65a4bccc0a4183ed02bf1d277f2fd265c91510b49851a6",
+            "bytes": 1360032
+          }
+        },
+        "UD-IQ4_XS": {
+          "source_bytes": 3407872,
+          "layout": {
+            "gate": "IQ4_XS",
+            "up": "IQ4_XS",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 27.67009662063705,
+            "prior": 0.6903188310014604,
+            "code": 0.1432158221279718
+          },
+          "repacked_sse": {
+            "weights": 958.7211582506077,
+            "prior": 18.21454305906067,
+            "code": 5.369797965242635
+          },
+          "joint_sse": {
+            "weights": 958.9641703138808,
+            "prior": 17.734186305626224,
+            "code": 5.176188641844364
+          },
+          "choices": [
+            [
+              3522,
+              325,
+              222,
+              27
+            ],
+            [
+              2966,
+              577,
+              449,
+              104
+            ]
+          ],
+          "artifact": {
+            "path": "UD-IQ4_XS/layer08.safetensors",
+            "sha256": "226f12e4c3ec1ea2c2de322e1786419f5b3ca73fdb8a40f3c3199cd95dc48e78",
+            "bytes": 1360032
+          }
+        },
+        "UD-Q4_K_XL": {
+          "source_bytes": 3801088,
+          "layout": {
+            "gate": "Q4_K",
+            "up": "Q4_K",
+            "down": "Q5_K"
+          },
+          "source_sse": {
+            "weights": 19.694907295903846,
+            "prior": 0.3895424023817726,
+            "code": 0.07474111483573166
+          },
+          "repacked_sse": {
+            "weights": 951.8954223494098,
+            "prior": 18.33217515048053,
+            "code": 5.504777342453049
+          },
+          "joint_sse": {
+            "weights": 952.2229035130775,
+            "prior": 17.822333474413888,
+            "code": 5.4025959764179206
+          },
+          "choices": [
+            [
+              3570,
+              321,
+              176,
+              29
+            ],
+            [
+              2929,
+              586,
+              454,
+              127
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q4_K_XL/layer08.safetensors",
+            "sha256": "cd533c19571392ab4e47ff2828010310c6fdcb74a06dd6d7a1afeacd56605eaa",
+            "bytes": 1360032
+          }
+        },
+        "UD-Q6_K_XL": {
+          "source_bytes": 5160960,
+          "layout": {
+            "gate": "Q6_K",
+            "up": "Q6_K",
+            "down": "Q6_K"
+          },
+          "source_sse": {
+            "weights": 1.5282110938614015,
+            "prior": 0.03972963168474112,
+            "code": 0.00835010446059158
+          },
+          "repacked_sse": {
+            "weights": 935.470890454424,
+            "prior": 17.706947867289212,
+            "code": 5.115174457492543
+          },
+          "joint_sse": {
+            "weights": 935.3755589121578,
+            "prior": 17.437021654357153,
+            "code": 5.051862131384691
+          },
+          "choices": [
+            [
+              3557,
+              328,
+              182,
+              29
+            ],
+            [
+              2933,
+              580,
+              481,
+              102
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q6_K_XL/layer08.safetensors",
+            "sha256": "49c82dff8f8c2da93dfaccec981da87aba51ca7f619764da470700b62df6dc78",
+            "bytes": 1360032
+          }
+        },
+        "Q8_0": {
+          "source_bytes": 6684672,
+          "layout": {
+            "gate": "Q8_0",
+            "up": "Q8_0",
+            "down": "Q8_0"
+          },
+          "source_sse": {
+            "weights": 0.137641585328542,
+            "prior": 0.004544040678759861,
+            "code": 0.0009948271027926648
+          },
+          "repacked_sse": {
+            "weights": 935.2573767128737,
+            "prior": 17.73618299761531,
+            "code": 5.166657734735585
+          },
+          "joint_sse": {
+            "weights": 935.0805489035707,
+            "prior": 17.390677266251398,
+            "code": 5.149676579026197
+          },
+          "choices": [
+            [
+              3515,
+              360,
+              183,
+              38
+            ],
+            [
+              2928,
+              611,
+              458,
+              99
+            ]
+          ],
+          "artifact": {
+            "path": "Q8_0/layer08.safetensors",
+            "sha256": "94a7c7fce7da2ed93c994ae5ea52661b742855783790de4dcac802b7550b450a",
+            "bytes": 1360032
+          }
+        }
+      },
+      "target_bytes": 1359872
+    },
+    {
+      "layer": 16,
+      "experts": [
+        242,
+        76
+      ],
+      "fit_counts": [
+        12,
+        392
+      ],
+      "dispatches": {
+        "prior": [
+          0,
+          7
+        ],
+        "code": [
+          4,
+          80
+        ]
+      },
+      "energy": {
+        "weights": 4668.617051933183,
+        "prior": 1.556356852981394,
+        "code": 32.09331058900315
+      },
+      "target_layout": {
+        "gate_up": "IQ1_S",
+        "down": "IQ2_XXS"
+      },
+      "arms": {
+        "BF16": {
+          "source_bytes": 12582912,
+          "layout": {
+            "gate": "BF16",
+            "up": "BF16",
+            "down": "BF16"
+          },
+          "source_sse": {
+            "weights": 0.0,
+            "prior": 0.0,
+            "code": 0.0
+          },
+          "repacked_sse": {
+            "weights": 964.3700760562822,
+            "prior": 0.5307910670756936,
+            "code": 10.734899762135507
+          },
+          "joint_sse": {
+            "weights": 962.934801299778,
+            "prior": 0.5304099460369008,
+            "code": 10.618499753150155
+          },
+          "choices": [
+            [
+              2437,
+              791,
+              636,
+              232
+            ],
+            [
+              2933,
+              634,
+              423,
+              106
+            ]
+          ],
+          "artifact": {
+            "path": "BF16/layer16.safetensors",
+            "sha256": "e5c1f4361018fb9dc67f88fdd022bab5bc6495cc1dc234e1e72210de3665ad33",
+            "bytes": 1360032
+          }
+        },
+        "UD-Q3_K_XL": {
+          "source_bytes": 2981888,
+          "layout": {
+            "gate": "IQ3_S",
+            "up": "IQ3_S",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 75.24538440949608,
+            "prior": 0.050587810081801146,
+            "code": 0.7846063768258114
+          },
+          "repacked_sse": {
+            "weights": 1058.6962390559095,
+            "prior": 0.574484928505723,
+            "code": 11.377814911933866
+          },
+          "joint_sse": {
+            "weights": 1061.5273286583918,
+            "prior": 0.5734228167630208,
+            "code": 11.33879660489453
+          },
+          "choices": [
+            [
+              2472,
+              806,
+              620,
+              198
+            ],
+            [
+              2965,
+              635,
+              400,
+              96
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q3_K_XL/layer16.safetensors",
+            "sha256": "e47abd880c32644115fb6d23a5b18270e22f78c824cce29a221c4830fa5eac57",
+            "bytes": 1360032
+          }
+        },
+        "UD-IQ4_XS": {
+          "source_bytes": 3407872,
+          "layout": {
+            "gate": "IQ4_XS",
+            "up": "IQ4_XS",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 28.145327920560415,
+            "prior": 0.01806373213600858,
+            "code": 0.3338204283367293
+          },
+          "repacked_sse": {
+            "weights": 987.4419937712898,
+            "prior": 0.527343913418703,
+            "code": 11.09604589268713
+          },
+          "joint_sse": {
+            "weights": 987.1183594807753,
+            "prior": 0.5553809534324295,
+            "code": 11.169357418645259
+          },
+          "choices": [
+            [
+              2481,
+              792,
+              606,
+              217
+            ],
+            [
+              2978,
+              597,
+              419,
+              102
+            ]
+          ],
+          "artifact": {
+            "path": "UD-IQ4_XS/layer16.safetensors",
+            "sha256": "9f45b17979aa9a8e29f47b450fefac7e2d55c193611b388b5d4f3f153be7c131",
+            "bytes": 1360032
+          }
+        },
+        "UD-Q4_K_XL": {
+          "source_bytes": 4079616,
+          "layout": {
+            "gate": "Q4_K",
+            "up": "Q4_K",
+            "down": "Q6_K"
+          },
+          "source_sse": {
+            "weights": 18.36263385758745,
+            "prior": 0.00933470342780524,
+            "code": 0.15514072628942407
+          },
+          "repacked_sse": {
+            "weights": 978.3935440187519,
+            "prior": 0.5170283217408795,
+            "code": 10.994055098731849
+          },
+          "joint_sse": {
+            "weights": 978.0864994761563,
+            "prior": 0.536892156732937,
+            "code": 10.722968278618119
+          },
+          "choices": [
+            [
+              2456,
+              790,
+              609,
+              241
+            ],
+            [
+              2934,
+              647,
+              417,
+              98
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q4_K_XL/layer16.safetensors",
+            "sha256": "91ae4ece4b942c40097ab08588ea160ace82d1bce66b9c7b7b83a4440dc20255",
+            "bytes": 1360032
+          }
+        },
+        "UD-Q6_K_XL": {
+          "source_bytes": 5160960,
+          "layout": {
+            "gate": "Q6_K",
+            "up": "Q6_K",
+            "down": "Q6_K"
+          },
+          "source_sse": {
+            "weights": 1.5510453727435873,
+            "prior": 0.0010994019444540855,
+            "code": 0.018951800166412753
+          },
+          "repacked_sse": {
+            "weights": 965.1280086618774,
+            "prior": 0.5355956574454122,
+            "code": 10.797929505392002
+          },
+          "joint_sse": {
+            "weights": 964.0586797815683,
+            "prior": 0.5292572867469845,
+            "code": 10.767626700760786
+          },
+          "choices": [
+            [
+              2456,
+              770,
+              627,
+              243
+            ],
+            [
+              2938,
+              654,
+              402,
+              102
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q6_K_XL/layer16.safetensors",
+            "sha256": "a31760b081810aa2acffbaf23ade942c444ba5ba8948a3b013ab33cd6d069fe5",
+            "bytes": 1360032
+          }
+        },
+        "Q8_0": {
+          "source_bytes": 6684672,
+          "layout": {
+            "gate": "Q8_0",
+            "up": "Q8_0",
+            "down": "Q8_0"
+          },
+          "source_sse": {
+            "weights": 0.14095540843793936,
+            "prior": 0.00011158913351193028,
+            "code": 0.0021270487884229765
+          },
+          "repacked_sse": {
+            "weights": 964.488349243218,
+            "prior": 0.5158135279522527,
+            "code": 10.615020096383448
+          },
+          "joint_sse": {
+            "weights": 963.0171749661467,
+            "prior": 0.5215641830536083,
+            "code": 10.60627385122885
+          },
+          "choices": [
+            [
+              2464,
+              755,
+              647,
+              230
+            ],
+            [
+              2898,
+              674,
+              447,
+              77
+            ]
+          ],
+          "artifact": {
+            "path": "Q8_0/layer16.safetensors",
+            "sha256": "b1800ddc4dc2d44ec48a34d33b44ab52614ce221dfd3b15d261e183558e556b3",
+            "bytes": 1360032
+          }
+        }
+      },
+      "target_bytes": 1359872
+    },
+    {
+      "layer": 23,
+      "experts": [
+        160,
+        58
+      ],
+      "fit_counts": [
+        3683,
+        276
+      ],
+      "dispatches": {
+        "prior": [
+          268,
+          70
+        ],
+        "code": [
+          1,
+          58
+        ]
+      },
+      "energy": {
+        "weights": 4633.192975782322,
+        "prior": 1642.4483831415032,
+        "code": 165.98697256711114
+      },
+      "target_layout": {
+        "gate_up": "IQ1_S",
+        "down": "IQ2_XXS"
+      },
+      "arms": {
+        "BF16": {
+          "source_bytes": 12582912,
+          "layout": {
+            "gate": "BF16",
+            "up": "BF16",
+            "down": "BF16"
+          },
+          "source_sse": {
+            "weights": 0.0,
+            "prior": 0.0,
+            "code": 0.0
+          },
+          "repacked_sse": {
+            "weights": 942.8407464227894,
+            "prior": 480.5939706566374,
+            "code": 59.46267410172844
+          },
+          "joint_sse": {
+            "weights": 943.0268054519263,
+            "prior": 475.6379418437409,
+            "code": 60.55874822695713
+          },
+          "choices": [
+            [
+              3469,
+              300,
+              295,
+              32
+            ],
+            [
+              2698,
+              578,
+              658,
+              162
+            ]
+          ],
+          "artifact": {
+            "path": "BF16/layer23.safetensors",
+            "sha256": "07fe97cce0a726f2ba9b79632a0566f0019ede5bfa478dc9a9e623ee2ff64e32",
+            "bytes": 1360032
+          }
+        },
+        "UD-Q3_K_XL": {
+          "source_bytes": 2981888,
+          "layout": {
+            "gate": "IQ3_S",
+            "up": "IQ3_S",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 73.59641621669171,
+            "prior": 41.44809368194762,
+            "code": 4.897678138043348
+          },
+          "repacked_sse": {
+            "weights": 1036.3567362948058,
+            "prior": 516.3857342733413,
+            "code": 65.24502128199364
+          },
+          "joint_sse": {
+            "weights": 1038.4027788515225,
+            "prior": 513.647827590352,
+            "code": 67.73364474452278
+          },
+          "choices": [
+            [
+              3566,
+              271,
+              237,
+              22
+            ],
+            [
+              2760,
+              578,
+              599,
+              159
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q3_K_XL/layer23.safetensors",
+            "sha256": "a6728065eca68cfc1a3419d01cb6e98b6efe9d207b86c8cef950228d5e88bf6d",
+            "bytes": 1360032
+          }
+        },
+        "UD-IQ4_XS": {
+          "source_bytes": 3407872,
+          "layout": {
+            "gate": "IQ4_XS",
+            "up": "IQ4_XS",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 27.950972954205845,
+            "prior": 18.178738356876934,
+            "code": 1.9493639922655959
+          },
+          "repacked_sse": {
+            "weights": 967.4371681327058,
+            "prior": 494.1473763958335,
+            "code": 61.1877401486598
+          },
+          "joint_sse": {
+            "weights": 967.3041999771507,
+            "prior": 490.43668417579755,
+            "code": 61.79517650635455
+          },
+          "choices": [
+            [
+              3535,
+              275,
+              253,
+              33
+            ],
+            [
+              2785,
+              578,
+              580,
+              153
+            ]
+          ],
+          "artifact": {
+            "path": "UD-IQ4_XS/layer23.safetensors",
+            "sha256": "c9884007d05df4fee67ed0b15cc9c940ba3aba17b6c5caba33dcf13cb94d9159",
+            "bytes": 1360032
+          }
+        },
+        "UD-Q4_K_XL": {
+          "source_bytes": 4079616,
+          "layout": {
+            "gate": "Q4_K",
+            "up": "Q4_K",
+            "down": "Q6_K"
+          },
+          "source_sse": {
+            "weights": 17.838210118612675,
+            "prior": 8.161657517977186,
+            "code": 0.9802913461689082
+          },
+          "repacked_sse": {
+            "weights": 957.4776262785501,
+            "prior": 492.9789684924467,
+            "code": 60.84948799330179
+          },
+          "joint_sse": {
+            "weights": 957.2380205224633,
+            "prior": 491.642914332168,
+            "code": 61.71424723142283
+          },
+          "choices": [
+            [
+              3526,
+              279,
+              266,
+              25
+            ],
+            [
+              2717,
+              621,
+              609,
+              149
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q4_K_XL/layer23.safetensors",
+            "sha256": "e24d2633e12f5b047e58e763d60e941ea4b3f784ca5971719b99a03453c9c798",
+            "bytes": 1360032
+          }
+        },
+        "UD-Q6_K_XL": {
+          "source_bytes": 5160960,
+          "layout": {
+            "gate": "Q6_K",
+            "up": "Q6_K",
+            "down": "Q6_K"
+          },
+          "source_sse": {
+            "weights": 1.5437265076183326,
+            "prior": 1.0294767527623905,
+            "code": 0.10832357750811479
+          },
+          "repacked_sse": {
+            "weights": 943.2458520327493,
+            "prior": 478.61373384261634,
+            "code": 61.113149717499155
+          },
+          "joint_sse": {
+            "weights": 943.3456110802289,
+            "prior": 475.00034853557077,
+            "code": 61.64517548243188
+          },
+          "choices": [
+            [
+              3499,
+              284,
+              287,
+              26
+            ],
+            [
+              2754,
+              550,
+              617,
+              175
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q6_K_XL/layer23.safetensors",
+            "sha256": "5bf0955cea2d139bbc576705103ec592756983e5f5c849c4bd64c7eaae4708bf",
+            "bytes": 1360032
+          }
+        },
+        "Q8_0": {
+          "source_bytes": 6684672,
+          "layout": {
+            "gate": "Q8_0",
+            "up": "Q8_0",
+            "down": "Q8_0"
+          },
+          "source_sse": {
+            "weights": 0.14034559885718575,
+            "prior": 0.11533831643274203,
+            "code": 0.012577891469974792
+          },
+          "repacked_sse": {
+            "weights": 942.7713171461553,
+            "prior": 482.57688296434605,
+            "code": 60.34514987058669
+          },
+          "joint_sse": {
+            "weights": 942.8288572204472,
+            "prior": 480.16538279010643,
+            "code": 60.508229957694155
+          },
+          "choices": [
+            [
+              3486,
+              287,
+              292,
+              31
+            ],
+            [
+              2742,
+              547,
+              629,
+              178
+            ]
+          ],
+          "artifact": {
+            "path": "Q8_0/layer23.safetensors",
+            "sha256": "1a9f87d597c2cb5cc88c21b343da06bb0ffd95bef7a05bda3e9fcbff2d058bd0",
+            "bytes": 1360032
+          }
+        }
+      },
+      "target_bytes": 1359872
+    },
+    {
+      "layer": 24,
+      "experts": [
+        247,
+        225
+      ],
+      "fit_counts": [
+        2520,
+        491
+      ],
+      "dispatches": {
+        "prior": [
+          223,
+          66
+        ],
+        "code": [
+          19,
+          38
+        ]
+      },
+      "energy": {
+        "weights": 4824.864941465841,
+        "prior": 2797.5065975179145,
+        "code": 96.56841156443016
+      },
+      "target_layout": {
+        "gate_up": "IQ1_M",
+        "down": "IQ2_XXS"
+      },
+      "arms": {
+        "BF16": {
+          "source_bytes": 12582912,
+          "layout": {
+            "gate": "BF16",
+            "up": "BF16",
+            "down": "BF16"
+          },
+          "source_sse": {
+            "weights": 0.0,
+            "prior": 0.0,
+            "code": 0.0
+          },
+          "repacked_sse": {
+            "weights": 899.7513133811234,
+            "prior": 145.53943867963704,
+            "code": 27.518078559677363
+          },
+          "joint_sse": {
+            "weights": 897.4718190188566,
+            "prior": 141.66723348815827,
+            "code": 27.37653914824536
+          },
+          "choices": [
+            [
+              3316,
+              402,
+              337,
+              41
+            ],
+            [
+              2830,
+              587,
+              546,
+              133
+            ]
+          ],
+          "artifact": {
+            "path": "BF16/layer24.safetensors",
+            "sha256": "09a1045e4e671bfd35982517daa21de19e68a0712287a8b15baa35d24cee239f",
+            "bytes": 1458336
+          }
+        },
+        "UD-Q3_K_XL": {
+          "source_bytes": 3407872,
+          "layout": {
+            "gate": "IQ4_XS",
+            "up": "IQ4_XS",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 30.4892260022228,
+            "prior": 8.513919239722076,
+            "code": 1.076513637852332
+          },
+          "repacked_sse": {
+            "weights": 926.4460907838125,
+            "prior": 157.10660812362133,
+            "code": 28.318969291153273
+          },
+          "joint_sse": {
+            "weights": 924.7651585327365,
+            "prior": 149.30827607765593,
+            "code": 28.62609190421435
+          },
+          "choices": [
+            [
+              3342,
+              380,
+              334,
+              40
+            ],
+            [
+              2799,
+              566,
+              591,
+              140
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q3_K_XL/layer24.safetensors",
+            "sha256": "d7693d935a33f3bc3e366dcfa9ba26ad13f67014ac1cb37c784d62828aaa4c84",
+            "bytes": 1458336
+          }
+        },
+        "UD-IQ4_XS": {
+          "source_bytes": 3407872,
+          "layout": {
+            "gate": "IQ4_XS",
+            "up": "IQ4_XS",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 29.89806416125458,
+            "prior": 6.980956386130597,
+            "code": 1.027335482057101
+          },
+          "repacked_sse": {
+            "weights": 925.9958342368566,
+            "prior": 155.51050192858185,
+            "code": 28.572038215902325
+          },
+          "joint_sse": {
+            "weights": 924.1552990358283,
+            "prior": 147.34855021520585,
+            "code": 28.676598417957706
+          },
+          "choices": [
+            [
+              3338,
+              371,
+              341,
+              46
+            ],
+            [
+              2812,
+              578,
+              559,
+              147
+            ]
+          ],
+          "artifact": {
+            "path": "UD-IQ4_XS/layer24.safetensors",
+            "sha256": "f5747ee32620e6bdec72bcf594357dd0011d38cb22be9c9ce7c5986233bff595",
+            "bytes": 1458336
+          }
+        },
+        "UD-Q4_K_XL": {
+          "source_bytes": 4603904,
+          "layout": {
+            "gate": "Q5_K",
+            "up": "Q5_K",
+            "down": "Q6_K"
+          },
+          "source_sse": {
+            "weights": 5.181344805658061,
+            "prior": 0.9377652178603436,
+            "code": 0.14697587092108944
+          },
+          "repacked_sse": {
+            "weights": 903.3810655801366,
+            "prior": 145.50042083810533,
+            "code": 28.26410304809723
+          },
+          "joint_sse": {
+            "weights": 901.353409716088,
+            "prior": 141.21041093936054,
+            "code": 28.080990207801037
+          },
+          "choices": [
+            [
+              3346,
+              396,
+              315,
+              39
+            ],
+            [
+              2839,
+              546,
+              560,
+              151
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q4_K_XL/layer24.safetensors",
+            "sha256": "520067e8f1ad944250ae220855903d8ea0503cffb49e5bd47f1735882edaa600",
+            "bytes": 1458336
+          }
+        },
+        "UD-Q6_K_XL": {
+          "source_bytes": 5160960,
+          "layout": {
+            "gate": "Q6_K",
+            "up": "Q6_K",
+            "down": "Q6_K"
+          },
+          "source_sse": {
+            "weights": 1.6645571262671373,
+            "prior": 0.477602234375078,
+            "code": 0.060548639449052075
+          },
+          "repacked_sse": {
+            "weights": 900.605373388548,
+            "prior": 150.23839226696043,
+            "code": 27.92009398726305
+          },
+          "joint_sse": {
+            "weights": 898.2117092630341,
+            "prior": 143.73777454375173,
+            "code": 28.602988036790872
+          },
+          "choices": [
+            [
+              3298,
+              437,
+              314,
+              47
+            ],
+            [
+              2787,
+              615,
+              579,
+              115
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q6_K_XL/layer24.safetensors",
+            "sha256": "eb8d4e0b0a28c3745a3ef90b475eba2df4f0ff6b875d1a2862ec000ce785acd7",
+            "bytes": 1458336
+          }
+        },
+        "Q8_0": {
+          "source_bytes": 6684672,
+          "layout": {
+            "gate": "Q8_0",
+            "up": "Q8_0",
+            "down": "Q8_0"
+          },
+          "source_sse": {
+            "weights": 0.146230929662028,
+            "prior": 0.09988506825055525,
+            "code": 0.006453735058778595
+          },
+          "repacked_sse": {
+            "weights": 899.9826662857126,
+            "prior": 146.0284409447139,
+            "code": 27.555529484006293
+          },
+          "joint_sse": {
+            "weights": 897.5901662532931,
+            "prior": 140.60168872173583,
+            "code": 27.667625097938362
+          },
+          "choices": [
+            [
+              3286,
+              426,
+              333,
+              51
+            ],
+            [
+              2818,
+              588,
+              573,
+              117
+            ]
+          ],
+          "artifact": {
+            "path": "Q8_0/layer24.safetensors",
+            "sha256": "9ecbcc8a54f3ea881bda777a4d670ef88c5ce37dc5b9f03e90077af3c4dc264d",
+            "bytes": 1458336
+          }
+        }
+      },
+      "target_bytes": 1458176
+    },
+    {
+      "layer": 31,
+      "experts": [
+        107,
+        65
+      ],
+      "fit_counts": [
+        1917,
+        1441
+      ],
+      "dispatches": {
+        "prior": [
+          151,
+          100
+        ],
+        "code": [
+          1,
+          39
+        ]
+      },
+      "energy": {
+        "weights": 4806.44238992124,
+        "prior": 956.1457896641244,
+        "code": 187.08615351021166
+      },
+      "target_layout": {
+        "gate_up": "IQ1_M",
+        "down": "IQ2_XXS"
+      },
+      "arms": {
+        "BF16": {
+          "source_bytes": 12582912,
+          "layout": {
+            "gate": "BF16",
+            "up": "BF16",
+            "down": "BF16"
+          },
+          "source_sse": {
+            "weights": 0.0,
+            "prior": 0.0,
+            "code": 0.0
+          },
+          "repacked_sse": {
+            "weights": 849.7612176563417,
+            "prior": 232.4135594133768,
+            "code": 57.14923169971462
+          },
+          "joint_sse": {
+            "weights": 850.2104944565586,
+            "prior": 230.76019555782568,
+            "code": 57.18082009148546
+          },
+          "choices": [
+            [
+              3203,
+              428,
+              401,
+              64
+            ],
+            [
+              3107,
+              429,
+              465,
+              95
+            ]
+          ],
+          "artifact": {
+            "path": "BF16/layer31.safetensors",
+            "sha256": "8aa9341ec693789277e353a91f5e059cdf5a6104f1295fe70cf78ccbb63d1bee",
+            "bytes": 1458336
+          }
+        },
+        "UD-Q3_K_XL": {
+          "source_bytes": 3407872,
+          "layout": {
+            "gate": "IQ4_XS",
+            "up": "IQ4_XS",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 29.267647689082487,
+            "prior": 10.252901682627165,
+            "code": 2.1417656961192852
+          },
+          "repacked_sse": {
+            "weights": 875.5902123819444,
+            "prior": 239.0332206592878,
+            "code": 58.66226576786639
+          },
+          "joint_sse": {
+            "weights": 876.3013737665376,
+            "prior": 237.73513849872273,
+            "code": 59.42003823725137
+          },
+          "choices": [
+            [
+              3200,
+              420,
+              402,
+              74
+            ],
+            [
+              3185,
+              426,
+              413,
+              72
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q3_K_XL/layer31.safetensors",
+            "sha256": "63a43b3ba778f14c6265b5489136e223e46b28588d947c90114c9457f9be77e9",
+            "bytes": 1458336
+          }
+        },
+        "UD-IQ4_XS": {
+          "source_bytes": 3407872,
+          "layout": {
+            "gate": "IQ4_XS",
+            "up": "IQ4_XS",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 28.68581334897081,
+            "prior": 9.966116584195843,
+            "code": 2.101696543593978
+          },
+          "repacked_sse": {
+            "weights": 875.0034191211015,
+            "prior": 239.31006700092004,
+            "code": 57.77573256060966
+          },
+          "joint_sse": {
+            "weights": 875.6529879928847,
+            "prior": 237.4120261694596,
+            "code": 58.27242061581363
+          },
+          "choices": [
+            [
+              3216,
+              432,
+              389,
+              59
+            ],
+            [
+              3180,
+              438,
+              416,
+              62
+            ]
+          ],
+          "artifact": {
+            "path": "UD-IQ4_XS/layer31.safetensors",
+            "sha256": "326ce3622f486c0ccd860a99dae5729f6f33db46411109be10e2dc517bfb5895",
+            "bytes": 1458336
+          }
+        },
+        "UD-Q4_K_XL": {
+          "source_bytes": 4603904,
+          "layout": {
+            "gate": "Q5_K",
+            "up": "Q5_K",
+            "down": "Q6_K"
+          },
+          "source_sse": {
+            "weights": 4.920769949610937,
+            "prior": 1.5974017628589456,
+            "code": 0.2740875427824708
+          },
+          "repacked_sse": {
+            "weights": 853.6976516317609,
+            "prior": 232.59034097987148,
+            "code": 58.22414773570814
+          },
+          "joint_sse": {
+            "weights": 854.1349507612709,
+            "prior": 230.23421750209246,
+            "code": 58.467753816780544
+          },
+          "choices": [
+            [
+              3266,
+              430,
+              339,
+              61
+            ],
+            [
+              3117,
+              436,
+              460,
+              83
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q4_K_XL/layer31.safetensors",
+            "sha256": "0a664d60e0897192f05c4587cd7bf0b0312b5d64c6eea181c6968a7b475bae58",
+            "bytes": 1458336
+          }
+        },
+        "UD-Q6_K_XL": {
+          "source_bytes": 5160960,
+          "layout": {
+            "gate": "Q6_K",
+            "up": "Q6_K",
+            "down": "Q6_K"
+          },
+          "source_sse": {
+            "weights": 1.5805099916550245,
+            "prior": 0.5704255547613116,
+            "code": 0.11664392676891615
+          },
+          "repacked_sse": {
+            "weights": 850.5292843859461,
+            "prior": 228.77831891328995,
+            "code": 57.739433071533895
+          },
+          "joint_sse": {
+            "weights": 851.0205135594397,
+            "prior": 226.9784190988131,
+            "code": 57.22684386813624
+          },
+          "choices": [
+            [
+              3214,
+              427,
+              398,
+              57
+            ],
+            [
+              3088,
+              460,
+              457,
+              91
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q6_K_XL/layer31.safetensors",
+            "sha256": "d386495475c9350d855bc8976b78fb53812d4c66314f4f41971d9891f644c5a3",
+            "bytes": 1458336
+          }
+        },
+        "Q8_0": {
+          "source_bytes": 6684672,
+          "layout": {
+            "gate": "Q8_0",
+            "up": "Q8_0",
+            "down": "Q8_0"
+          },
+          "source_sse": {
+            "weights": 0.14100009842140476,
+            "prior": 0.07750092352759373,
+            "code": 0.013398990435578392
+          },
+          "repacked_sse": {
+            "weights": 849.8665093835803,
+            "prior": 228.65880077054732,
+            "code": 57.03091790334846
+          },
+          "joint_sse": {
+            "weights": 850.4375564684342,
+            "prior": 225.94266193815156,
+            "code": 56.50346046454408
+          },
+          "choices": [
+            [
+              3210,
+              408,
+              423,
+              55
+            ],
+            [
+              3098,
+              466,
+              449,
+              83
+            ]
+          ],
+          "artifact": {
+            "path": "Q8_0/layer31.safetensors",
+            "sha256": "c2601a10cb2e760ff3e3e89cdd655ac1ed57d3e8693e837f45e1d28306261a30",
+            "bytes": 1458336
+          }
+        }
+      },
+      "target_bytes": 1458176
+    },
+    {
+      "layer": 32,
+      "experts": [
+        150,
+        54
+      ],
+      "fit_counts": [
+        2209,
+        279
+      ],
+      "dispatches": {
+        "prior": [
+          187,
+          70
+        ],
+        "code": [
+          3,
+          24
+        ]
+      },
+      "energy": {
+        "weights": 4640.014866038936,
+        "prior": 1100.106354325305,
+        "code": 27.313914470838967
+      },
+      "target_layout": {
+        "gate_up": "IQ2_XXS",
+        "down": "IQ2_XS"
+      },
+      "arms": {
+        "BF16": {
+          "source_bytes": 12582912,
+          "layout": {
+            "gate": "BF16",
+            "up": "BF16",
+            "down": "BF16"
+          },
+          "source_sse": {
+            "weights": 0.0,
+            "prior": 0.0,
+            "code": 0.0
+          },
+          "repacked_sse": {
+            "weights": 516.1819387037035,
+            "prior": 129.81907384286419,
+            "code": 6.533120010762458
+          },
+          "joint_sse": {
+            "weights": 515.6082136470238,
+            "prior": 127.95278321327955,
+            "code": 6.4903844556295445
+          },
+          "choices": [
+            [
+              3034,
+              473,
+              491,
+              98
+            ],
+            [
+              2574,
+              727,
+              580,
+              215
+            ]
+          ],
+          "artifact": {
+            "path": "BF16/layer32.safetensors",
+            "sha256": "8ed785cc9e7bb88df5bdc08528fa169e70d5911e8f05c9e130378d2389204ffe",
+            "bytes": 1687712
+          }
+        },
+        "UD-Q3_K_XL": {
+          "source_bytes": 3407872,
+          "layout": {
+            "gate": "IQ4_XS",
+            "up": "IQ4_XS",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 28.273439557439506,
+            "prior": 8.704775619591155,
+            "code": 0.3763889357060688
+          },
+          "repacked_sse": {
+            "weights": 544.8546319140539,
+            "prior": 140.54927665194623,
+            "code": 6.608243978886396
+          },
+          "joint_sse": {
+            "weights": 544.5705174148825,
+            "prior": 137.63847845096387,
+            "code": 6.6583014625567465
+          },
+          "choices": [
+            [
+              3100,
+              450,
+              463,
+              83
+            ],
+            [
+              2567,
+              757,
+              588,
+              184
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q3_K_XL/layer32.safetensors",
+            "sha256": "67bf7c735d0b357a43775a4935160943a2c16449c6c6584f3fd66abf6fd05329",
+            "bytes": 1687712
+          }
+        },
+        "UD-IQ4_XS": {
+          "source_bytes": 3407872,
+          "layout": {
+            "gate": "IQ4_XS",
+            "up": "IQ4_XS",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 27.76972723183073,
+            "prior": 8.363168763290233,
+            "code": 0.3701758418849283
+          },
+          "repacked_sse": {
+            "weights": 544.4134372981969,
+            "prior": 139.70727143687535,
+            "code": 6.582269306313964
+          },
+          "joint_sse": {
+            "weights": 544.2046700571391,
+            "prior": 137.26633283856305,
+            "code": 6.648797994610429
+          },
+          "choices": [
+            [
+              3110,
+              447,
+              451,
+              88
+            ],
+            [
+              2564,
+              750,
+              590,
+              192
+            ]
+          ],
+          "artifact": {
+            "path": "UD-IQ4_XS/layer32.safetensors",
+            "sha256": "ed3509b8987683bf9bb34c11e78795c0371e7277219b4d5532d32e92e319c291",
+            "bytes": 1687712
+          }
+        },
+        "UD-Q4_K_XL": {
+          "source_bytes": 4603904,
+          "layout": {
+            "gate": "Q5_K",
+            "up": "Q5_K",
+            "down": "Q6_K"
+          },
+          "source_sse": {
+            "weights": 4.761826845622369,
+            "prior": 1.3259705907319435,
+            "code": 0.057121737372437226
+          },
+          "repacked_sse": {
+            "weights": 520.5636759231392,
+            "prior": 129.23361794970234,
+            "code": 6.535564564337766
+          },
+          "joint_sse": {
+            "weights": 520.1901197301779,
+            "prior": 126.96558958462211,
+            "code": 6.579446399871883
+          },
+          "choices": [
+            [
+              3102,
+              464,
+              451,
+              79
+            ],
+            [
+              2571,
+              732,
+              581,
+              212
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q4_K_XL/layer32.safetensors",
+            "sha256": "9598be8f26672d5d5897a2504eba89c0b9321e7171800d7c50ea9c521198ec1a",
+            "bytes": 1687712
+          }
+        },
+        "UD-Q6_K_XL": {
+          "source_bytes": 5160960,
+          "layout": {
+            "gate": "Q6_K",
+            "up": "Q6_K",
+            "down": "Q6_K"
+          },
+          "source_sse": {
+            "weights": 1.5327360499454685,
+            "prior": 0.5032585579220605,
+            "code": 0.019892411680985843
+          },
+          "repacked_sse": {
+            "weights": 517.37817720475,
+            "prior": 129.22981656534935,
+            "code": 6.70371517320961
+          },
+          "joint_sse": {
+            "weights": 516.9327256800821,
+            "prior": 127.34550380353544,
+            "code": 6.665041478065522
+          },
+          "choices": [
+            [
+              3064,
+              495,
+              448,
+              89
+            ],
+            [
+              2518,
+              771,
+              608,
+              199
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q6_K_XL/layer32.safetensors",
+            "sha256": "0bfb6e599796e58f26f5711b35db65dfa3d59dbcd37d42a67e77ff87bc617311",
+            "bytes": 1687712
+          }
+        },
+        "Q8_0": {
+          "source_bytes": 6684672,
+          "layout": {
+            "gate": "Q8_0",
+            "up": "Q8_0",
+            "down": "Q8_0"
+          },
+          "source_sse": {
+            "weights": 0.13656852588612112,
+            "prior": 0.07052066017326619,
+            "code": 0.002140744004472162
+          },
+          "repacked_sse": {
+            "weights": 516.4938226436623,
+            "prior": 129.72269382518098,
+            "code": 6.637554636104395
+          },
+          "joint_sse": {
+            "weights": 515.889146309398,
+            "prior": 127.96699273497501,
+            "code": 6.608675640497724
+          },
+          "choices": [
+            [
+              3037,
+              507,
+              460,
+              92
+            ],
+            [
+              2551,
+              746,
+              581,
+              218
+            ]
+          ],
+          "artifact": {
+            "path": "Q8_0/layer32.safetensors",
+            "sha256": "8c17391e337967c8bb96fd47ea6432cd7f2cceb22563bf7e8ed96810fd1b9220",
+            "bytes": 1687712
+          }
+        }
+      },
+      "target_bytes": 1687552
+    },
+    {
+      "layer": 39,
+      "experts": [
+        30,
+        172
+      ],
+      "fit_counts": [
+        2807,
+        210
+      ],
+      "dispatches": {
+        "prior": [
+          250,
+          14
+        ],
+        "code": [
+          5,
+          7
+        ]
+      },
+      "energy": {
+        "weights": 5209.807060896474,
+        "prior": 41811.77681662111,
+        "code": 7956.843061445092
+      },
+      "target_layout": {
+        "gate_up": "IQ2_XXS",
+        "down": "IQ2_XS"
+      },
+      "arms": {
+        "BF16": {
+          "source_bytes": 12582912,
+          "layout": {
+            "gate": "BF16",
+            "up": "BF16",
+            "down": "BF16"
+          },
+          "source_sse": {
+            "weights": 0.0,
+            "prior": 0.0,
+            "code": 0.0
+          },
+          "repacked_sse": {
+            "weights": 650.8971414606997,
+            "prior": 3203.6679779400883,
+            "code": 749.6714041953869
+          },
+          "joint_sse": {
+            "weights": 647.7848743202651,
+            "prior": 3177.6030326412583,
+            "code": 736.3200000408237
+          },
+          "choices": [
+            [
+              3107,
+              406,
+              504,
+              79
+            ],
+            [
+              2601,
+              663,
+              604,
+              228
+            ]
+          ],
+          "artifact": {
+            "path": "BF16/layer39.safetensors",
+            "sha256": "7ef61a34ad749be6bcf0cb648895bdeb95c6eb855acf1170aef60e533ade915d",
+            "bytes": 1687712
+          }
+        },
+        "UD-Q3_K_XL": {
+          "source_bytes": 3407872,
+          "layout": {
+            "gate": "IQ4_XS",
+            "up": "IQ4_XS",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 34.82065078032972,
+            "prior": 228.91076770368383,
+            "code": 49.13902461414798
+          },
+          "repacked_sse": {
+            "weights": 687.0382678994076,
+            "prior": 3126.3595346881248,
+            "code": 764.124037980622
+          },
+          "joint_sse": {
+            "weights": 683.9149257450953,
+            "prior": 2758.149729966106,
+            "code": 756.8237723848517
+          },
+          "choices": [
+            [
+              3269,
+              307,
+              466,
+              54
+            ],
+            [
+              2563,
+              719,
+              597,
+              217
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q3_K_XL/layer39.safetensors",
+            "sha256": "3201f1c5b41fdbbdf71695267b602b7da30518bc0704abd34a943a23c21ce6ad",
+            "bytes": 1687712
+          }
+        },
+        "UD-IQ4_XS": {
+          "source_bytes": 3407872,
+          "layout": {
+            "gate": "IQ4_XS",
+            "up": "IQ4_XS",
+            "down": "Q4_K"
+          },
+          "source_sse": {
+            "weights": 34.34206535780585,
+            "prior": 223.7725527554336,
+            "code": 47.28211288195806
+          },
+          "repacked_sse": {
+            "weights": 686.4884255199173,
+            "prior": 2980.945719951296,
+            "code": 763.8223622237754
+          },
+          "joint_sse": {
+            "weights": 683.4894197526182,
+            "prior": 2673.8250151504267,
+            "code": 754.5882178190503
+          },
+          "choices": [
+            [
+              3241,
+              323,
+              475,
+              57
+            ],
+            [
+              2565,
+              711,
+              613,
+              207
+            ]
+          ],
+          "artifact": {
+            "path": "UD-IQ4_XS/layer39.safetensors",
+            "sha256": "081cb50181d3fb938e7c98e888783d450b0ed925ab62dd985678b99a0a308eff",
+            "bytes": 1687712
+          }
+        },
+        "UD-Q4_K_XL": {
+          "source_bytes": 4603904,
+          "layout": {
+            "gate": "Q5_K",
+            "up": "Q5_K",
+            "down": "Q6_K"
+          },
+          "source_sse": {
+            "weights": 5.793828692755826,
+            "prior": 22.0141708799028,
+            "code": 5.453719577223557
+          },
+          "repacked_sse": {
+            "weights": 656.0169712678202,
+            "prior": 2691.6688463692126,
+            "code": 737.3396641192542
+          },
+          "joint_sse": {
+            "weights": 652.7118229056407,
+            "prior": 2351.6211716519947,
+            "code": 740.9862678618035
+          },
+          "choices": [
+            [
+              3175,
+              360,
+              480,
+              81
+            ],
+            [
+              2524,
+              704,
+              651,
+              217
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q4_K_XL/layer39.safetensors",
+            "sha256": "b19e8df21e420da6b96d9f99985ae3ee4b9719ce1322c34bff52e4cf26cfad3f",
+            "bytes": 1687712
+          }
+        },
+        "UD-Q6_K_XL": {
+          "source_bytes": 5160960,
+          "layout": {
+            "gate": "Q6_K",
+            "up": "Q6_K",
+            "down": "Q6_K"
+          },
+          "source_sse": {
+            "weights": 1.9582381668456161,
+            "prior": 12.748144614813972,
+            "code": 3.0160789101244063
+          },
+          "repacked_sse": {
+            "weights": 652.4323237539209,
+            "prior": 3109.6387558905094,
+            "code": 733.317647147457
+          },
+          "joint_sse": {
+            "weights": 649.1221096080271,
+            "prior": 2754.7643205975855,
+            "code": 725.7832491175127
+          },
+          "choices": [
+            [
+              3151,
+              372,
+              482,
+              91
+            ],
+            [
+              2593,
+              693,
+              601,
+              209
+            ]
+          ],
+          "artifact": {
+            "path": "UD-Q6_K_XL/layer39.safetensors",
+            "sha256": "ad4ed4824b75b09d1529f30db95472a6a672f8297bf9fed990dd530300bdab99",
+            "bytes": 1687712
+          }
+        },
+        "Q8_0": {
+          "source_bytes": 6684672,
+          "layout": {
+            "gate": "Q8_0",
+            "up": "Q8_0",
+            "down": "Q8_0"
+          },
+          "source_sse": {
+            "weights": 0.17397623197471118,
+            "prior": 1.7229576121722703,
+            "code": 0.40601205897861137
+          },
+          "repacked_sse": {
+            "weights": 651.0298800580547,
+            "prior": 2809.0006868469927,
+            "code": 731.7728682564345
+          },
+          "joint_sse": {
+            "weights": 647.8340036457471,
+            "prior": 2763.03983497524,
+            "code": 710.9356123979078
+          },
+          "choices": [
+            [
+              3176,
+              368,
+              474,
+              78
+            ],
+            [
+              2579,
+              699,
+              595,
+              223
+            ]
+          ],
+          "artifact": {
+            "path": "Q8_0/layer39.safetensors",
+            "sha256": "e306b521314fdbf413478375b25bdc2bf12d2635f110487bb0993f6dfbc0a7e6",
+            "bytes": 1687712
+          }
+        }
+      },
+      "target_bytes": 1687552
+    }
+  ],
+  "target_bytes": 11730944,
+  "summary": {
+    "BF16": {
+      "source_bytes": 100663296,
+      "source_nmse": {
+        "weights": {
+          "pooled": 0.0,
+          "mean_layer": 0.0,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.0,
+          "mean_layer": 0.0,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.0,
+          "mean_layer": 0.0,
+          "active_layers": 8
+        }
+      },
+      "repacked_nmse": {
+        "weights": {
+          "pooled": 0.18319203073698065,
+          "mean_layer": 0.18417325382378122,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.08698921603929019,
+          "mean_layer": 0.17665845587275547,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.107950504545145,
+          "mean_layer": 0.24601905556491818,
+          "active_layers": 8
+        }
+      },
+      "joint_nmse": {
+        "weights": {
+          "pooled": 0.18253041135707454,
+          "mean_layer": 0.1835052988134973,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.08618388282808986,
+          "mean_layer": 0.1743637430218548,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.10647409239157338,
+          "mean_layer": 0.24554397341625192,
+          "active_layers": 8
+        }
+      },
+      "stored_bytes": 11732224
+    },
+    "UD-Q3_K_XL": {
+      "source_bytes": 25559040,
+      "source_nmse": {
+        "weights": {
+          "pooled": 0.011505571789712524,
+          "mean_layer": 0.011641219823888644,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.006188950886756935,
+          "mean_layer": 0.01388026791888201,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.006915068901083353,
+          "mean_layer": 0.014509117110266503,
+          "active_layers": 8
+        }
+      },
+      "repacked_nmse": {
+        "weights": {
+          "pooled": 0.19696090606664057,
+          "mean_layer": 0.19814399616072367,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.0867569742069954,
+          "mean_layer": 0.1876389741859331,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.11069880113871261,
+          "mean_layer": 0.25618145959854804,
+          "active_layers": 8
+        }
+      },
+      "joint_nmse": {
+        "weights": {
+          "pooled": 0.19656853276395164,
+          "mean_layer": 0.1977508321178217,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.0788420037382766,
+          "mean_layer": 0.18462518282401305,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.110264261233122,
+          "mean_layer": 0.2591004433862891,
+          "active_layers": 8
+        }
+      },
+      "stored_bytes": 11732224
+    },
+    "UD-IQ4_XS": {
+      "source_bytes": 27262976,
+      "source_nmse": {
+        "weights": {
+          "pooled": 0.006234242051747585,
+          "mean_layer": 0.006230386527558629,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.005536103888408703,
+          "mean_layer": 0.007597432276734463,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.006264903560457641,
+          "mean_layer": 0.009239777310726985,
+          "active_layers": 8
+        }
+      },
+      "repacked_nmse": {
+        "weights": {
+          "pooled": 0.18876471349941473,
+          "mean_layer": 0.18972835713695815,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.08323398744207446,
+          "mean_layer": 0.1803407653916713,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.1100931272708614,
+          "mean_layer": 0.25267881376470436,
+          "active_layers": 8
+        }
+      },
+      "joint_nmse": {
+        "weights": {
+          "pooled": 0.18817201343899584,
+          "mean_layer": 0.18912994713192727,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.07654427280832597,
+          "mean_layer": 0.17916546753687937,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.10913539513488038,
+          "mean_layer": 0.2523232773280928,
+          "active_layers": 8
+        }
+      },
+      "stored_bytes": 11732224
+    },
+    "UD-Q4_K_XL": {
+      "source_bytes": 34177024,
+      "source_nmse": {
+        "weights": {
+          "pooled": 0.0026460104405456133,
+          "mean_layer": 0.002688673939435814,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.0007119504123722839,
+          "mean_layer": 0.0026044665365824215,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.0008420626905102736,
+          "mean_layer": 0.002661182183293082,
+          "active_layers": 8
+        }
+      },
+      "repacked_nmse": {
+        "weights": {
+          "pooled": 0.18534018219200055,
+          "mean_layer": 0.1863559813212776,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.07667515642301218,
+          "mean_layer": 0.17596896815214305,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.10695314255704058,
+          "mean_layer": 0.25214481632518565,
+          "active_layers": 8
+        }
+      },
+      "joint_nmse": {
+        "weights": {
+          "pooled": 0.1847234008349616,
+          "mean_layer": 0.185734256008575,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.0694276809917105,
+          "mean_layer": 0.17427978129377888,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.10744871982908233,
+          "mean_layer": 0.25104083381488534,
+          "active_layers": 8
+        }
+      },
+      "stored_bytes": 11732224
+    },
+    "UD-Q6_K_XL": {
+      "source_bytes": 41287680,
+      "source_nmse": {
+        "weights": {
+          "pooled": 0.00034769271301513915,
+          "mean_layer": 0.00034737445048771913,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.00031754875129694606,
+          "mean_layer": 0.00044843583092737314,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.0003943043807323491,
+          "mean_layer": 0.0005281609099799605,
+          "active_layers": 8
+        }
+      },
+      "repacked_nmse": {
+        "weights": {
+          "pooled": 0.1833891444274394,
+          "mean_layer": 0.184369092986341,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.08501470701286282,
+          "mean_layer": 0.17615526237055248,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.10635933443849112,
+          "mean_layer": 0.2487481269150293,
+          "active_layers": 8
+        }
+      },
+      "joint_nmse": {
+        "weights": {
+          "pooled": 0.18271886240591775,
+          "mean_layer": 0.18369283987777266,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.07739250556278582,
+          "mean_layer": 0.17259674300212435,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.10553225738401179,
+          "mean_layer": 0.24831801606217638,
+          "active_layers": 8
+        }
+      },
+      "stored_bytes": 11732224
+    },
+    "Q8_0": {
+      "source_bytes": 53477376,
+      "source_nmse": {
+        "weights": {
+          "pooled": 3.085200224734954e-05,
+          "mean_layer": 3.0823179777212925e-05,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 4.3197850452631834e-05,
+          "mean_layer": 5.631267915497404e-05,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 5.2241836185191554e-05,
+          "mean_layer": 6.0717211951475707e-05,
+          "active_layers": 8
+        }
+      },
+      "repacked_nmse": {
+        "weights": {
+          "pooled": 0.18322459224677695,
+          "mean_layer": 0.1842059863104351,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.07880955527791075,
+          "mean_layer": 0.1738602068281082,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.10592787949386392,
+          "mean_layer": 0.24578045204649804,
+          "active_layers": 8
+        }
+      },
+      "joint_nmse": {
+        "weights": {
+          "pooled": 0.1825595382885744,
+          "mean_layer": 0.1835347926830532,
+          "active_layers": 8
+        },
+        "prior": {
+          "pooled": 0.07759524551584393,
+          "mean_layer": 0.17206364461503493,
+          "active_layers": 8
+        },
+        "code": {
+          "pooled": 0.10343412134366932,
+          "mean_layer": 0.2446287820779926,
+          "active_layers": 8
+        }
+      },
+      "stored_bytes": 11732224
+    }
+  },
+  "joint": {
+    "tiers": [
+      "BF16",
+      "UD-Q3_K_XL",
+      "UD-IQ4_XS",
+      "UD-Q4_K_XL",
+      "UD-Q6_K_XL",
+      "Q8_0"
+    ],
+    "sweeps": 1,
+    "penalty": 0.25,
+    "proposal": "uniform IQ on each source gate/up",
+    "down": "unchanged repacked IQ",
+    "fit": "routed fit rows plus common, unit weights, source output targets",
+    "common_rows": 64,
+    "common_seed": 17,
+    "choices": [
+      "retain",
+      "gate",
+      "up",
+      "both"
+    ],
+    "selection": false
+  }
+}

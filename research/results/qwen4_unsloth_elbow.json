@@ -1,0 +1,496 @@
+{
+  "scope": "Historical and published ordering only. No new model or holdout evaluation.",
+  "evidence": {
+    "gguf_metadata": "https://huggingface.co/api/models/unsloth/Qwen4-35B-A3B-GGUF/revision/3260a77d6f04ad2a5b227b1915b6a1d148140fad?blobs=true",
+    "guide": "https://unsloth.ai/docs/models/qwen4.md",
+    "guide_sha256": "8f979810cd163ac4c3b2dc1e9823e21e65442a97e911094e2f556e35de74da8f",
+    "unsloth_gguf": {
+      "UD-IQ1_S": {
+        "first_shard": {
+          "bytes": 9752076384,
+          "sha256": "4356054864a5999aabbf931e13198f0c05bc3e9a65f95ab625caa412a2ce25ee"
+        },
+        "ple": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "format": "IQ4_NL"
+        },
+        "download_bytes": 21272334624,
+        "mean_kl": 0.3008,
+        "top1_percent": 80.1,
+        "accuracy_percent": 89.6
+      },
+      "UD-IQ1_M": {
+        "first_shard": {
+          "bytes": 10825818208,
+          "sha256": "0853d8fb30bf39283ae641ace1a882db3525618c7a3e08c0dd56c9d4655810fe"
+        },
+        "ple": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "format": "IQ4_NL"
+        },
+        "download_bytes": 22346076448,
+        "mean_kl": 0.2458,
+        "top1_percent": 81.99,
+        "accuracy_percent": 93.4
+      },
+      "UD-IQ2_XXS": {
+        "first_shard": {
+          "bytes": 11876524128,
+          "sha256": "a3279790ac5ed52479275f9d7877f473f98261620541184d51a46d4414e2cc3b"
+        },
+        "ple": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "format": "IQ4_NL"
+        },
+        "download_bytes": 23396782368,
+        "mean_kl": 0.1935,
+        "top1_percent": 84.0,
+        "accuracy_percent": 93.6
+      },
+      "UD-IQ2_XS": {
+        "first_shard": {
+          "bytes": 12954108000,
+          "sha256": "790e2aa968be66f52fd0a0c0d34d41f7f4c1695e63bdb6e72212027076a2b155"
+        },
+        "ple": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "format": "IQ4_NL"
+        },
+        "download_bytes": 24474366240,
+        "mean_kl": 0.1616,
+        "top1_percent": 85.42,
+        "accuracy_percent": 93.8
+      },
+      "UD-IQ2_S": {
+        "first_shard": {
+          "bytes": 14020075616,
+          "sha256": "b3564a9210e118b22a3062d741ab28a8e1038f6a94ae9b8e0ae3217cb368f8c4"
+        },
+        "ple": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "format": "IQ4_NL"
+        },
+        "download_bytes": 25540333856,
+        "mean_kl": 0.1312,
+        "top1_percent": 86.8,
+        "accuracy_percent": 94.7
+      },
+      "UD-IQ2_M": {
+        "first_shard": {
+          "bytes": 15092736096,
+          "sha256": "8d1e8959bfc6d8311ddb67caf71b3334fccff0d74550abccf89b92babd1327cd"
+        },
+        "ple": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "format": "IQ4_NL"
+        },
+        "download_bytes": 26612994336,
+        "mean_kl": 0.1084,
+        "top1_percent": 88.0,
+        "accuracy_percent": 94.3
+      },
+      "UD-Q2_K_XL": {
+        "first_shard": {
+          "bytes": 16161538144,
+          "sha256": "f24fad17c2c44302e95b501338790ab60b71da283e91460c4222a420cf01d406"
+        },
+        "ple": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "format": "IQ4_NL"
+        },
+        "download_bytes": 27681796384,
+        "mean_kl": 0.0928,
+        "top1_percent": 88.98,
+        "accuracy_percent": 94.8
+      },
+      "UD-IQ3_XXS": {
+        "first_shard": {
+          "bytes": 17214963808,
+          "sha256": "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30"
+        },
+        "ple": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "format": "IQ4_NL"
+        },
+        "download_bytes": 28735222048,
+        "mean_kl": 0.076,
+        "top1_percent": 89.96,
+        "accuracy_percent": 94.8
+      },
+      "UD-IQ3_S": {
+        "first_shard": {
+          "bytes": 18288935008,
+          "sha256": "f90fbe8b2910dab37fb5302320f68282c760370834011f3b914f07641f02380b"
+        },
+        "ple": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "format": "IQ4_NL"
+        },
+        "download_bytes": 29809193248,
+        "mean_kl": 0.0664,
+        "top1_percent": 90.66,
+        "accuracy_percent": 94.7
+      },
+      "UD-Q3_K_XL": {
+        "first_shard": {
+          "bytes": 19360743520,
+          "sha256": "8f74f0d5a9dda914c5dc2046249002d529cdbb84155559514921779d68b61810"
+        },
+        "ple": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "format": "IQ4_NL"
+        },
+        "download_bytes": 30881001760,
+        "mean_kl": 0.0569,
+        "top1_percent": 91.39,
+        "accuracy_percent": 94.0
+      },
+      "UD-IQ4_XS": {
+        "first_shard": {
+          "bytes": 20516282464,
+          "sha256": "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832"
+        },
+        "ple": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "format": "IQ4_NL"
+        },
+        "download_bytes": 32036540704,
+        "mean_kl": 0.0532,
+        "top1_percent": 91.83,
+        "accuracy_percent": 95.2
+      },
+      "UD-IQ4_NL": {
+        "first_shard": {
+          "bytes": 21581766752,
+          "sha256": "4bf992f33edca0846495fd2ca4cf2ebd1bebca039447bebeb0d990d816b6d119"
+        },
+        "ple": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "format": "IQ4_NL"
+        },
+        "download_bytes": 33102024992,
+        "mean_kl": 0.0474,
+        "top1_percent": 92.34,
+        "accuracy_percent": 95.0
+      },
+      "UD-Q4_K_S": {
+        "first_shard": {
+          "bytes": 22655508576,
+          "sha256": "abc32169ddeeec56f2a246a9372d2456ffe03073b5ef0fd901a9f38fe77f3080"
+        },
+        "ple": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "format": "IQ4_NL"
+        },
+        "download_bytes": 34175766816,
+        "mean_kl": 0.0429,
+        "top1_percent": 92.72,
+        "accuracy_percent": 94.5
+      },
+      "UD-Q4_K_M": {
+        "first_shard": {
+          "bytes": 23664328800,
+          "sha256": "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433"
+        },
+        "ple": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "format": "IQ4_NL"
+        },
+        "download_bytes": 35184587040,
+        "mean_kl": 0.0387,
+        "top1_percent": 93.2,
+        "accuracy_percent": 94.4
+      },
+      "UD-Q4_K_XL": {
+        "first_shard": {
+          "bytes": 24719106144,
+          "sha256": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6"
+        },
+        "ple": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "format": "IQ4_NL"
+        },
+        "download_bytes": 36239364384,
+        "mean_kl": 0.0375,
+        "top1_percent": 93.2,
+        "accuracy_percent": 95.0
+      },
+      "UD-Q5_K_S": {
+        "first_shard": {
+          "bytes": 25898205792,
+          "sha256": "e65c5fe755ffb60147fd533a185d310a0a25d09237537dd8081a0d8595401f46"
+        },
+        "ple": {
+          "bytes": 15360344256,
+          "sha256": "936673997e4764f046df6db5b59875c26b2b7cd0dfeb4e369458b02bb9c2f25e",
+          "format": "Q5_1"
+        },
+        "download_bytes": 41258550048,
+        "mean_kl": 0.0319,
+        "top1_percent": 93.78,
+        "accuracy_percent": 95.3
+      },
+      "UD-Q5_K_M": {
+        "first_shard": {
+          "bytes": 27017822816,
+          "sha256": "c771c1adb2327a9948a272853e727b2e416a2e8f05b1f2dd4dfc73a9cb05db5d"
+        },
+        "ple": {
+          "bytes": 15360344256,
+          "sha256": "936673997e4764f046df6db5b59875c26b2b7cd0dfeb4e369458b02bb9c2f25e",
+          "format": "Q5_1"
+        },
+        "download_bytes": 42378167072,
+        "mean_kl": 0.0292,
+        "top1_percent": 94.0,
+        "accuracy_percent": 95.2
+      },
+      "UD-Q5_K_XL": {
+        "first_shard": {
+          "bytes": 27838636640,
+          "sha256": "22db74d363c3e30d1c5d6aee2a73cecbf845cb4d072119bafe2b942cd26639a3"
+        },
+        "ple": {
+          "bytes": 15360344256,
+          "sha256": "936673997e4764f046df6db5b59875c26b2b7cd0dfeb4e369458b02bb9c2f25e",
+          "format": "Q5_1"
+        },
+        "download_bytes": 43198980896,
+        "mean_kl": 0.0278,
+        "top1_percent": 94.2,
+        "accuracy_percent": 95.0
+      },
+      "UD-Q6_K": {
+        "first_shard": {
+          "bytes": 29186981984,
+          "sha256": "7a514ffeccea084e8e3713aac9b63f0df1d14c39b2aa806b845ae2645d4d550a"
+        },
+        "ple": {
+          "bytes": 21760487616,
+          "sha256": "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e",
+          "format": "Q8_0"
+        },
+        "download_bytes": 50947469600,
+        "mean_kl": 0.0259,
+        "top1_percent": 94.35,
+        "accuracy_percent": 95.3
+      },
+      "UD-Q6_K_XL": {
+        "first_shard": {
+          "bytes": 30450999392,
+          "sha256": "106ea147064cf7844dd3c078c294542cdf71280bb71cd9fed33a3cfebbf41f33"
+        },
+        "ple": {
+          "bytes": 21760487616,
+          "sha256": "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e",
+          "format": "Q8_0"
+        },
+        "download_bytes": 52211487008,
+        "mean_kl": 0.0247,
+        "top1_percent": 94.52,
+        "accuracy_percent": 94.9
+      },
+      "UD-Q8_K_XL": {
+        "first_shard": {
+          "bytes": 40530169952,
+          "sha256": "30782cc438e6bf541166a1794252426276413fcb038ad1acd742ebc543011ee8"
+        },
+        "ple": {
+          "bytes": 21760487616,
+          "sha256": "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e",
+          "format": "Q8_0"
+        },
+        "download_bytes": 62290657568,
+        "mean_kl": 0.0171,
+        "top1_percent": 95.49,
+        "accuracy_percent": 94.8
+      }
+    },
+    "unsloth_mlx_section_gguf_ppl_change_percent": {
+      "UD-IQ4_NL": 3.83,
+      "UD-Q4_K_S": 3.56,
+      "UD-Q4_K_M": 3.59,
+      "UD-Q4_K_XL": 3.49
+    },
+    "halocline_source": "https://huggingface.co/datasets/ttindall/qwen4-35b-a3b-kld-study/raw/70e9f4293913fba1729247a513239ecc35133cb6/README.md",
+    "halocline_wikitext2": {
+      "bf16_ppl": 7.5257,
+      "scored_tokens": 25500,
+      "tiers": {
+        "UD-Q8_K_XL": {
+          "mean_kl": 0.02164,
+          "top1_percent": 93.98,
+          "ppl": 7.5387,
+          "ppl_change_percent": 0.1727
+        },
+        "UD-Q6_K_XL": {
+          "mean_kl": 0.0269,
+          "top1_percent": 93.33,
+          "ppl": 7.5236,
+          "ppl_change_percent": -0.0279
+        },
+        "UD-IQ4_XS": {
+          "mean_kl": 0.06587,
+          "top1_percent": 89.72,
+          "ppl": 7.6005,
+          "ppl_change_percent": 0.9939
+        }
+      }
+    }
+  },
+  "rotquant_historical_c4": {
+    "source": {
+      "file": "qwen4_35b_a3b_hill_2026_12_13.json",
+      "sha256": "1a82bb57c10e80c3c19013aa479d63dd4952d53b94db01d32697d549258fcd1d"
+    },
+    "documents": 24,
+    "targets": 3048,
+    "teacher_ppl": 19.19551356050044,
+    "tiers": {
+      "UD-IQ1_S": {
+        "ppl": 19.002510173848098,
+        "ppl_change_percent": -1.0054609169170738
+      },
+      "UD-Q2_K_XL": {
+        "ppl": 18.27776478187509,
+        "ppl_change_percent": -4.781058739235024
+      }
+    }
+  },
+  "compact_table_projection": {
+    "source": {
+      "file": "qwen4_blind_2026_12_14.json",
+      "sha256": "7556144ac9bd9605567743300a150984e1c0cceee9f3d7982580261225bda830"
+    },
+    "target_bytes": 12000000000,
+    "published_body_bytes": 9273238624,
+    "published_table_bytes": 2721215557,
+    "published_overhead_bytes": 328,
+    "first_shard_plus_compact_table_and_overhead_bytes": {
+      "UD-IQ1_S": 12473292269,
+      "UD-IQ1_M": 13547034093,
+      "UD-IQ2_XXS": 14597740013,
+      "UD-IQ2_XS": 15675323885,
+      "UD-IQ2_S": 16741291501,
+      "UD-IQ2_M": 17813951981,
+      "UD-Q2_K_XL": 18882754029,
+      "UD-IQ3_XXS": 19936179693,
+      "UD-IQ3_S": 21010150893,
+      "UD-Q3_K_XL": 22081959405,
+      "UD-IQ4_XS": 23237498349,
+      "UD-IQ4_NL": 24302982637,
+      "UD-Q4_K_S": 25376724461,
+      "UD-Q4_K_M": 26385544685,
+      "UD-Q4_K_XL": 27440322029,
+      "UD-Q5_K_S": 28619421677,
+      "UD-Q5_K_M": 29739038701,
+      "UD-Q5_K_XL": 30559852525,
+      "UD-Q6_K": 31908197869,
+      "UD-Q6_K_XL": 33172215277,
+      "UD-Q8_K_XL": 43251385837
+    }
+  },
+  "accuracy_plateau_all": {
+    "peak_accuracy_percent": 95.3,
+    "smallest_within_pp_of_peak": {
+      "0": "UD-Q5_K_S",
+      "0.1": "UD-IQ4_XS",
+      "0.25": "UD-IQ4_XS",
+      "0.5": "UD-Q2_K_XL",
+      "1.0": "UD-IQ2_S"
+    }
+  },
+  "accuracy_plateau_xl": {
+    "peak_accuracy_percent": 95.0,
+    "smallest_within_pp_of_peak": {
+      "0": "UD-Q4_K_XL",
+      "0.1": "UD-Q4_K_XL",
+      "0.25": "UD-Q2_K_XL",
+      "0.5": "UD-Q2_K_XL",
+      "1.0": "UD-Q2_K_XL"
+    }
+  },
+  "xl_steps": [
+    {
+      "from": "UD-Q2_K_XL",
+      "to": "UD-Q3_K_XL",
+      "extra_bytes": 3199205376,
+      "extra_first_shard_bytes": 3199205376,
+      "extra_ple_bytes": 0,
+      "same_ple": true,
+      "accuracy_change_pp": -0.8,
+      "top1_change_pp": 2.41,
+      "mean_kl_reduction_percent": 38.69
+    },
+    {
+      "from": "UD-Q3_K_XL",
+      "to": "UD-Q4_K_XL",
+      "extra_bytes": 5358362624,
+      "extra_first_shard_bytes": 5358362624,
+      "extra_ple_bytes": 0,
+      "same_ple": true,
+      "accuracy_change_pp": 1.0,
+      "top1_change_pp": 1.81,
+      "mean_kl_reduction_percent": 34.09
+    },
+    {
+      "from": "UD-Q4_K_XL",
+      "to": "UD-Q5_K_XL",
+      "extra_bytes": 6959616512,
+      "extra_first_shard_bytes": 3119530496,
+      "extra_ple_bytes": 3840086016,
+      "same_ple": false,
+      "accuracy_change_pp": 0.0,
+      "top1_change_pp": 1.0,
+      "mean_kl_reduction_percent": 25.87
+    },
+    {
+      "from": "UD-Q5_K_XL",
+      "to": "UD-Q6_K_XL",
+      "extra_bytes": 9012506112,
+      "extra_first_shard_bytes": 2612362752,
+      "extra_ple_bytes": 6400143360,
+      "same_ple": false,
+      "accuracy_change_pp": -0.1,
+      "top1_change_pp": 0.32,
+      "mean_kl_reduction_percent": 11.15
+    },
+    {
+      "from": "UD-Q6_K_XL",
+      "to": "UD-Q8_K_XL",
+      "extra_bytes": 10079170560,
+      "extra_first_shard_bytes": 10079170560,
+      "extra_ple_bytes": 0,
+      "same_ple": true,
+      "accuracy_change_pp": -0.1,
+      "top1_change_pp": 0.97,
+      "mean_kl_reduction_percent": 30.77
+    }
+  ],
+  "q4_to_q6": {
+    "from": "UD-Q4_K_XL",
+    "to": "UD-Q6_K_XL",
+    "extra_bytes": 15972122624,
+    "extra_first_shard_bytes": 5731893248,
+    "extra_ple_bytes": 10240229376,
+    "same_ple": false,
+    "accuracy_change_pp": -0.1,
+    "top1_change_pp": 1.32,
+    "mean_kl_reduction_percent": 34.13
+  }
+}
