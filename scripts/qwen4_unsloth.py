@@ -21,8 +21,8 @@ from pathlib import Path
 
 import torch
 from safetensors.torch import load_file, save_file
-from torch.nn import functional as F
 
+from scripts import qwen4_windows as windows
 from scripts.optimise_qwen4_prefix import sha, write
 from scripts.qwen4_full_metrics import _paired
 from scripts.qwen4_router_inputs import TOKENIZER
@@ -38,7 +38,7 @@ LOCK = "01f5eb617c906fe824b70df337a467c1373e5aacf6df153d15193999c85099a9"
 TEACHER = "05146b7598eadafebe30460c65d582e028254a9691f4de44614067d2af5b9cba"
 EXTRA = "815e153fc692a476986631e95abd32e255e7163846f9487fde133321fdf1b466"
 VOCAB_MAP = "b7f4906b5bf6a845baf3f41fdcdcd70f0f2f234eb702aabb830ce1536604e5d6"
-DOCS, WIDTH, VOCAB = 8, 128, 248320
+DOCS, WIDTH, VOCAB = 8, windows.WIDTH, windows.VOCAB
 
 
 def _reference(path):
@@ -172,31 +172,11 @@ def _build(output, llama, ggml):
     }
 
 
-class NoNativeLogits(RuntimeError):
-    """The bridge closed its output before returning any logits."""
+NoNativeLogits = windows.NoNativeLogits
 
 
 def _losses(stream, ids, *, observe=None):
-    """Read only a single document of raw logits at a time, then score in FP32."""
-    logits = torch.empty((WIDTH - 1, VOCAB), dtype=torch.float32)
-    buf = memoryview(logits.numpy()).cast("B")
-    losses = []
-    for i, row in enumerate(ids):
-        received = stream.readinto(buf)
-        if i == 0 and received == 0:
-            raise NoNativeLogits("Missing native logits for document 0. See native.log")
-        if received != len(buf):
-            raise RuntimeError(f"Missing native logits for document {i}. See native.log")
-        nll = F.cross_entropy(logits, row[1:], reduction="none")
-        if not torch.isfinite(nll).all():
-            raise RuntimeError("Non-finite candidate NLL")
-        losses.append(nll)
-        if observe is not None:
-            observe(logits)
-        print(f"Document {i + 1}/{len(ids)} NLL {nll.mean().item():.6f}", flush=True)
-    if stream.read(1):
-        raise RuntimeError("Extra native logits")
-    return torch.stack(losses)
+    return windows._losses(stream, ids, observe=observe, width=WIDTH, vocab=VOCAB)
 
 
 def run(args):

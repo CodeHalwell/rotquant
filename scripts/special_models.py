@@ -18,7 +18,7 @@ from rotquant.adviser import advise
 from rotquant.sdk import _object
 from rotquant.special_eval import evaluate, image_paths
 from rotquant.special_experts import pack_experts, restore_experts, routing_drift
-from rotquant.special_sources import CLEF, INKLING, SOURCES, digest, inspect_source
+from rotquant.special_sources import CLEF, INKLING, INKLING_BASE, SOURCES, digest, inspect_source
 
 
 def _recipe(recipe, bits):
@@ -30,7 +30,7 @@ def _recipe(recipe, bits):
     if not isinstance(value, dict) or not isinstance(value.get("model"), str):
         raise TypeError("Expected a specialist model recipe")
     keys = {"format", "model", "revision", "bits", "maximum_input_tokens"}
-    if value.get("model") == INKLING:
+    if value.get("model") in (INKLING, INKLING_BASE):
         keys.update(("core_bits", "max_new_tokens"))
     if (
         value.keys() != keys
@@ -49,6 +49,27 @@ def _recipe(recipe, bits):
         ):
             raise ValueError(f"Invalid {key}")
     return value
+
+
+def _inkling_base_plan(layout, recipe):
+    """Size the planned expert codes once per physical layer, even for repeated layers."""
+    count = layout["unique_layers"]
+    repeated = layout["core_end"] - layout["core_start"]
+    per_layer = layout["expert_parameters"] // count
+    bits = repeated * recipe["core_bits"] + (count - repeated) * recipe["bits"]
+    codes = per_layer * bits // 8
+    # Both input widths in this pinned layout are multiples of the 128-value group.
+    scales = layout["expert_parameters"] // 128
+    protected = layout["source_tensor_bytes"] - layout["expert_source_bytes"]
+    return {
+        "inspection_only": True,
+        "expert_code_bytes": codes,
+        "expert_scale_code_bytes": scales,
+        "protected_tensor_bytes": protected,
+        "tensor_lower_bound_bytes": protected + codes + scales,
+        "excludes": ["rotation signs", "secondary scales", "codebooks", "headers", "side files"],
+        "next_step": "Validate raw completion scoring against the base checkpoint.",
+    }
 
 
 def _records(path):
@@ -309,6 +330,10 @@ def run_recipe(
     if type(rounds) is not int or not 1 <= rounds <= 16 or (stage == "inspect" and rounds != 1):
         raise ValueError("Expected one inspection or 1 to 16 experiment rounds")
     recipe = _recipe(recipe, bits)
+    if recipe["model"] == INKLING_BASE and stage != "inspect":
+        raise ValueError(
+            "Inkling Base supports inspection only. Experiments need raw completion scoring."
+        )
     root, destination = Path(source).expanduser().resolve(), Path(output).expanduser().resolve()
     if destination.is_relative_to(root):
         raise ValueError("Keep outputs outside the original source")
@@ -339,6 +364,8 @@ def run_recipe(
             )
         report["layout"] = inspect_source(recipe, root, verify=stage == "experiment")
         if stage == "inspect":
+            if recipe["model"] == INKLING_BASE:
+                report["plan"] = _inkling_base_plan(report["layout"], recipe)
             report["status"] = "metadata_only"
             return report
         import transformers

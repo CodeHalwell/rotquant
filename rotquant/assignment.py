@@ -32,7 +32,7 @@ def status(root: Path, wait_seconds: int = 0) -> dict:
     until = time.monotonic() + wait_seconds
     while True:
         state = json.loads(path.read_bytes())
-        if state.get("state") in {"completed", "failed", "cancelled"} or time.monotonic() >= until:
+        if state.get("state") not in {"assigned", "running"} or time.monotonic() >= until:
             return state
         time.sleep(0.25)
 
@@ -49,7 +49,11 @@ def serve(root: Path):
 
     @server.tool()
     def study_status(wait_seconds: int = 0) -> dict:
-        """Read development metrics and status. No confirmation labels or scores are returned."""
+        """Poll while assigned or running. Detached means the remote outcome is unknown.
+
+        Other terminal states are completed, failed, cancelled and budget_exhausted.
+        Only development measurements are returned. Selection increases are fractions.
+        """
         return status(root, wait_seconds)
 
     server.run(transport="stdio")

@@ -79,6 +79,10 @@ def parser():
     cmd.add_argument("--holdout-ledger", type=Path, help="shared SQLite document history (default inside cache)")
     cmd.add_argument("--regression-only", action="store_true", help="replay known documents without qualification")
     cmd.add_argument("--teacher-top-k", type=int, default=defaults.teacher_top_k)
+    cmd.add_argument(
+        "--repetition-tokens", type=int,
+        help="coding probe cap per prompt (auto 256 on non-smoke contexts >=256, 0 disables)",
+    )
     cmd.add_argument("--max-teacher-kl", type=float, help="maximum pooled teacher-to-export KL, nats")
     cmd.add_argument("--min-top1-agreement", type=_fraction, help="minimum top-1 agreement with the teacher")
     cmd.add_argument("--max-cache-kl", type=float, default=defaults.max_cache_kl, help="maximum dense-to-packed cache KL, nats")
@@ -238,7 +242,7 @@ def main(argv=None):
         print(f"rotquant failed · {exc}", file=sys.stderr)
         return 1
     summary = {"status": report["status"], "report": str(output / "report.json")}
-    for key in ("holdout", "paired_quality", "fidelity", "cache_fidelity", "agent"):
+    for key in ("holdout", "paired_quality", "fidelity", "cache_fidelity", "repetition", "agent"):
         if key in report:
             summary[key] = report[key]
     if "plan" in report:

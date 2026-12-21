@@ -15,7 +15,7 @@ from rotquant.special_experts import (
     routing_drift,
     trace_routes,
 )
-from rotquant.special_sources import CLEF, INKLING, _describe, digest
+from rotquant.special_sources import CLEF, INKLING, INKLING_BASE, SOURCES, _describe, digest
 from scripts import special_models as cli
 
 RECIPES = Path(__file__).resolve().parents[1] / "recipes"
@@ -38,7 +38,8 @@ def _layout(loop):
     }
 
 
-def test_mixed_metadata():
+@pytest.mark.parametrize("model", [INKLING, INKLING_BASE])
+def test_mixed_metadata(model):
     text = {
         "num_hidden_layers": 2,
         "hidden_size": 128,
@@ -59,13 +60,65 @@ def test_mixed_metadata():
         for part in (["", "_scale"] + ([] if i else ["_amax", "_outer_scale_denominator"]))
     ]
     index = {"weight_map": dict.fromkeys(names, "layer"), "metadata": {"total_size": 2_000_000}}
-    info = _describe(INKLING, cfg, index)
+    info = _describe(model, cfg, index)
     assert info["applications"] == 4
     assert info["expert_source_formats"] == ["NVFP4", "MXFP8"]
     assert info["expert_source_bytes"] == 196608 * (9 / 16 + 33 / 32) + 40
     del index["weight_map"][names[-1]]
     with pytest.raises(ValueError, match="coverage"):
-        _describe(INKLING, cfg, index)
+        _describe(model, cfg, index)
+
+
+def test_inkling_base_is_separately_pinned(tmp_path):
+    path = RECIPES / "inkling-2-mini-base.json"
+    recipe = cli._recipe(path, 1)
+    base, chat = SOURCES[INKLING_BASE], SOURCES[INKLING]
+    assert recipe["model"] == INKLING_BASE and recipe["revision"] == base.revision
+    assert recipe["bits"] == recipe["core_bits"] == 1
+    assert "chat_template.jinja" not in base.extras
+    assert base.index_sha == chat.index_sha
+    assert base.config_sha != chat.config_sha and base.tree_sha != chat.tree_sha
+    with pytest.raises(ValueError, match="revision"):
+        cli.inspect_source({**recipe, "revision": chat.revision}, tmp_path)
+
+
+@pytest.mark.parametrize(("bits", "floor"), [(None, 14_748_275_712), (1, 7_104_156_672)])
+def test_inkling_base_plan_counts_shared_weights_once(bits, floor, tmp_path, monkeypatch):
+    layout = {
+        "unique_layers": 24,
+        "applications": 48,
+        "core_start": 6,
+        "core_end": 18,
+        "expert_parameters": 24_461_180_928,
+        "source_tensor_bytes": 19_525_870_752,
+        "expert_source_bytes": 15_670_464_672,
+    }
+    monkeypatch.setattr(cli, "inspect_source", lambda *a, **kw: layout)
+    report = cli.run_recipe(
+        RECIPES / "inkling-2-mini-base.json",
+        source=tmp_path / "source",
+        output=tmp_path / "plan",
+        bits=bits,
+    )
+    assert report["status"] == "metadata_only" and not report["qualified"]
+    assert report["plan"]["tensor_lower_bound_bytes"] == floor
+    assert report["plan"]["protected_tensor_bytes"] == 3_855_406_080
+    assert report["plan"]["expert_scale_code_bytes"] == 191_102_976
+
+
+@pytest.mark.parametrize("rounds", [1, 3])
+def test_inkling_base_is_inspection_only(rounds, tmp_path):
+    with pytest.raises(ValueError, match="inspection only"):
+        cli.run_recipe(
+            RECIPES / "inkling-2-mini-base.json",
+            source=tmp_path / "missing",
+            output=tmp_path / "trial",
+            stage="experiment",
+            prompts=tmp_path / "dev.jsonl",
+            device="cpu",
+            rounds=rounds,
+        )
+    assert not (tmp_path / "trial").exists()
 
 
 def test_clef_typed_and_ordered():

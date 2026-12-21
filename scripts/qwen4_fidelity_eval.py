@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 import tempfile
 import time
-import zlib
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -24,42 +22,11 @@ from scripts import qwen4_recovery_eval as ev
 from scripts import qwen4_unseen as unseen
 from scripts.optimise_qwen4_prefix import sha, write
 from scripts.qwen4_confirm import _digest
+from scripts.qwen4_fresh_windows import windows as _windows
 
 _FORMAT = "qwen4-fresh-fidelity-v1"
 _DOCS = blind.DOCUMENTS["final"]
 _SOURCE = ev.ref.speed.SOURCE
-
-
-def _windows(args):
-    """Rebuild the earlier blind split using full, pre-truncation spans as exclusions."""
-    shard = re.fullmatch(r"c4-train\.(\d{5})-of-01024.json.gz", args.prefix.name)
-    if not shard or not 517 <= int(shard[1]) < 1024:
-        raise ValueError("Expected a new English C4 shard after 00516")
-    if args.prefix.stat().st_size != 8 << 20 or sha(args.prefix) != args.prefix_sha256:
-        raise ValueError("Wrong C4 prefix length or digest")
-    state = blind._history(args.inputs, args.tokenizer, args.previous, args.held, None)
-    _, train_urls, train_spans = blind._training(args.held, state[1])
-    data = blind._data()
-    for split in blind.DOCUMENTS:
-        rows, _ = blind._select(
-            split, data._prefix(args.held, split), state, train_urls, train_spans
-        )
-        data._validate(rows, split)
-    prior = [_digest(ids[: data.WIDTH]) for ids in state[2].values()]
-    text = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(args.prefix.read_bytes())
-    lines = text.split(b"\n")[:-1]
-    rows, rejected = blind._select("final", lines, state, train_urls, train_spans, first=0)
-    return rows, {
-        "dataset": "allenai/c4",
-        "revision": data.base.fresh.C4_REVISION,
-        "shard": "en/" + args.prefix.name,
-        "prefix_sha256": args.prefix_sha256,
-        "previous_blind_sha256": blind.RECORDS,
-        "frequency_training": blind.TRAIN,
-        "rejected": rejected,
-        "prior_windows": prior,
-        "document_keys": [_digest(json.loads(lines[r["row"]])["url"]) for r in rows],
-    }
 
 
 def _deployment(args, digest):

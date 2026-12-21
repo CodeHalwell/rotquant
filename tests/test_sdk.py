@@ -67,6 +67,7 @@ def test_cli_plan_stops_and_records_the_original_recipe(tmp_path, monkeypatch, c
     assert cli.main([*args, "--plan-only"]) == 0
     planned = json.loads(capsys.readouterr().out)
     assert planned["status"] == "planned" and not planned["qualified"]
+    assert planned["plan"]["budget_conflicts"] == planned["budget_conflicts"] == ["too large"]
     first = Path(planned["output_dir"])
     assert (first / "recipe.json").read_bytes() == source.read_bytes()
     assert json.loads((first / "summary.json").read_text()) == planned
@@ -75,8 +76,47 @@ def test_cli_plan_stops_and_records_the_original_recipe(tmp_path, monkeypatch, c
     assert cli.main([*args, "--data", str(data)]) == 2
     rejected = json.loads(capsys.readouterr().out)
     assert rejected["reason"] == "too large" and "model" not in rejected
+    assert "plan" not in rejected
     assert rejected["output_dir"] != str(first)
     assert json.loads((first / "summary.json").read_text()) == planned
+
+
+def test_offline_inspection_inlines_studio_plan_without_weights(tmp_path, capsys):
+    hf = pytest.importorskip("transformers")
+    source = tmp_path / "source"
+    hf.LlamaConfig(
+        vocab_size=64,
+        hidden_size=32,
+        intermediate_size=64,
+        num_hidden_layers=1,
+        num_attention_heads=4,
+        num_key_value_heads=2,
+        max_position_embeddings=128,
+        tie_word_embeddings=True,
+    ).save_pretrained(source)
+    recipe = tmp_path / "recipe.json"
+    recipe.write_text(
+        json.dumps(
+            {
+                "format": sdk.FORMAT,
+                "model": "./source",
+                "offline": True,
+                "settings": {"bits": [4, 6], "context_length": 128},
+            }
+        )
+    )
+    assert cli.main(["recipe", str(recipe), "--plan-only"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == "planned" and result["qualified"] is False
+    plan = result["plan"]
+    assert plan["architecture"] == "LlamaForCausalLM"
+    assert set(plan["per_bit"]) == {"4", "6"}
+    assert plan["per_bit"]["4"]["tensor_bytes"] < plan["per_bit"]["6"]["tensor_bytes"]
+    assert plan["minimum_serving_bytes"] == result["minimum_serving_bytes"]
+    assert plan["estimate_min_disk_bytes"] > 0
+    assert plan["source_bytes"] is None
+    assert json.loads(Path(result["report"]).read_bytes())["plan"] == plan
+    assert sdk.run_recipe(recipe, plan_only=True)["plan"] == plan
 
 
 def test_pin_planned_revision_and_share_time_budget(tmp_path, monkeypatch):

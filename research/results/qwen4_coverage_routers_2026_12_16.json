@@ -1,0 +1,125 @@
+{
+  "format": "qwen4-coverage-router-identity-v1",
+  "ranking_sha256": "6798a759eb0c749d8e721fa1bc61f9af7cc7c28b360a3d9d7e28e12b2158f0e1",
+  "method": "SHA-256 of decoded gate.weight BF16 bytes compared with original Qwen inventory for each layer",
+  "source": "5754d54108838c66e904365697f25be902e804ec4d08b5725efd4df336cfe4cc",
+  "models": {
+    "fine": {
+      "manifest_sha256": "5b68b915d870df9d34e550d21ccf0bd6796b0ef01646e105f3d2b1febe7ff654",
+      "matched": 40,
+      "mismatched_layers": [],
+      "router_multipliers": [
+        0.85,
+        0.85
+      ]
+    },
+    "balance": {
+      "manifest_sha256": "2db549dd412cf821e679c944adb3e68536d77b9f12410547fff12eefeb8f0de0",
+      "matched": 40,
+      "mismatched_layers": [],
+      "router_multipliers": [
+        0.85,
+        0.85
+      ]
+    },
+    "combined": {
+      "manifest_sha256": "427c48a38d00f69601c36b8b938c0362b62e88ce51270480ad82457f3c1176bb",
+      "matched": 40,
+      "mismatched_layers": [],
+      "router_multipliers": [
+        0.85,
+        0.85
+      ]
+    },
+    "consensus": {
+      "manifest_sha256": "2f67de135c7d1558797dd49c90bd0e466f4d565b84508cf0ea01c2334d3db734",
+      "matched": 40,
+      "mismatched_layers": [],
+      "router_multipliers": [
+        0.85,
+        0.85
+      ]
+    },
+    "early": {
+      "manifest_sha256": "96fb06a0dfc606f9b2112d4caace5694eec6a666e61144e971bed5e0dbe5f1ec",
+      "matched": 40,
+      "mismatched_layers": [],
+      "router_multipliers": [
+        0.85,
+        0.85
+      ]
+    },
+    "late": {
+      "manifest_sha256": "24a6579b0c2cb1b419cdaa434c0a17d0ae0f5c3e29f0de12709aad582f27886f",
+      "matched": 40,
+      "mismatched_layers": [],
+      "router_multipliers": [
+        0.85,
+        0.85
+      ]
+    },
+    "mix": {
+      "manifest_sha256": "d1eee1b4b7fd091fa62aa37aac26aef3e604f270fb1b2e00bc26cd7248892b00",
+      "matched": 40,
+      "mismatched_layers": [],
+      "router_multipliers": [
+        0.85,
+        0.85
+      ]
+    },
+    "strict": {
+      "manifest_sha256": "491af7f6603753714441ee8c3c4088ff78dc581c348db560edd027871ffd24ab",
+      "matched": 40,
+      "mismatched_layers": [],
+      "router_multipliers": [
+        0.85,
+        0.85
+      ]
+    },
+    "strong": {
+      "manifest_sha256": "36c21b57d8fe94444501fdb769862f83db238e19c480adb5492b56ccae8a2536",
+      "matched": 40,
+      "mismatched_layers": [],
+      "router_multipliers": [
+        0.85,
+        0.85
+      ]
+    },
+    "wide-strong": {
+      "manifest_sha256": "710c704116712ad70fb09789d8f7d51e0cad8401730b0fe5786f6dcc50cafb80",
+      "matched": 40,
+      "mismatched_layers": [],
+      "router_multipliers": [
+        0.85,
+        0.85
+      ]
+    },
+    "wider": {
+      "manifest_sha256": "df74ae98a717f934ebf3d67182b851a0aa4568d90d7617319eb0e2ae1d989df7",
+      "matched": 40,
+      "mismatched_layers": [],
+      "router_multipliers": [
+        0.85,
+        0.85
+      ]
+    },
+    "head": {
+      "manifest_sha256": "c17afa5532d4fb6cf5b5ff37287d870ae47aec0d14317a199bfd5414b32e3b1a",
+      "matched": 40,
+      "mismatched_layers": [],
+      "router_multipliers": [
+        0.85,
+        0.85
+      ]
+    },
+    "q4": {
+      "manifest_sha256": "12ff3d4de1b373c2b80a269f93d281b9a8e3b6ac79005c6ec9a107e7bbfedeec",
+      "matched": 40,
+      "mismatched_layers": [],
+      "router_multipliers": [
+        0.85,
+        0.85
+      ]
+    }
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "format": "qwen4-head-distill-v1",
+  "parent_sha256": "3118aaf96126ef05f11529389816c7961ca64ab23d9f2355928d82b0e4871c22",
+  "teacher_sha256": "5754d54108838c66e904365697f25be902e804ec4d08b5725efd4df336cfe4cc",
+  "ggml_sha256": "d482b4c56a9a7f64d2bfad5ec6a2615247c45d33c2977fe2ca5a992d525e0714",
+  "artifact_bytes": 11994454509,
+  "train_sha256": "16b9b6d3696a5b3038ea94b5fdd8bc71f99bbb90f8485847388b9bd207064562",
+  "dev_sha256": "0bc812d48468f846d3c97627a30edced80cd2c35758d29a5b48e593d5061b936",
+  "excluded_dev_row": 4130,
+  "check_dev_sha256": "5d1fe4337290480ce2ce42b214b0fd4d0c4e40200b82e31deb5e6d809822d588",
+  "train_targets": 8128,
+  "selection": {
+    "release": {
+      "documents": 31,
+      "nll": 2.806937685545242,
+      "ppl": 16.55913122868896,
+      "ppl_vs_teacher_percent": -0.19801529744865876,
+      "kl": 0.3609792454365954,
+      "top1": 0.7330454660909321
+    },
+    "teacher100": {
+      "documents": 31,
+      "nll": 2.8091941375375677,
+      "ppl": 16.59653830110091,
+      "ppl_vs_teacher_percent": 0.027437355656527853,
+      "kl": 0.3543347215654732,
+      "top1": 0.7360934721869443
+    },
+    "teacher100-half": {
+      "documents": 31,
+      "nll": 2.8076418329541863,
+      "ppl": 16.570795404205544,
+      "ppl_vs_teacher_percent": -0.12771524061611486,
+      "kl": 0.35723289569160527,
+      "top1": 0.7345694691389382
+    },
+    "teacher50": {
+      "documents": 31,
+      "nll": 2.8091838271960676,
+      "ppl": 16.596367186005434,
+      "ppl_vs_teacher_percent": 0.026406043934606403,
+      "kl": 0.3544248803430637,
+      "top1": 0.7358394716789433
+    },
+    "teacher50-half": {
+      "documents": 31,
+      "nll": 2.807642907293209,
+      "ppl": 16.570813206867246,
+      "ppl_vs_teacher_percent": -0.12760794386568178,
+      "kl": 0.3572841799254636,
+      "top1": 0.7343154686309372
+    },
+    "teacher25": {
+      "documents": 31,
+      "nll": 2.8077243012954365,
+      "ppl": 16.57216202656649,
+      "ppl_vs_teacher_percent": -0.11947859932874257,
+      "kl": 0.35738866548747317,
+      "top1": 0.7350774701549402
+    },
+    "teacher25-half": {
+      "documents": 31,
+      "nll": 2.807224391876805,
+      "ppl": 16.563879517107058,
+      "ppl_vs_teacher_percent": -0.16939733425229306,
+      "kl": 0.3590773509882406,
+      "top1": 0.7330454660909321
+    },
+    "bias1": {
+      "documents": 31,
+      "nll": 2.8087894685551342,
+      "ppl": 16.58982355555094,
+      "ppl_vs_teacher_percent": -0.01303245664246935,
+      "kl": 0.36125519527521094,
+      "top1": 0.7332994665989331
+    },
+    "joint1": {
+      "documents": 31,
+      "nll": 2.8098878407518226,
+      "ppl": 16.608055367316958,
+      "ppl_vs_teacher_percent": 0.0968507838393289,
+      "kl": 0.3579532906221224,
+      "top1": 0.7340614681229362
+    },
+    "bias8": {
+      "documents": 31,
+      "nll": 2.8073451693671108,
+      "ppl": 16.565880181720054,
+      "ppl_vs_teacher_percent": -0.15733931645270108,
+      "kl": 0.35951790686096896,
+      "top1": 0.7340614681229362
+    },
+    "joint8": {
+      "documents": 31,
+      "nll": 2.8083517093548775,
+      "ppl": 16.58256279700674,
+      "ppl_vs_teacher_percent": -0.05679309258101253,
+      "kl": 0.35612416537368713,
+      "top1": 0.7353314706629414
+    },
+    "bias64": {
+      "documents": 31,
+      "nll": 2.8069588784559834,
+      "ppl": 16.55948216859775,
+      "ppl_vs_teacher_percent": -0.19590018048237667,
+      "kl": 0.36010894451097125,
+      "top1": 0.7348234696469391
+    },
+    "joint64": {
+      "documents": 31,
+      "nll": 2.8077849615506913,
+      "ppl": 16.57316732863578,
+      "ppl_vs_teacher_percent": -0.11341963763836561,
+      "kl": 0.35653474292533005,
+      "top1": 0.7353314706629412
+    }
+  },
+  "selected": "release",
+  "selection_rule": "lowest full KL among lower NLL, lower KL and non-decreasing top1",
+  "selection_sha256": "de55b86a2a1eecb64f9ac8aa2f312fa8a493c7f1bf1fedd5166275b79e6d8236",
+  "check": null,
+  "development_pass": false,
+  "cache_sha256": "7ec195a424c921854cf9cf36cdebcdf6ac4fa43cc5def0be7551f17eaad2f078",
+  "role": "development only",
+  "kl_definition": "KL(teacher || student), full vocabulary, nats, temperature 1",
+  "device": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "elapsed_seconds": 1573.6274473039994,
+  "peak_allocated_bytes": 6152340480,
+  "peak_reserved_bytes": 8885633024
+}

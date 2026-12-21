@@ -180,6 +180,22 @@ def test_serve_verifies_before_exec_and_clears_conflicting_environment(inputs, m
         hybrid.serve(model, lock["manifest_sha256"], executable, 8091, "hybrid", decode_threads=0)
 
 
+def test_studio_enables_buffer_reports_only_on_request(inputs, tmp_path, monkeypatch):
+    digest = hybrid.seal(**inputs)["manifest_sha256"]
+    server = tmp_path / "server"
+    server.touch(mode=0o700)
+    calls = []
+    monkeypatch.setattr(hybrid.os, "execve", lambda *args: calls.append(args))
+    args = (inputs["model"], digest, server, 8125, "local")
+    monkeypatch.delenv("ROTQUANT_STUDIO_MEMORY_LOG", raising=False)
+    hybrid.serve(*args)
+    assert "--verbosity" not in calls[0][1]
+    monkeypatch.setenv("ROTQUANT_STUDIO_MEMORY_LOG", "1")
+    hybrid.serve(*args)
+    argv = calls[1][1]
+    assert argv[argv.index("--verbosity") + 1] == "4"
+
+
 def test_context_override_keeps_reasoning_budget(inputs, tmp_path, monkeypatch):
     digest = hybrid.seal(**inputs)["manifest_sha256"]
     server = tmp_path / "server"

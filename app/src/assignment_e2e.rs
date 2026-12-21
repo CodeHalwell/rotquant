@@ -76,6 +76,9 @@ fn offline_study() {
     let report = studio.report.expect("study must return a report");
     assert_eq!(report["status"], "development_only");
     assert_eq!(report["qualified"], false);
+    let task = studio.agent.task.as_ref().unwrap();
+    assert_eq!(task.run.tiers, ["RQ1"]);
+    assert_eq!(run.tiers, ["RQ1", "RQ4"]);
     let trials = report["trials"].as_array().unwrap();
     assert_eq!(trials.len(), 2);
     assert_eq!(trials[0]["widths"], json!({"1": 7}));
@@ -87,6 +90,8 @@ fn offline_study() {
             assert!(trial["bytes"].as_u64().unwrap() > 0);
             assert!(trial["increase"].as_f64().unwrap().is_finite());
             json!({"number":trial["number"],"tier":"RQ1","widths":trial["widths"],
+               "status":trial["status"], "passes_selection":trial["passes_selection"],
+               "within_budget":trial["within_budget"],
                "bytes":trial["bytes"],"selection_increase":trial["increase"]})
         })
         .collect();

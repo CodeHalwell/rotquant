@@ -66,7 +66,7 @@ def request_body(messages, seed, limit, tools):
     return body
 
 
-def parse_stream(events, wall):
+def parse_stream(events, wall, *, require_reasoning=True):
     message = {"role": "assistant", "content": "", "reasoning_content": ""}
     times = []
     first_answer = None
@@ -97,7 +97,7 @@ def parse_stream(events, wall):
                     message[key] += delta.get(key) or ""
     if not ended or not usage or not timing or finish not in ("stop", "length"):
         raise ValueError("Incomplete chat stream")
-    if not message["reasoning_content"].strip():
+    if require_reasoning and not message["reasoning_content"].strip():
         raise ValueError("Expected reasoning in the response")
     n = usage["completion_tokens"]
     sec = timing["predicted_ms"] / 1000
@@ -153,7 +153,7 @@ def aggregate(rows):
     }
 
 
-def run_chat(url, output, label, body):
+def run_chat(url, output, label, body, *, require_reasoning=True):
     data = json.dumps(body).encode()
     req = urllib.request.Request(
         url + "/v1/chat/completions", data=data, headers={"Content-Type": "application/json"}
@@ -172,7 +172,7 @@ def run_chat(url, output, label, body):
                     if pair[1] == "[DONE]":
                         break
         wall = time.monotonic() - start
-    reply, stats = parse_stream(events, wall)
+    reply, stats = parse_stream(events, wall, require_reasoning=require_reasoning)
     stats.update(label=label, request_sha256=hashlib.sha256(data).hexdigest())
     print(
         label,

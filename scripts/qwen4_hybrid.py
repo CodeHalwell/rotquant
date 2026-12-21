@@ -324,6 +324,8 @@ def serve(
         "--device",
         "MTL0",
     ]
+    if env.get("ROTQUANT_STUDIO_MEMORY_LOG") == "1":
+        args.extend(["--verbosity", "4"])
     if decode_threads != 8:
         args.extend(["--threads-batch", "8"])
     if chat_ui is not None:

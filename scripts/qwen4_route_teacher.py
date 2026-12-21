@@ -18,7 +18,7 @@ from scripts import qwen4_fresh as fresh
 from scripts.optimise_qwen4_full import _state
 from scripts.optimise_qwen4_prefix import Original, Source, advance, protected, sha, write
 from scripts.qwen4_full_context import finish
-from scripts.qwen4_small_compare import SOURCE
+from scripts.qwen4_windows import SOURCE
 
 TRAIN = 20
 WIDTH = 128
@@ -41,7 +41,7 @@ def records(folder):
     return fitting, scoring
 
 
-def expanded_source(cache, rows):
+def expanded_source(cache, rows, *, verify_ple=False):
     source = Source(cache)
     if source.digest != SOURCE:
         raise ValueError("Expected the previous Qwen4 text source")
@@ -60,7 +60,7 @@ def expanded_source(cache, rows):
         "ids": ids,
         "embeddings": prep.tensor(cache, inventory[prep.EMBED])[ids],
         "ple_row_ids": ple,
-        "ple_row_weights": prep._rows(cache, inventory, ple),
+        "ple_row_weights": prep._rows(cache, inventory, ple, verify=verify_ple),
     }
     return source
 

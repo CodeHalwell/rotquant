@@ -1,5 +1,6 @@
 //! Process ownership and streaming I/O for RotQuant Studio.
 //! Only poll on the UI thread. Pipes and HTTP probes run on workers.
+use crate::glimmer;
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
@@ -14,9 +15,12 @@ use std::{
 
 #[path = "machine.rs"]
 mod machine;
+mod repetition;
 
 pub const GPUS: [&str; 5] = ["T4", "L4", "A100", "G4", "H100"];
 pub const DRIVE: &str = "/content/drive/MyDrive/rotquant";
+pub const REPETITION_STOP: &str =
+    "Generation stopped after a repeating passage. Retry to get a new reply.";
 
 #[derive(Default, Clone, PartialEq, Eq)]
 pub enum Volume {
@@ -162,6 +166,7 @@ pub enum Event {
     Ready(String),
     Result(Value),
     Storage(Value),
+    Reasoning(String),
     Delta(String),
     Usage(Value),
     Finished(Kind, bool, String),
@@ -404,6 +409,9 @@ impl Endpoint {
     }
 
     fn chat(&self, mut body: Value) -> (Command, Vec<u8>) {
+        if self.alias == glimmer::ALIAS {
+            body = glimmer::request(&body);
+        }
         let mut cmd = Command::new("curl");
         // Ignore .curlrc and ambient proxies. Keep prompts off the process command line.
         cmd.args([
@@ -446,6 +454,15 @@ fn free_port(start: u16) -> io::Result<u16> {
         .port())
 }
 
+pub fn release_digest(model: &str) -> Result<&'static str, String> {
+    // Fixed independently of the selected local folder.
+    match model {
+        "12gb" => Ok("3118aaf96126ef05f11529389816c7961ca64ab23d9f2355928d82b0e4871c22"),
+        "15gb" => Ok("19818dc99372200949b0aa936dbaa129e73aa0d4c5c71a8d4083fbf2d14f8ccb"),
+        _ => Err("Select the published 12gb or 15gb release.".into()),
+    }
+}
+
 fn server_command(
     model: &str,
     endpoint: &Endpoint,
@@ -455,11 +472,7 @@ fn server_command(
 ) -> Result<Command, String> {
     // Mirror scripts.qwen4_chat.RELEASES. Never derive the trusted digest
     // from an unverified checkpoint, even when the user supplies its path.
-    let digest = match model {
-        "12gb" => "3118aaf96126ef05f11529389816c7961ca64ab23d9f2355928d82b0e4871c22",
-        "15gb" => "19818dc99372200949b0aa936dbaa129e73aa0d4c5c71a8d4083fbf2d14f8ccb",
-        _ => return Err("Select the published 12gb or 15gb release.".into()),
-    };
+    let digest = release_digest(model)?;
     let mut cmd = match (local_model, local_server) {
         (Some(folder), Some(server)) => {
             let mut command = Command::new("uv");
@@ -488,7 +501,8 @@ fn server_command(
             command
         }
     };
-    cmd.arg("--ctx-size")
+    cmd.env("ROTQUANT_STUDIO_MEMORY_LOG", "1")
+        .arg("--ctx-size")
         .arg(context.to_string())
         .arg("--port")
         .arg(endpoint.port.to_string());
@@ -549,9 +563,26 @@ fn result(pipe: impl Read, kind: Kind, tx: &SyncSender<Notice>) -> io::Result<()
     )
 }
 
+fn guarded_delta(
+    tx: &SyncSender<Notice>,
+    guard: &mut repetition::Guard,
+    text: &str,
+    event: fn(String) -> Event,
+) -> io::Result<()> {
+    // Preserve the same partial reply even if a server batches the entire loop
+    // into one delta. Never feed the stop explanation into assistant history.
+    if let Some(end) = guard.push(text) {
+        send(tx, event(text[..end].to_owned()))?;
+        return Err(io::Error::other(REPETITION_STOP));
+    }
+    send(tx, event(text.to_owned()))
+}
+
 fn stream(pipe: impl Read, tx: &SyncSender<Notice>, started: Instant) -> io::Result<()> {
     let mut first_delta = None;
     let mut first_answer = None;
+    let mut thinking = repetition::Guard::default();
+    let mut answer = repetition::Guard::default();
     let mut stats = serde_json::Map::new();
     for line in BufReader::new(pipe).lines() {
         let line = line?;
@@ -602,18 +633,19 @@ fn stream(pipe: impl Read, tx: &SyncSender<Notice>, started: Instant) -> io::Res
         }
         let delta = &choice["delta"];
         let now = started.elapsed().as_secs_f64() * 1000.;
-        if delta["reasoning_content"]
-            .as_str()
-            .is_some_and(|s| !s.is_empty())
+        if let Some(text) = ["reasoning_content", "reasoning"]
+            .iter()
+            .find_map(|&key| delta[key].as_str().filter(|v| !v.is_empty()))
         {
             first_delta.get_or_insert(now);
+            guarded_delta(tx, &mut thinking, text, Event::Reasoning)?;
         }
         if let Some(content) = delta["content"].as_str().filter(|v| !v.is_empty()) {
             first_delta.get_or_insert(now);
             if !content.trim().is_empty() {
                 first_answer.get_or_insert(now);
             }
-            send(tx, Event::Delta(content.to_owned()))?;
+            guarded_delta(tx, &mut answer, content, Event::Delta)?;
         }
     }
     Err(io::Error::other("Chat ended before the completion marker."))
@@ -744,6 +776,11 @@ impl Task {
                 Ok(_) if self.stopping.is_some() => (),
                 Ok(Notice::Failed(error)) => {
                     self.error.get_or_insert(error);
+                    if kind == Kind::Chat {
+                        // Close curl's connection even if the server stops writing.
+                        // A manual stop would replace the stream error with "Stopped".
+                        self.signal(true);
+                    }
                 }
                 Ok(Notice::Send(event)) => {
                     if self.colab_client
@@ -809,7 +846,39 @@ impl Drop for Task {
     }
 }
 
+type PendingServer = Receiver<Result<(Command, Endpoint), String>>;
+fn generic_command(server: &Path, path: &Path, context: u32, endpoint: &Endpoint) -> Command {
+    let mut cmd = Command::new(server);
+    for (name, _) in std::env::vars_os() {
+        let key = name.to_string_lossy();
+        if key.starts_with("LLAMA_ARG_") || key.starts_with("RQ4_") {
+            cmd.env_remove(name);
+        }
+    }
+    cmd.arg("--model")
+        .arg(path)
+        .args([
+            "--host",
+            "127.0.0.1",
+            "--cors-origins",
+            "localhost",
+            "--parallel",
+            "1",
+            "--no-warmup",
+            "--verbosity",
+            "4",
+            "--alias",
+        ])
+        .arg(&endpoint.alias)
+        .arg("--ctx-size")
+        .arg(context.to_string())
+        .arg("--port")
+        .arg(endpoint.port.to_string());
+    cmd
+}
+
 pub struct Engine {
+    checking: Option<PendingServer>,
     root: PathBuf,
     machine: machine::Settings,
     tasks: HashMap<Kind, Task>,
@@ -823,6 +892,7 @@ impl Engine {
     pub fn new(root: PathBuf) -> Self {
         Self {
             root,
+            checking: None,
             machine: machine::Settings::load(),
             tasks: HashMap::new(),
             endpoint: None,
@@ -833,7 +903,7 @@ impl Engine {
     }
 
     pub fn active(&self, kind: Kind) -> bool {
-        self.tasks.contains_key(&kind)
+        (kind == Kind::Server && self.checking.is_some()) || self.tasks.contains_key(&kind)
     }
     pub fn ready(&self) -> bool {
         self.ready
@@ -842,7 +912,66 @@ impl Engine {
         self.machine.show(ui, &self.root);
     }
     pub fn launch_hint(&self, model: &str) -> &'static str {
+        if model == glimmer::ID {
+            return "Native Metal · 7.7 MB hidden-state draft. Auto-detect the local checkpoint or choose a folder in System.";
+        }
+        if crate::library::valid_id(model) {
+            return "Studio checks the local GGUF and starts llama-server with its model template.";
+        }
         self.machine.launch_hint(model)
+    }
+
+    pub fn local_model(&self, release: &str) -> Result<(), String> {
+        if release == glimmer::ID {
+            self.machine.glimmer_folder(&self.root)?;
+            return Ok(());
+        }
+        if crate::library::valid_id(release) {
+            self.machine.generic_server(&self.root)?;
+            return Ok(());
+        }
+        let (folder, server) = self.machine.selected(&self.root, release)?;
+        if folder.is_none() || server.is_none() {
+            return Err(
+                "Select the local checkpoints and a patched server in System first.".into(),
+            );
+        }
+        Ok(())
+    }
+
+    pub fn start_gguf(
+        &mut self,
+        entry: &crate::library::Entry,
+        context: u32,
+    ) -> Result<(), String> {
+        if self.active(Kind::Server) || self.active(Kind::Chat) {
+            return Err("Unload the current model before switching.".into());
+        }
+        if !crate::library::valid_id(&entry.id)
+            || !(1..=131_072).contains(&context)
+            || entry.info.context.is_some_and(|max| context > max)
+        {
+            return Err("Check the model identity and native context length.".into());
+        }
+        let server = self.machine.generic_server(&self.root)?;
+        let entry = entry.clone();
+        let (tx, rx) = mpsc::channel();
+        thread::spawn(move || {
+            let _ = tx.send(entry.verified_path().and_then(|path| {
+                let port =
+                    free_port(8125).map_err(|e| format!("Cannot bind local server ({e})"))?;
+                let endpoint = Endpoint {
+                    alias: format!("rotquant-{}", entry.id),
+                    port,
+                };
+                Ok((
+                    generic_command(&server, &path, context, &endpoint),
+                    endpoint,
+                ))
+            }));
+        });
+        self.checking = Some(rx);
+        Ok(())
     }
 
     fn launch(&mut self, kind: Kind, cmd: Command, input: Option<Vec<u8>>) -> Result<(), String> {
@@ -868,6 +997,54 @@ impl Engine {
 
     pub fn receipt(&self) -> Option<&Path> {
         self.tasks.get(&Kind::Job)?.receipt.as_deref()
+    }
+
+    pub fn prepare_example(&mut self) -> Result<(), String> {
+        let mut cmd = Command::new("uv");
+        cmd.args([
+            "run",
+            "--offline",
+            "--no-sync",
+            "python",
+            "-m",
+            "scripts.studio_example",
+        ])
+        .env("HF_HUB_OFFLINE", "1")
+        .env("OMP_NUM_THREADS", "1");
+        self.launch_job(cmd, false)
+    }
+
+    pub fn start_smoke(&mut self, run: &Run) -> Result<(), String> {
+        if run.colab.enabled
+            || run.model.trim().is_empty()
+            || !self.root.join(run.model.trim()).is_dir()
+        {
+            return Err(
+                "Choose a local Transformers model folder for the offline CPU check.".into(),
+            );
+        }
+        let mut cmd = Command::new("uv");
+        cmd.args([
+            "run",
+            "--no-sync",
+            "rotquant",
+            "recipe",
+            "recipes/local-smoke.json",
+            "--smoke",
+            "--offline",
+        ])
+        .arg(format!("--model={}", run.model.trim()))
+        .env("PYTHONUNBUFFERED", "1")
+        .env("HF_HUB_OFFLINE", "1");
+        for (flag, value) in [
+            ("--output-root", &run.output_root),
+            ("--cache-dir", &run.cache_dir),
+        ] {
+            if !value.trim().is_empty() {
+                cmd.arg(format!("{flag}={}", value.trim()));
+            }
+        }
+        self.launch_job(cmd, false)
     }
 
     pub fn start_plan(&mut self, run: &Run) -> Result<(), String> {
@@ -920,6 +1097,18 @@ impl Engine {
     }
 
     pub fn start_server_with_context(&mut self, model: &str, context: u32) -> Result<(), String> {
+        if model == glimmer::ID {
+            let folder = self.machine.glimmer_folder(&self.root)?;
+            let port = free_port(8125).map_err(|e| format!("Cannot bind local server ({e})"))?;
+            let cmd = glimmer::command(&self.root, folder.as_deref(), port, context)?;
+            return self.launch_server(
+                cmd,
+                Endpoint {
+                    alias: glimmer::ALIAS.into(),
+                    port,
+                },
+            );
+        }
         if !matches!(model, "12gb" | "15gb") {
             return Err("Select the published 12gb or 15gb release.".into());
         }
@@ -933,6 +1122,9 @@ impl Engine {
             port,
         };
         let cmd = server_command(model, &endpoint, context, folder, server)?;
+        self.launch_server(cmd, endpoint)
+    }
+    fn launch_server(&mut self, cmd: Command, endpoint: Endpoint) -> Result<(), String> {
         self.launch(Kind::Server, cmd, None)?;
         self.endpoint = Some(endpoint);
         self.ready = false;
@@ -968,6 +1160,11 @@ impl Engine {
             return;
         }
         if kind == Kind::Server {
+            if self.checking.is_some() {
+                let (tx, rx) = mpsc::channel();
+                let _ = tx.send(Err("Stopped".to_owned()));
+                self.checking = Some(rx);
+            }
             self.ready = false;
             self.probe = None;
             self.endpoint = None;
@@ -1010,6 +1207,19 @@ impl Engine {
 
     pub fn poll(&mut self) -> Vec<Event> {
         let mut events = Vec::new();
+        if let Some(checking) = self.checking.take() {
+            match checking.try_recv() {
+                Err(TryRecvError::Empty) => self.checking = Some(checking),
+                result => {
+                    let launch = result
+                        .unwrap_or_else(|_| Err("Model inspection stopped.".into()))
+                        .and_then(|(cmd, endpoint)| self.launch_server(cmd, endpoint));
+                    if let Err(message) = launch {
+                        events.push(Event::Finished(Kind::Server, false, message));
+                    }
+                }
+            }
+        }
         self.tasks
             .retain(|&kind, task| !task.poll(kind, &mut events));
         if self
@@ -1568,16 +1778,19 @@ mod tests {
     }
 
     #[test]
-    fn streamed_usage_and_timing_are_combined_without_reasoning_text() {
+    fn streamed_reasoning_is_separate_from_answers_usage_and_timing() {
         let (tx, rx) = mpsc::sync_channel(8);
         let chunks = concat!(
-            "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"thinking\"}}]}\n",
-            "data: {\"choices\":[{\"delta\":{\"content\":\"answer\"}}],\"usage\":null}\n",
+            "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"thinking\",\"reasoning\":\"duplicate\"}}]}\n",
+            "data: {\"choices\":[{\"delta\":{\"reasoning\":\" more\",\"content\":\"answer\"}}],\"usage\":null}\n",
             "data: {\"timings\":{\"predicted_per_second\":26.75},\"choices\":[]}\n",
             "data: {\"usage\":{\"completion_tokens\":28},\"choices\":[]}\n",
             "data: [DONE]\n"
         );
         stream(chunks.as_bytes(), &tx, Instant::now()).unwrap();
+        drop(tx);
+        assert!(matches!(rx.recv().unwrap(), Notice::Send(Event::Reasoning(s)) if s=="thinking"));
+        assert!(matches!(rx.recv().unwrap(), Notice::Send(Event::Reasoning(s)) if s==" more"));
         assert!(matches!(rx.recv().unwrap(), Notice::Send(Event::Delta(s)) if s=="answer"));
         assert!(
             matches!(rx.recv().unwrap(), Notice::Send(Event::Usage(data))
@@ -1591,11 +1804,92 @@ mod tests {
     }
 
     #[test]
+    fn stream_guard_tracks_thinking_and_answer_separately() {
+        let (tx, rx) = mpsc::sync_channel(16);
+        let phrase = "requests, json, os, asyncio, jwt, ";
+        let line = |field: &str| {
+            let delta = json!({"choices":[{"delta":{(field):phrase.repeat(5)}}]});
+            format!("data: {delta}\n")
+        };
+        let mut chunks = line("reasoning_content") + &line("content");
+        chunks.push_str("data: [DONE]\n");
+        stream(chunks.as_bytes(), &tx, Instant::now()).unwrap();
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Notice::Send(Event::Reasoning(_))
+        ));
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Notice::Send(Event::Delta(_))
+        ));
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Notice::Send(Event::Usage(_))
+        ));
+        assert!(matches!(rx.try_recv().unwrap(), Notice::StreamEnd));
+
+        for field in ["content", "reasoning_content"] {
+            let chunks = line(field).repeat(5) + "data: [DONE]\n";
+            let err = stream(chunks.as_bytes(), &tx, Instant::now()).unwrap_err();
+            assert_eq!(err.to_string(), REPETITION_STOP);
+            let mut captured = String::new();
+            for notice in rx.try_iter() {
+                match notice {
+                    Notice::Send(Event::Reasoning(s)) if field == "reasoning_content" => {
+                        captured.push_str(&s)
+                    }
+                    Notice::Send(Event::Delta(s)) if field == "content" => captured.push_str(&s),
+                    _ => panic!("Interrupted reply must not report completion or usage"),
+                }
+            }
+            assert_eq!(captured, phrase.repeat(8));
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn stream_repetition_closes_a_stalled_client_and_leaves_server_running() {
+        let mut engine = Engine::new(root());
+        engine.launch(Kind::Server, sleeping(), None).unwrap();
+        let line = json!({"choices":[{"delta":{"content":"requests, json, os, asyncio, jwt, ".repeat(32)}}]});
+        let mut stalled = Command::new("sh");
+        stalled.args(["-c", "cat; exec sleep 25"]);
+        engine
+            .launch(
+                Kind::Chat,
+                stalled,
+                Some(format!("data: {line}\n").into_bytes()),
+            )
+            .unwrap();
+        let events = drive(&mut engine, |e| !e.active(Kind::Chat));
+        assert!(matches!(&events[..],
+            [Event::Delta(_), Event::Finished(Kind::Chat, false, reason)]
+            if reason == REPETITION_STOP
+        ));
+        assert!(
+            engine
+                .tasks
+                .get_mut(&Kind::Server)
+                .unwrap()
+                .child
+                .try_wait()
+                .unwrap()
+                .is_none()
+        );
+    }
+
+    #[test]
     fn stream_requires_answer_and_completion_marker() {
         let (tx, rx) = mpsc::sync_channel(8);
         let line = "data: {\"choices\":[{\"delta\":{\"content\":\"partial\"}}]}\n";
         assert!(stream(line.as_bytes(), &tx, Instant::now()).is_err());
-        assert!(matches!(rx.recv().unwrap(),Notice::Send(Event::Delta(x)) if x=="partial"));
+        assert!(matches!(rx.try_recv().unwrap(),Notice::Send(Event::Delta(x)) if x=="partial"));
+        let only_thinking =
+            "data: {\"choices\":[{\"delta\":{\"reasoning\":\"partial\"}}]}\n\ndata: [DONE]\n";
+        let err = stream(only_thinking.as_bytes(), &tx, Instant::now()).unwrap_err();
+        assert!(err.to_string().contains("no answer text"));
+        assert!(matches!(rx.try_recv().unwrap(),Notice::Send(Event::Reasoning(x)) if x=="partial"));
+        assert!(rx.try_recv().is_err());
         assert!(stream("data: [DONE]\n".as_bytes(), &tx, Instant::now()).is_err());
         assert!(stream("data: invalid\n".as_bytes(), &tx, Instant::now()).is_err());
         let err = stream(
@@ -1605,6 +1899,133 @@ mod tests {
         )
         .unwrap_err();
         assert!(err.to_string().contains("context full"));
+    }
+
+    #[test]
+    fn generic_profile_does_not_inherit_hybrid_controls() {
+        let endpoint = Endpoint {
+            alias: "test-model".into(),
+            port: 8128,
+        };
+        let args = args(generic_command(
+            Path::new("llama-server"),
+            Path::new("/models/My local.gguf"),
+            512,
+            &endpoint,
+        ));
+        for (key, expected) in [
+            ("--ctx-size", "512"),
+            ("--host", "127.0.0.1"),
+            ("--alias", "test-model"),
+            ("--model", "/models/My local.gguf"),
+        ] {
+            assert_eq!(
+                args[args.iter().position(|s| s == key).unwrap() + 1],
+                expected
+            );
+        }
+        assert!(
+            !args
+                .iter()
+                .any(|s| s.contains("reasoning") || s.contains("qwen"))
+        );
+        let mut request =
+            crate::chat::Profile::default().request(&[json!({"role":"user","content":"hi"})], 512);
+        crate::chat::use_native_template(&mut request);
+        assert_eq!(request["messages"][0]["content"], "hi");
+        assert!(request["temperature"].is_number());
+        assert!(
+            !request
+                .as_object()
+                .unwrap()
+                .keys()
+                .any(|k| k.contains("reasoning") || k.contains("template"))
+        );
+    }
+
+    #[test]
+    fn stopped_inspection_cannot_launch_a_late_model() {
+        let mut engine = Engine::new(root());
+        let (tx, rx) = mpsc::channel();
+        engine.checking = Some(rx);
+        assert!(engine.active(Kind::Server));
+        engine.stop(Kind::Server);
+        assert!(
+            tx.send(Ok((
+                Command::new("unreachable"),
+                Endpoint {
+                    port: 8128,
+                    alias: "never".to_string()
+                }
+            )))
+            .is_err()
+        );
+        assert!(
+            matches!(engine.poll().as_slice(),[Event::Finished(Kind::Server,false,msg)] if msg=="Stopped")
+        );
+        assert!(!engine.active(Kind::Server));
+    }
+
+    #[test]
+    #[ignore = "Needs a prepared deterministic GGUF and a local llama-server"]
+    fn local_gguf_chat() {
+        let repo = root().parent().unwrap().to_owned();
+        let path = PathBuf::from(std::env::var_os("ROTQUANT_TEST_GGUF").unwrap());
+        let tmp =
+            std::env::temp_dir().join(format!("rotquant-library-smoke-{}", std::process::id()));
+        std::fs::create_dir(&tmp).unwrap();
+        let registry = tmp.join("library.json");
+        let mut library = crate::library::Library::open(registry.clone());
+        let id = library.add(&path).unwrap();
+        let mut engine = Engine::new(repo);
+        let entry = library.get(&id).unwrap();
+        assert_eq!(entry.info.architecture, "llama");
+        assert_eq!(entry.info.context, Some(512));
+        assert!(engine.start_gguf(entry, 1024).is_err());
+        engine.start_gguf(entry, 512).unwrap();
+        let mut answer = String::new();
+        let mut sent = false;
+        let start = Instant::now();
+        loop {
+            for event in engine.poll() {
+                match event {
+                    Event::Ready(_) => {
+                        let mut request = crate::chat::Profile::default()
+                            .request(&[json!({"role":"user","content":"Hello"})], 512);
+                        crate::chat::use_native_template(&mut request);
+                        request["temperature"] = json!(0);
+                        request["max_tokens"] = json!(8);
+                        engine.chat(request).unwrap();
+                        sent = true;
+                    }
+                    Event::Log(Kind::Server, line)
+                        if line.contains("error") || line.contains("failed") =>
+                    {
+                        println!("{line}")
+                    }
+                    Event::Finished(Kind::Chat, ok, why) => {
+                        assert!(ok, "{why}");
+                        engine.stop(Kind::Server);
+                    }
+                    Event::Delta(s) => answer.push_str(&s),
+                    Event::Finished(Kind::Server, _, why) if !sent => {
+                        panic!("failed to load: {why}")
+                    }
+                    _ => {}
+                }
+            }
+            if !engine.active(Kind::Server) && !engine.active(Kind::Chat) {
+                break;
+            }
+            assert!(start.elapsed().as_secs() < 75, "local GGUF timeout");
+            thread::sleep(Duration::from_millis(30));
+        }
+        library.forget(&id).unwrap();
+        assert!(path.exists());
+        std::fs::remove_file(registry).unwrap();
+        std::fs::remove_dir(tmp).unwrap();
+        println!("Llama reply {answer:?}");
+        assert_eq!(answer.trim(), "OK");
     }
 
     #[test]
@@ -1721,7 +2142,13 @@ mod tests {
                     assert_eq!(message["model"], "rotquant-qwen4-12gb");
                     assert_eq!(message["stream"], true);
                     assert_eq!(message["stream_options"]["include_usage"], true);
-                    assert_eq!(message["messages"][0]["content"], "say 'hello'");
+                    assert_eq!(
+                        message["messages"],
+                        json!([{"role":"user","content":"say 'hello'"}])
+                    );
+                    assert_eq!(message["reasoning_budget_tokens"], 512);
+                    assert_eq!(message["dry_multiplier"], 0.8);
+                    assert!(!message.to_string().contains("prior thoughts"));
                 }
                 write!(
                     conn,
@@ -1741,13 +2168,17 @@ mod tests {
         engine.endpoint = Some(endpoint);
         let events = drive(&mut engine, |e| e.ready());
         assert!(matches!(&events[..],[Event::Ready(url)] if url==&expected));
-        engine
-            .chat(json!({"messages":[{"role":"user","content":"say 'hello'"}]}))
-            .unwrap();
+        let mut request=crate::chat::Profile::default().request(&[
+            json!({"role":"user","content":"say 'hello'"}),
+            json!({"role":"assistant","content":"loop","_thinking":"prior thoughts","_loop":true}),
+            json!({"role":"user","content":"say 'hello'","_retry":true}),
+        ],8192);
+        crate::chat_retry::protect(&mut request);
+        engine.chat(request).unwrap();
         let events = drive(&mut engine, |e| !e.active(Kind::Chat));
         assert!(
-            matches!(&events[..],[Event::Delta(a),Event::Delta(b), Event::Usage(details), Event::Finished(Kind::Chat,true,_)]
-                if a=="hello " && b=="world"
+            matches!(&events[..],[Event::Reasoning(thought), Event::Delta(a),Event::Delta(b), Event::Usage(details), Event::Finished(Kind::Chat,true,_)]
+                if thought=="internal" && a=="hello " && b=="world"
                 && details["client"]["first_answer_ms"].is_number()
                 && details["usage"].is_null() && details["timings"].is_null()),
             "{events:?}"

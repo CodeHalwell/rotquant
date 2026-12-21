@@ -3,11 +3,13 @@
 import asyncio
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 
 def fixture(root):
@@ -42,6 +44,7 @@ def fixture(root):
         "format": "rotquant-recipe-v1",
         "model": "./model",
         "data": "dev.jsonl",
+        "holdout_data": "private-confirmation.jsonl",
         "output_root": "results",
         "cache_dir": "cache",
         "offline": True,
@@ -49,7 +52,11 @@ def fixture(root):
             "target_device": "cpu",
             "dtype": "float32",
             "group_size": 16,
+            "objective": "quality",
+            "max_bytes": 1000000,
+            "max_vram": 1073741824,
             "max_ppl_increase": 1,
+            "compute_budget": 120,
             "rotation_trials": 1,
             "refine_sites": 0,
             "context_length": 32,
@@ -113,6 +120,20 @@ def peer():
     send(id=session["id"], result={"sessionId": "offline"})
     prompt = json.loads(input())
     assert prompt["method"] == "session/prompt" and prompt["params"]["sessionId"] == "offline"
+    (block,) = prompt["params"]["prompt"]
+    text = block["text"]
+    scope = json.loads(text.split("\nStudy scope\n", 1)[1].splitlines()[0])
+    assert scope == {
+        "tiers": ["RQ1", "RQ4"],
+        "rounds": 2,
+        "backend": "Local",
+        "objective": "quality",
+        "max_bytes": 1000000,
+        "max_vram": 1073741824,
+        "max_ppl_increase": 1,
+        "compute_budget": 120,
+    }
+    assert not any(s in text for s in ("/", "dev.jsonl", "confirmation", "3 3 3 3", "4 4 4 4"))
     try:
         result = asyncio.run(tools(server))
     except Exception as exc:
@@ -147,3 +168,8 @@ if __name__ == "__main__":
                 }
                 assert (path.parent / "observation.json").is_file()
                 assert (path.parent / "proposal.json").is_file()
+            status = runpy.run_path(str(root / "rotquant/assignment.py"))["status"]
+            with patch("time.sleep", side_effect=AssertionError("terminal state polled again")):
+                for state in ("detached", "cancelled", "budget_exhausted", "failed"):
+                    (root / "state.json").write_text(json.dumps({"state": state}))
+                    assert status(root, wait_seconds=1) == {"state": state}

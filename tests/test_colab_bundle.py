@@ -56,6 +56,8 @@ def test_isolated_study_transfers_only_required_files(tmp_path, local):
         assert {
             "rotquant/__main__.py",
             "rotquant/study.py",
+            "rotquant/auto_repetition.py",
+            "rotquant/repetition.py",
             "rotquant/eval/holdouts.py",
             "rotquant/scalar_kernel.cu",
             "rotquant/entropy.cpp",
@@ -85,6 +87,21 @@ def test_isolated_study_transfers_only_required_files(tmp_path, local):
     assert build_bundle(tmp_path / "two.zip", template, **local)["sha256"] == info["sha256"]
     with pytest.raises(FileExistsError):
         build_bundle(output, template, **local)
+
+
+def test_coding_limit_reaches_the_worker_and_invalid_limits_fail_preflight(tmp_path, local):
+    recipe = tmp_path / "recipe.json"
+    template = json.loads((RECIPES / "local-dense.json").read_bytes())
+    template["settings"]["repetition_tokens"] = 512
+    recipe.write_text(json.dumps(template))
+    path = tmp_path / "coding.zip"
+    build_bundle(path, recipe, **local)
+    with zipfile.ZipFile(path) as archive:
+        assert json.loads(archive.read("recipe.json"))["settings"]["repetition_tokens"] == 512
+    template["settings"]["repetition_tokens"] = 63
+    recipe.write_text(json.dumps(template))
+    with pytest.raises(ValueError, match="repetition_tokens"):
+        build_bundle(tmp_path / "invalid.zip", recipe, **local)
 
 
 def test_plan_omits_tokenizer_weights_and_corpora(tmp_path, local):

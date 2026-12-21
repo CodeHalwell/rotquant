@@ -1,4 +1,17 @@
-# Assign a compression study to an agent
+# Plan a recipe or assign a compression study
+
+**Prepare a recipe** works before you have a model folder, development text
+or compute. Paste a public Hugging Face model URL for an automatic draft,
+or select a bundled model offline. The [local recipe agent](recipe_planning.md)
+inspects metadata, identifies the architecture and proposes the next experiments.
+**Save draft** writes a new copy after edits.
+You can ask Claude Code, Codex or Antigravity to review the draft separately.
+The review sends the plan and chosen limits to the selected provider on
+**Request review**. Studio attaches no MCP servers, declines ACP permission
+requests and displays advice without applying changes. Provider settings
+govern any independent tools. Changing the model or limits clears old advice.
+
+**Assign a study** is a separate action for an executable setup in Optimise.
 
 RotQuant Studio connects to an installed agent over the Agent Client Protocol (ACP). The agent can choose among the tiers you approve, launch one study and review its development results. Studio runs the optimiser.
 
@@ -19,8 +32,8 @@ Discovery searches absolute `PATH` entries, Cargo's bin directory, `~/.local/bin
 ## Run a study
 
 1. In **Optimise**, choose the model, recipe, development data, tiers and rounds. For Colab, select an existing session. An assignment cannot create a GPU runtime.
-2. Click **Assign to agent**. Check the provider, brief, backend and tiers. A useful brief is “Compare RQ3 and RQ4 by size and development perplexity. Recommend the next experiment.”
-3. Click **Assign study**. Review permission requests in **Agents**. The provider receives the brief, study scope and development feedback. Its own account and tool permissions apply.
+2. Click **Review in Agents** or **Assign to agent** in step 5. Check the provider, brief, backend and tiers. A useful brief is “Compare RQ3 and RQ4 by size and development perplexity. Recommend the next experiment.”
+3. Click **Assign study**. Review permission requests in **Agents**. The provider receives the brief, objective, limits, tiers, rounds, compute location and development feedback. Keep private information out of the brief. Its own account and tool permissions apply.
 4. Follow progress in **Activity** and inspect the study in **Results**. **Cancel agent** ends the agent turn. Use **Stop study** separately for a running local study. **Detach** leaves a Colab job running.
 
 For ACP permission requests, Studio offers **Allow once** and **Deny** for
@@ -32,7 +45,7 @@ provider's own permissions for tools it can run independently.
 Studio starts the [MCP tool server](../rotquant/assignment.py) through `uv` with `mcp==2.3.0`. Its first run can download that dependency. Each assignment gets its own directory in `runs/assignments/`.
 
 - `start_study(tiers)` accepts the approved tiers or a nonempty subset once. Studio validates the request against its saved configuration.
-- `study_status(wait_seconds)` waits up to 30 seconds and reports status, development measurements and the size–perplexity frontier. It excludes confirmation labels and scores.
+- `study_status(wait_seconds)` waits up to 30 seconds and reports status, development measurements and the size–perplexity frontier. Each trial includes its development status and budget checks. Confirmation labels and scores are excluded. Exhausting the time budget, detaching from Colab and cancelling a run have distinct statuses.
 
 The installed Claude Code, Codex and Antigravity adapters answered ACP `initialize` on the test Mac. This check sent no live prompts and did not exercise a provider's authentication, tool approval or study execution.
 

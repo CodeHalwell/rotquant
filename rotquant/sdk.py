@@ -19,7 +19,26 @@ from dataclasses import asdict, fields, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import auto
+from . import auto, naming, qwen4_sdk, search
+
+QuantisationName = naming.QuantisationName
+propose_search = search.propose_search
+review_qwen4_gain_search = qwen4_sdk.review_qwen4_gain_search
+export_qwen4_gain_profile = qwen4_sdk.export_qwen4_gain_profile
+qwen4_name = naming.qwen4_name
+plan_qwen4_source = qwen4_sdk.plan_qwen4_source
+plan_qwen4_matched = qwen4_sdk.plan_qwen4_matched
+run_qwen4_matched = qwen4_sdk.run_qwen4_matched
+review_qwen4_matched = qwen4_sdk.review_qwen4_matched
+review_qwen4_adaptive = qwen4_sdk.review_qwen4_adaptive
+review_qwen4_transfer = qwen4_sdk.review_qwen4_transfer
+refine_qwen4_adaptive = qwen4_sdk.refine_qwen4_adaptive
+train_qwen4_source = qwen4_sdk.train_qwen4_source
+review_qwen4_source = qwen4_sdk.review_qwen4_source
+review_qwen4_interventions = qwen4_sdk.review_qwen4_interventions
+capture_qwen4_df11 = qwen4_sdk.capture_qwen4_df11
+pack_qwen4_df11 = qwen4_sdk.pack_qwen4_df11
+recover_qwen4_source = qwen4_sdk.recover_qwen4_source
 
 FORMAT = "rotquant-recipe-v1"
 _FLAGS = {"plan_only", "smoke", "offline", "regression_only", "keep_rejected"}
@@ -167,7 +186,8 @@ def run_recipe(
     """Preflight once, then run one search pinned to the planned model revision.
 
     The model override selects a local checkpoint. Only a qualifying run
-    returns a model path. See the returned report path for per-stage metrics.
+    returns a model path. Successful plan-only calls include metadata estimates
+    in the returned plan, even when the worker's filesystem is remote.
     """
     if plan_only and smoke:
         raise ValueError("plan_only and smoke are mutually exclusive")
@@ -228,6 +248,9 @@ def run_recipe(
             if key in preflight["plan"]:
                 summary[key] = preflight["plan"][key]
         if options["plan_only"]:
+            # Studio receives the same summary on stdout locally and from Colab.
+            # The worker's report path is not a file on the user's machine.
+            summary["plan"] = preflight["plan"]
             return summary
         if conflicts:
             summary.update(status="no_qualified_model", reason=". ".join(conflicts))
@@ -263,6 +286,7 @@ def run_recipe(
             "paired_quality",
             "fidelity",
             "cache_fidelity",
+            "repetition",
             "agent",
         ):
             if key in report:

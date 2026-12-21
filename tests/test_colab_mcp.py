@@ -320,7 +320,23 @@ def fake_backend(server, monkeypatch, *, plan=False):
         return {
             "colab": {**info, "state": "complete"},
             "status": "development_only",
-            "trials": [{"tier": "RQ1", "bytes": 45000, "increase": 0.018, "token": "secret"}],
+            "trials": [
+                {
+                    "tier": "RQ1",
+                    "bytes": 45000,
+                    "increase": 0.018,
+                    "token": "secret",
+                    "repetition": {
+                        "passed": False,
+                        "repetition_rate": 0.5,
+                        "reference_repetition_rate": 0.0,
+                        "completion_rate": 2,
+                        "duplicate_block_rate": "secret",
+                        "new_capped_copies": ["secret"],
+                        "rows": ["secret"],
+                    },
+                }
+            ],
             "log": "secret",
         }
 
@@ -409,7 +425,19 @@ def test_scoped_job_and_recovery(server, monkeypatch):
     reopened = mcp.ColabTools(server.root, server.session)
     summary = reopened.collect(JOB)
     assert "secret" not in json.dumps(summary)
-    assert summary["trials"] == [{"tier": "RQ1", "bytes": 45000, "increase": 0.018}]
+    assert summary["trials"] == [
+        {
+            "tier": "RQ1",
+            "bytes": 45000,
+            "increase": 0.018,
+            "repetition": {
+                "passed": False,
+                "repetition_rate": 0.5,
+                "reference_repetition_rate": 0.0,
+                "new_capped_copy_count": 1,
+            },
+        }
+    ]
     assert summary["state"] == "complete"
     with pytest.raises(ValueError):
         mcp.ColabTools(server.root, "session-b").resume(JOB)

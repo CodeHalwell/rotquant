@@ -1,0 +1,980 @@
+{
+  "format": "qwen4-specialist-followup-v1",
+  "pins": {
+    "attribution.json": "f5626480a4aad9990bfecc16c8fa6225197f1375c847f77c3495fea95f633bcf",
+    "gate-pilot.json": "287c78b61a549ef83135f5828649b25399a732704e08254a86247aba390ef054",
+    "gate/result.json": "f4422442254adbdcd19f0646fcef8fd847b057c0d8c26f93e2cb850679666d98",
+    "gate-paired.json": "a15f10a8d33eb4a65cc1961249c4498ca97a2692577a3babd5ff2b76a74ddfad"
+  },
+  "development_attribution": {
+    "format": "qwen4-projection-attribution-v1",
+    "split": "development",
+    "windows": [
+      16,
+      32
+    ],
+    "source": "5754d54108838c66e904365697f25be902e804ec4d08b5725efd4df336cfe4cc",
+    "manifest_sha256": "48dc9d9591e0ce3a7340efe00c45f7daf7b711871afb74365ed1d9e39eddd564",
+    "records": "a11ef177096c1b20f1d896a3f16226cce262920ea18cd7577695c20788e88108",
+    "teacher_sha256": "546517f5721808f4a7acb6c307fe0e8d036eacee91f22f448e4fa9da6ca9056b",
+    "profile": [
+      0.85,
+      0.925,
+      1.025,
+      0.85,
+      0.925,
+      1.025,
+      0.94
+    ],
+    "kl_support": "full_vocabulary",
+    "promoted": false,
+    "quality_passed": null,
+    "bf16_ppl": 17.628077409958866,
+    "scores": {
+      "candidate": {
+        "ppl": 18.245235103297304,
+        "ppl_change_percent": 3.5009926436434746,
+        "teacher_kl": 0.3812810193538515,
+        "top1_agreement": 0.7121062992125984,
+        "top8_overlap": 0.8029129028320312,
+        "wins_vs_candidate": 0
+      },
+      "gate_up": {
+        "ppl": 16.866801708669744,
+        "ppl_change_percent": -4.318540721060393,
+        "teacher_kl": 0.20470420672417117,
+        "top1_agreement": 0.7913385826771654,
+        "top8_overlap": 0.8541534423828125,
+        "wins_vs_candidate": 16
+      },
+      "down": {
+        "ppl": 17.527296835851143,
+        "ppl_change_percent": -0.5717048533652846,
+        "teacher_kl": 0.30902601504528104,
+        "top1_agreement": 0.7396653543307087,
+        "top8_overlap": 0.8212509155273438,
+        "wins_vs_candidate": 15
+      },
+      "experts": {
+        "ppl": 16.76146648645099,
+        "ppl_change_percent": -4.91608303817801,
+        "teacher_kl": 0.11613436981079821,
+        "top1_agreement": 0.8548228346456693,
+        "top8_overlap": 0.8871124267578125,
+        "wins_vs_candidate": 14
+      },
+      "table": {
+        "ppl": 17.672544105692296,
+        "ppl_change_percent": 0.2522492651882091,
+        "teacher_kl": 0.34540508555861543,
+        "top1_agreement": 0.7219488188976378,
+        "top8_overlap": 0.8216094970703125,
+        "wins_vs_candidate": 12
+      },
+      "body": {
+        "ppl": 18.1191239186185,
+        "ppl_change_percent": 2.7855931037732873,
+        "teacher_kl": 0.3694117533707992,
+        "top1_agreement": 0.7121062992125984,
+        "top8_overlap": 0.8080078125,
+        "wins_vs_candidate": 13
+      },
+      "neutral": {
+        "ppl": 18.569093409228806,
+        "ppl_change_percent": 5.3381657987178865,
+        "teacher_kl": 0.37009298164058796,
+        "top1_agreement": 0.7121062992125984,
+        "top8_overlap": 0.8070465087890625,
+        "wins_vs_candidate": 5
+      },
+      "head": {
+        "ppl": 18.310445500362096,
+        "ppl_change_percent": 3.870916121673762,
+        "teacher_kl": 0.37749591050816383,
+        "top1_agreement": 0.718503937007874,
+        "top8_overlap": 0.8029129028320312,
+        "wins_vs_candidate": 6
+      },
+      "no_output_adjustment": {
+        "ppl": 18.35837820412011,
+        "ppl_change_percent": 4.14282724756283,
+        "teacher_kl": 0.3813334256237623,
+        "top1_agreement": 0.71751968503937,
+        "top8_overlap": 0.8029129028320312,
+        "wins_vs_candidate": 4
+      }
+    },
+    "targets": 2032
+  },
+  "calibration_pilot": {
+    "format": "qwen4-gate-probe-v1",
+    "manifest_sha256": "48dc9d9591e0ce3a7340efe00c45f7daf7b711871afb74365ed1d9e39eddd564",
+    "source": "5754d54108838c66e904365697f25be902e804ec4d08b5725efd4df336cfe4cc",
+    "split": "calibration",
+    "layers": {
+      "0": {
+        "selected": 18,
+        "kind": "IQ1_S",
+        "gate_rans_delta_bytes": {
+          "0.5": 1188,
+          "2.0": 446,
+          "8.0": 119
+        },
+        "prior": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 0.9871687986959654,
+            "wins": 6
+          },
+          "2.0": {
+            "ratio": 0.9727720221552925,
+            "wins": 8
+          },
+          "8.0": {
+            "ratio": 0.9590348848594504,
+            "wins": 8
+          }
+        },
+        "code": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 0.9174434072184624,
+            "wins": 4
+          },
+          "2.0": {
+            "ratio": 0.9194254742248429,
+            "wins": 4
+          },
+          "8.0": {
+            "ratio": 0.9358876771438361,
+            "wins": 4
+          }
+        }
+      },
+      "1": {
+        "selected": 18,
+        "kind": "IQ1_S",
+        "gate_rans_delta_bytes": {
+          "0.5": 1345,
+          "2.0": 455,
+          "8.0": 141
+        },
+        "prior": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 0.9701831472110861,
+            "wins": 8
+          },
+          "2.0": {
+            "ratio": 0.9701657524185802,
+            "wins": 8
+          },
+          "8.0": {
+            "ratio": 0.9779700959817238,
+            "wins": 8
+          }
+        },
+        "code": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 0.9507059858578489,
+            "wins": 3
+          },
+          "2.0": {
+            "ratio": 0.9564399807057871,
+            "wins": 4
+          },
+          "8.0": {
+            "ratio": 0.9717687839537968,
+            "wins": 4
+          }
+        }
+      },
+      "2": {
+        "selected": 20,
+        "kind": "IQ1_S",
+        "gate_rans_delta_bytes": {
+          "0.5": 1348,
+          "2.0": 349,
+          "8.0": 39
+        },
+        "prior": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 0.976204614598006,
+            "wins": 8
+          },
+          "2.0": {
+            "ratio": 0.9742752242472643,
+            "wins": 8
+          },
+          "8.0": {
+            "ratio": 0.9808423248389334,
+            "wins": 8
+          }
+        },
+        "code": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 0.9445473503962539,
+            "wins": 4
+          },
+          "2.0": {
+            "ratio": 0.9494072347837109,
+            "wins": 4
+          },
+          "8.0": {
+            "ratio": 0.9711799921539893,
+            "wins": 4
+          }
+        }
+      },
+      "3": {
+        "selected": 17,
+        "kind": "IQ1_S",
+        "gate_rans_delta_bytes": {
+          "0.5": 1036,
+          "2.0": 315,
+          "8.0": 67
+        },
+        "prior": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 0.962016788137071,
+            "wins": 8
+          },
+          "2.0": {
+            "ratio": 0.9624657617517112,
+            "wins": 8
+          },
+          "8.0": {
+            "ratio": 0.9732513178332874,
+            "wins": 8
+          }
+        },
+        "code": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 0.9716244836298131,
+            "wins": 3
+          },
+          "2.0": {
+            "ratio": 0.9713310606980878,
+            "wins": 4
+          },
+          "8.0": {
+            "ratio": 0.981268431714809,
+            "wins": 4
+          }
+        }
+      },
+      "12": {
+        "selected": 18,
+        "kind": "IQ1_S",
+        "gate_rans_delta_bytes": {
+          "0.5": 1237,
+          "2.0": 280,
+          "8.0": 34
+        },
+        "prior": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 0.9773916819585735,
+            "wins": 8
+          },
+          "2.0": {
+            "ratio": 0.9763677474915091,
+            "wins": 8
+          },
+          "8.0": {
+            "ratio": 0.9841407870670082,
+            "wins": 8
+          }
+        },
+        "code": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 0.9647297310331746,
+            "wins": 4
+          },
+          "2.0": {
+            "ratio": 0.9655934162931604,
+            "wins": 4
+          },
+          "8.0": {
+            "ratio": 0.9785933471864061,
+            "wins": 4
+          }
+        }
+      },
+      "13": {
+        "selected": 19,
+        "kind": "IQ1_S",
+        "gate_rans_delta_bytes": {
+          "0.5": 1032,
+          "2.0": 284,
+          "8.0": 62
+        },
+        "prior": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 0.9598923447933168,
+            "wins": 8
+          },
+          "2.0": {
+            "ratio": 0.9626641202392557,
+            "wins": 8
+          },
+          "8.0": {
+            "ratio": 0.976421716898435,
+            "wins": 8
+          }
+        },
+        "code": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 0.9747097455667136,
+            "wins": 4
+          },
+          "2.0": {
+            "ratio": 0.9769674580371499,
+            "wins": 4
+          },
+          "8.0": {
+            "ratio": 0.9866031682839385,
+            "wins": 4
+          }
+        }
+      },
+      "24": {
+        "selected": 20,
+        "kind": "IQ1_M",
+        "gate_rans_delta_bytes": {
+          "0.5": 2438,
+          "2.0": 725,
+          "8.0": 125
+        },
+        "prior": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 0.9868246819308953,
+            "wins": 5
+          },
+          "2.0": {
+            "ratio": 0.9810591343771636,
+            "wins": 8
+          },
+          "8.0": {
+            "ratio": 0.9854498391708807,
+            "wins": 8
+          }
+        },
+        "code": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 1.0325400544400465,
+            "wins": 0
+          },
+          "2.0": {
+            "ratio": 1.0083378811142543,
+            "wins": 2
+          },
+          "8.0": {
+            "ratio": 0.9987684533135903,
+            "wins": 3
+          }
+        }
+      },
+      "32": {
+        "selected": 18,
+        "kind": "IQ2_XXS",
+        "gate_rans_delta_bytes": {
+          "0.5": 1299,
+          "2.0": 349,
+          "8.0": 52
+        },
+        "prior": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 0.9993962884731821,
+            "wins": 3
+          },
+          "2.0": {
+            "ratio": 0.9906257508607104,
+            "wins": 5
+          },
+          "8.0": {
+            "ratio": 0.9921847989542708,
+            "wins": 7
+          }
+        },
+        "code": {
+          "base": {
+            "ratio": 1.0,
+            "wins": 0
+          },
+          "0.5": {
+            "ratio": 1.0144494799566042,
+            "wins": 2
+          },
+          "2.0": {
+            "ratio": 0.9985142723475947,
+            "wins": 2
+          },
+          "8.0": {
+            "ratio": 0.9952796273194734,
+            "wins": 3
+          }
+        }
+      }
+    },
+    "quality_passed": null,
+    "promoted": false
+  },
+  "gate_refit": {
+    "parent": "48dc9d9591e0ce3a7340efe00c45f7daf7b711871afb74365ed1d9e39eddd564",
+    "manifest_sha256": "7c473f3a062b638acacb10ccef95aeb895e93d71df47bfe4616fcf8a3f363e61",
+    "artifact_bytes": 11994211779,
+    "selected": {
+      "0": "2.0",
+      "1": "2.0",
+      "2": "2.0",
+      "3": "2.0",
+      "4": "2.0",
+      "5": "2.0",
+      "6": "8.0",
+      "7": "2.0",
+      "8": "2.0",
+      "9": "2.0",
+      "10": "2.0",
+      "11": null,
+      "12": "2.0",
+      "13": "2.0",
+      "14": "8.0",
+      "15": "2.0",
+      "16": "2.0",
+      "17": "2.0",
+      "18": null,
+      "19": null,
+      "20": "2.0",
+      "21": "2.0",
+      "22": "2.0",
+      "23": "2.0",
+      "24": "8.0",
+      "25": null,
+      "26": "2.0",
+      "27": "2.0",
+      "28": "2.0",
+      "29": "8.0",
+      "30": "2.0",
+      "31": "2.0",
+      "32": "8.0",
+      "33": "2.0",
+      "34": "2.0",
+      "35": "2.0",
+      "36": "2.0",
+      "37": "2.0",
+      "38": "2.0",
+      "39": "2.0"
+    },
+    "selection_sha256": "00ea942d484fab171d447f310eb877833a493f7966b4c721f04767f295a13377",
+    "promoted": false,
+    "quality_passed": null
+  },
+  "plan": {
+    "format": "qwen4-gate-refit-v1",
+    "parent": "48dc9d9591e0ce3a7340efe00c45f7daf7b711871afb74365ed1d9e39eddd564",
+    "source": "5754d54108838c66e904365697f25be902e804ec4d08b5725efd4df336cfe4cc",
+    "split": "calibration",
+    "top": 48,
+    "damping": [
+      2.0,
+      8.0
+    ],
+    "allowance_per_layer": 7022,
+    "promoted": false,
+    "quality_passed": null
+  },
+  "paired_development": {
+    "format": "qwen4-projection-pair-v1",
+    "split": "development",
+    "source": "5754d54108838c66e904365697f25be902e804ec4d08b5725efd4df336cfe4cc",
+    "paired_document_bootstrap": {
+      "seed": 17,
+      "draws": 2000,
+      "confidence": 0.95
+    },
+    "baseline": {
+      "comparison_sha256": "cc2a4b69e227b02af0faf0cca40cf90210385341341a7ffacf24ed1a416a0d42",
+      "manifest_sha256": "48dc9d9591e0ce3a7340efe00c45f7daf7b711871afb74365ed1d9e39eddd564",
+      "artifact_bytes": 11994169531
+    },
+    "candidate": {
+      "comparison_sha256": "acb8ef15289245fb217b7ab752da506a7aafda4c42b40ab4bfd952fff880f1b5",
+      "manifest_sha256": "7c473f3a062b638acacb10ccef95aeb895e93d71df47bfe4616fcf8a3f363e61",
+      "artifact_bytes": 11994211779
+    },
+    "c4": {
+      "documents": 32,
+      "scored_tokens": 4064,
+      "arms": {
+        "bf16": {
+          "nll": 2.6230581705201024,
+          "teacher_kl": 0.0,
+          "top1_agreement": 1.0,
+          "ppl": 13.777794066582887,
+          "top8_overlap": 1.0
+        },
+        "baseline": {
+          "nll": 2.7391753993666663,
+          "teacher_kl": 0.4184860867227655,
+          "top1_agreement": 0.7111220472440944,
+          "ppl": 15.474219782487339,
+          "top8_overlap": 0.7961517333984375
+        },
+        "candidate": {
+          "nll": 2.7402879458915086,
+          "teacher_kl": 0.4171689644897624,
+          "top1_agreement": 0.7138287401574803,
+          "ppl": 15.49144515216684,
+          "top8_overlap": 0.7973106384277344
+        }
+      },
+      "candidate_vs_baseline": {
+        "change_percent": 0.11131656343021468,
+        "ci95": [
+          -0.5381654487313653,
+          0.7193708495017652
+        ],
+        "one_sided_upper_95_percent": 0.6325053795701583,
+        "wins": 15,
+        "ties": 0,
+        "losses": 17
+      },
+      "candidate_vs_bf16": {
+        "change_percent": 12.437775432718222,
+        "ci95": [
+          8.361393996402562,
+          16.920472122261653
+        ],
+        "one_sided_upper_95_percent": 16.16935454056952,
+        "wins": 5,
+        "ties": 0,
+        "losses": 27
+      },
+      "baseline_vs_bf16": {
+        "change_percent": 12.312752736078547,
+        "ci95": [
+          8.054803621905094,
+          16.985246690302063
+        ],
+        "one_sided_upper_95_percent": 16.183159701631094,
+        "wins": 6,
+        "ties": 0,
+        "losses": 26
+      }
+    },
+    "domains": {
+      "documents": 25,
+      "scored_tokens": 2225,
+      "arms": {
+        "bf16": {
+          "nll": 2.4617991331128177,
+          "teacher_kl": 0.0,
+          "top1_agreement": 1.0,
+          "ppl": 11.725889008902424,
+          "top8_overlap": 1.0
+        },
+        "baseline": {
+          "nll": 2.5442000160399636,
+          "teacher_kl": 0.380995572741237,
+          "top1_agreement": 0.7361797752808988,
+          "ppl": 12.733037784579915,
+          "top8_overlap": 0.7746861111111112
+        },
+        "candidate": {
+          "nll": 2.5533163001536052,
+          "teacher_kl": 0.3798055143426959,
+          "top1_agreement": 0.7375280898876404,
+          "ppl": 12.849646486101852,
+          "top8_overlap": 0.7751333333333333
+        }
+      },
+      "candidate_vs_baseline": {
+        "change_percent": 0.9157963990585077,
+        "ci95": [
+          -0.5868438931604444,
+          2.632804171567309
+        ],
+        "one_sided_upper_95_percent": 2.308762589003719,
+        "wins": 13,
+        "ties": 0,
+        "losses": 12
+      },
+      "candidate_vs_bf16": {
+        "change_percent": 9.583558878531617,
+        "ci95": [
+          3.044855268043654,
+          16.20889664604805
+        ],
+        "one_sided_upper_95_percent": 15.324417459458795,
+        "wins": 6,
+        "ties": 0,
+        "losses": 19
+      },
+      "baseline_vs_bf16": {
+        "change_percent": 8.589103776377646,
+        "ci95": [
+          1.689178612527938,
+          15.783867764978007
+        ],
+        "one_sided_upper_95_percent": 14.756537247560795,
+        "wins": 6,
+        "ties": 0,
+        "losses": 19
+      }
+    },
+    "by_domain": {
+      "agentic": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.8338464460067914,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 17.010766140832555
+          },
+          "baseline": {
+            "nll": 2.8823627507414806,
+            "teacher_kl": 0.3496514896263253,
+            "top1_agreement": 0.7460674157303371,
+            "ppl": 17.856413630863077
+          },
+          "candidate": {
+            "nll": 2.869466146450209,
+            "teacher_kl": 0.36080265188921146,
+            "top1_agreement": 0.7460674157303371,
+            "ppl": 17.627605127888106
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": -1.2813799439518598,
+          "ci95": [
+            -3.7627426587502524,
+            0.9930441958096294
+          ],
+          "one_sided_upper_95_percent": 0.6781694639136653,
+          "wins": 4,
+          "ties": 0,
+          "losses": 1
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 3.6261681687275527,
+          "ci95": [
+            -9.798920937584489,
+            17.904955165380624
+          ],
+          "one_sided_upper_95_percent": 14.707460658051156,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 4.971248696439557,
+          "ci95": [
+            -8.243389445903714,
+            17.417734186080377
+          ],
+          "one_sided_upper_95_percent": 15.77520472678415,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "code": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5346568243322194,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.612101938786264
+          },
+          "baseline": {
+            "nll": 2.7084959999671576,
+            "teacher_kl": 0.3794317791646266,
+            "top1_agreement": 0.7191011235955056,
+            "ppl": 15.00668847372044
+          },
+          "candidate": {
+            "nll": 2.7130181584306117,
+            "teacher_kl": 0.37068855278369434,
+            "top1_agreement": 0.7258426966292135,
+            "ppl": 15.074704771337656
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.4532398852440259,
+          "ci95": [
+            -1.8039613499740554,
+            3.2790923343325966
+          ],
+          "one_sided_upper_95_percent": 2.762326690249995,
+          "wins": 3,
+          "ties": 0,
+          "losses": 2
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 19.525713037397047,
+          "ci95": [
+            5.950665683739038,
+            34.73387462920137
+          ],
+          "one_sided_upper_95_percent": 31.36086550860554,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 18.986419127885842,
+          "ci95": [
+            7.389543584754753,
+            31.83562816526193
+          ],
+          "one_sided_upper_95_percent": 30.14876926610855,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "math": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 1.6444701648289481,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 5.17826555277012
+          },
+          "baseline": {
+            "nll": 1.7373188131922064,
+            "teacher_kl": 0.2524443958331938,
+            "top1_agreement": 0.804494382022472,
+            "ppl": 5.682088240782692
+          },
+          "candidate": {
+            "nll": 1.7534483720058756,
+            "teacher_kl": 0.24278009158867628,
+            "top1_agreement": 0.8044943820224718,
+            "ppl": 5.774480940906563
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 1.626034236158635,
+          "ci95": [
+            -0.11961843885505773,
+            3.449870503599891
+          ],
+          "one_sided_upper_95_percent": 3.139329421054312,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 11.513804807045796,
+          "ci95": [
+            -1.232101160242053,
+            24.918750626550583
+          ],
+          "one_sided_upper_95_percent": 24.482811225179194,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 9.729564520750612,
+          "ci95": [
+            -4.2290024807127935,
+            24.59502917403384
+          ],
+          "one_sided_upper_95_percent": 23.509608034805268,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        }
+      },
+      "multilingual": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.755701242594024,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 15.73206903255228
+          },
+          "baseline": {
+            "nll": 2.840602525060714,
+            "teacher_kl": 0.6114128607597016,
+            "top1_agreement": 0.6382022471910112,
+            "ppl": 17.126081322262756
+          },
+          "candidate": {
+            "nll": 2.8450724085850454,
+            "teacher_kl": 0.6161740650149083,
+            "top1_agreement": 0.6247191011235955,
+            "ppl": 17.202804254544233
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 0.4479888354946823,
+          "ci95": [
+            -3.475545276450335,
+            4.157151019572338
+          ],
+          "one_sided_upper_95_percent": 3.6575392439300636,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 9.348644599440526,
+          "ci95": [
+            -8.805436951983141,
+            29.20903617031009
+          ],
+          "one_sided_upper_95_percent": 25.082522988585588,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 8.860959653978332,
+          "ci95": [
+            -9.134713075644505,
+            31.416770005023647
+          ],
+          "one_sided_upper_95_percent": 27.22283014402983,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      },
+      "long_document": {
+        "documents": 5,
+        "scored_tokens": 445,
+        "arms": {
+          "bf16": {
+            "nll": 2.5403209878021054,
+            "teacher_kl": 0.0,
+            "top1_agreement": 1.0,
+            "ppl": 12.683741643833462
+          },
+          "baseline": {
+            "nll": 2.5522199912382595,
+            "teacher_kl": 0.31203733832233815,
+            "top1_agreement": 0.7730337078651686,
+            "ppl": 12.8355670232306
+          },
+          "candidate": {
+            "nll": 2.5855764152962855,
+            "teacher_kl": 0.30858221043698886,
+            "top1_agreement": 0.7865168539325842,
+            "ppl": 13.270936456496338
+          }
+        },
+        "candidate_vs_baseline": {
+          "change_percent": 3.3918987176630617,
+          "ci95": [
+            -0.2802685148848926,
+            10.036757748431672
+          ],
+          "one_sided_upper_95_percent": 9.521752472291647,
+          "wins": 2,
+          "ties": 0,
+          "losses": 3
+        },
+        "candidate_vs_bf16": {
+          "change_percent": 4.629507830982645,
+          "ci95": [
+            -4.7982030046699204,
+            12.12841090781555
+          ],
+          "one_sided_upper_95_percent": 11.478463890961484,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        },
+        "baseline_vs_bf16": {
+          "change_percent": 1.1970078204088095,
+          "ci95": [
+            -13.184027710300336,
+            11.870195683001088
+          ],
+          "one_sided_upper_95_percent": 11.398226607472276,
+          "wins": 1,
+          "ties": 0,
+          "losses": 4
+        }
+      }
+    },
+    "screen": {
+      "rule": "Lower code PPL and no higher C4 PPL than the baseline, point estimates only",
+      "code_improved": false,
+      "c4_non_regression": false,
+      "meets_development_screen": false
+    },
+    "quality_passed": null,
+    "promoted": false
+  },
+  "quality_passed": null,
+  "promoted": false
+}

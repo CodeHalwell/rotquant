@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 from dataclasses import asdict, dataclass, replace
+from itertools import product
 from pathlib import Path
 
 from . import auto, sdk
@@ -27,6 +28,7 @@ def frontier(trials):
         t
         for t in trials
         if t["status"] == "development_only"
+        and ("repetition" not in t or t["repetition"].get("passed") is True)
         and type(t["bytes"]) is int
         and t["bytes"] > 0
         and type(t["increase"]) in (int, float)
@@ -72,6 +74,11 @@ def _next(context):
     """Choose a new neighbour from the best observed point for this tier."""
     trials = context["trials"]
     local = [t for t in trials if t["tier"] == context["tier"]]
+    if local[-1].get("repetition", {}).get("status") == "inconclusive":
+        return {
+            "reason": "Check the coding reference and generation cap before tuning",
+            "stop": True,
+        }
     tolerance = context["tolerance"]
     viable = [
         t
@@ -90,6 +97,7 @@ def _next(context):
     else:
         anchor = local[-1]
     base = anchor["settings"]
+    failed_coding = anchor.get("repetition", {}).get("passed") is False
     widths = sorted(w for w in base["bits"] if isinstance(w, int))
     prior = {fingerprint(t["settings"]) for t in trials}
     candidates = []
@@ -100,10 +108,15 @@ def _next(context):
         if "ternary" in base["bits"]:
             cheaper.append("ternary")
             safer.append("ternary")
-        if passing or not viable or not anchor["within_budget"]:
+        if not failed_coding and (passing or not viable or not anchor["within_budget"]):
             candidates.append(("Test a lower width for insensitive layers", {"bits": cheaper}))
         if not passing:
-            candidates.append(("Protect sensitive layers at higher precision", {"bits": safer}))
+            reason = (
+                "Raise precision and retry failed coding prompts"
+                if failed_coding
+                else "Protect sensitive layers at higher precision"
+            )
+            candidates.append((reason, {"bits": safer}))
     candidates.extend(
         [
             (
@@ -132,6 +145,98 @@ def _next(context):
     return {"reason": "No untested neighbours remain", "stop": True}
 
 
+def _bayes_pool(base, width):
+    """Finite recipe neighbourhood anchored to the first trial in this tier."""
+    prefix = ["ternary"] if "ternary" in base["bits"] else []
+    rotations, sites = base["rotation_trials"], base["refine_sites"]
+    stronger = min(16, max(2, rotations * 2)), min(64, max(2, sites * 2))
+    levels = {(rotations, sites), (max(rotations, stronger[0]), max(sites, stronger[1]))}
+    widths = [[width]]
+    if width > 1:
+        widths.append([width - 1, width])
+    if width < 8:
+        widths.append([width, width + 1])
+    pool = {}
+    for bits, (trials, count), method in product(widths, sorted(levels), ("rtn", "gptq")):
+        for refit in (False, True) if count else (base["refit"],):
+            settings = {
+                **base,
+                "bits": prefix + bits,
+                "rotation_trials": trials,
+                "refine_sites": count,
+                "method": method,
+                "refit": refit,
+            }
+            point = [
+                int(width - 1 in bits),
+                int(width + 1 in bits),
+                math.log2(trials),
+                math.log1p(count),
+                int(method == "gptq"),
+                int(refit),
+            ]
+            pool[fingerprint(settings)] = (settings, point)
+    return pool
+
+
+def bayesian_agent(context):
+    """Propose one legal study recipe using development log PPL ratios."""
+    from . import bayes
+
+    trials, tier = context["trials"], context["tier"]
+    local = [t for t in trials if t["tier"] == tier]
+    coding = local[-1].get("repetition", {})
+    if coding.get("status") == "inconclusive":
+        return {"stop": True, "reason": "Check the coding reference and generation cap first"}
+    if not context["remaining_rounds"]:
+        return {"stop": True, "reason": "Reached the tier's experiment limit"}
+
+    width = TIERS[tier]
+    base = local[0]["settings"]
+    pool = _bayes_pool(base, width)
+    tried = {fingerprint(t["settings"]) for t in trials}
+    observed = {}
+    for t in local:
+        key = fingerprint(t["settings"])
+        increase = t["increase"]
+        if (
+            key in pool
+            and t["status"] == "development_only"
+            and t["within_budget"] is True
+            and type(t["bytes"]) is int
+            and t["bytes"] > 0
+            and (base["max_bytes"] is None or t["bytes"] <= base["max_bytes"])
+            and ("repetition" not in t or t["repetition"].get("passed") is True)
+            and type(increase) in (int, float)
+            and math.isfinite(increase)
+            and increase > -1
+        ):
+            observed[key] = math.log1p(increase)
+
+    # Retain useful past observations but never suggest a duplicate, even
+    # across tiers. After a coding failure try the higher width where possible.
+    retry = coding.get("passed") is False
+    points = {
+        key: point
+        for key, (cfg, point) in pool.items()
+        if key in observed
+        or (
+            key not in tried
+            and (not retry or (width - 1 not in cfg["bits"] and min(width + 1, 8) in cfg["bits"]))
+        )
+    }
+    if len(points) == len(observed):
+        return {"stop": True, "reason": "No untested eligible Bayesian recipes remain"}
+    key = bayes.suggest(points, observed, seed=0, initial=3)
+    if len(points) == len(observed) + 1:
+        reason = "Try the only remaining eligible recipe"
+    elif len(observed) < 3 or len(set(observed.values())) == 1:
+        reason = "Sample a seeded recipe to gather development evidence"
+    else:
+        reason = f"Maximise expected improvement over {len(observed)} development log PPL ratios"
+    return {"settings": pool[key][0], "reason": reason}
+
+
 @dataclass(frozen=True)
 class _CommandAgent:
     executable: Path
@@ -157,10 +262,16 @@ def command_agent(executable, timeout=90):
 
 
 def _measurement(report, settings, tier, number, relative):
+    from .auto_repetition import summary
+
     selected = report.get("selection") or min(
         report.get("trials", ()), key=lambda t: t["increase"], default={}
     )
     size = report.get("export", {}).get("artifact_bytes")
+    repetition = selected.get("selection", {}).get("repetition")
+    coding = summary(repetition) if repetition is not None else None
+    if report.get("repetition", {}).get("status") == "inconclusive":
+        coding = {"status": "inconclusive", "passed": False}
     return {
         "number": number,
         "tier": tier,
@@ -171,7 +282,9 @@ def _measurement(report, settings, tier, number, relative):
         "selection_id": report.get("selection_id"),
         "bytes": size,
         "estimated_bytes": selected.get("estimated_bytes"),
-        "passes_selection": selected.get("passes_selection", False),
+        "passes_selection": selected.get("passes_selection", False)
+        and (coding is None or coding.get("passed") is True),
+        **({"repetition": coding} if coding is not None else {}),
         "within_budget": size is not None
         and (settings.max_bytes is None or size <= settings.max_bytes),
         "increase": selected.get("increase"),
@@ -248,6 +361,8 @@ def run_study(
         "status": "running",
     }
     trials = study["trials"]
+    if agent is bayesian_agent:
+        study["adviser"] = "bayes"
     started = time.monotonic()
 
     def save():
@@ -317,6 +432,9 @@ def run_study(
                     ):
                         if study.setdefault(field, value) != value:
                             raise ValueError("study source or development windows changed")
+                    digest = report.get("repetition", {}).get("digest")
+                    if digest and study.setdefault("repetition_digest", digest) != digest:
+                        raise ValueError("study coding prompts or decoding policy changed")
                 trial = _measurement(report, cfg, tier, index, relative)
                 trial["report_sha256"] = hashlib.sha256(
                     (root / trial["report"]).read_bytes()
@@ -449,7 +567,9 @@ def main(argv=None):
         parser.add_argument("--" + k, type=Path)
     parser.add_argument("--tiers", default=",".join(TIERS))
     parser.add_argument("--rounds", type=int, default=3)
-    parser.add_argument(
+    planner = parser.add_mutually_exclusive_group()
+    planner.add_argument("--bayes", action="store_true", help="use the local Bayesian adviser")
+    planner.add_argument(
         "--agent", type=Path, help="trusted local JSON experiment planner executable"
     )
     parser.add_argument("--confirm", action="store_true")
@@ -457,7 +577,9 @@ def main(argv=None):
     args = vars(parser.parse_args(argv))
     args["tiers"] = args["tiers"].split(",")
     try:
-        if args["agent"]:
+        if args.pop("bayes"):
+            args["agent"] = bayesian_agent
+        elif args["agent"]:
             args["agent"] = command_agent(args["agent"])
         result = run_study(**args, progress=lambda s: print(s, file=sys.stderr, flush=True))
     except (

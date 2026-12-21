@@ -103,6 +103,54 @@ def remote(tmp_path, monkeypatch):
     return remote
 
 
+def test_colab_inspection_reaches_studio_without_reading_worker_paths(remote, monkeypatch, capsys):
+    import torch
+
+    from rotquant import sdk
+
+    # Emulate the runtime boundary with the actual plan-only bundle and worker CLI.
+    runtime = remote.root / "runtime"
+    runtime.mkdir()
+
+    def transfer(op, flag, session, *args, **kwargs):
+        if op == "upload":
+            with zipfile.ZipFile(args[0]) as bundle:
+                bundle.extract("recipe.json", runtime)
+                bundle.extract("model/config.json", runtime)
+        return remote.call(op, flag, session, *args, **kwargs)
+
+    monkeypatch.setattr(colab, "_call", transfer)
+    receipt = remote.submit(plan_only=True)
+    assert remote.argv == ["recipe", "recipe.json", "--plan-only"]
+    monkeypatch.chdir(runtime)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "get_device_name", lambda: "simulated")
+    plan = {
+        "architecture": "ExampleForCausalLM",
+        "budget_conflicts": [],
+        "per_bit": {"4": {"tensor_bytes": 1234, "tensor_cache_workspace_bytes": None}},
+        "minimum_serving_bytes": None,
+    }
+
+    def preflight(model, **opts):
+        assert Path(model) == runtime / "model"
+        assert opts["plan_only"] and opts["settings"].target_device == "cuda"
+        # Deliberately leave no plan/report.json on disk.
+        return {"status": "planned", "plan": plan}
+
+    monkeypatch.setattr(sdk.auto, "compress", preflight)
+    job = {"argv": remote.argv, "confirm": False, "weights": False}
+    assert colab_worker.study(job) == 0
+    Path("result.json").write_text(capsys.readouterr().out)
+    remote.terminal = colab_worker.package(job, 0)
+    remote.payload = Path("output.zip").read_bytes()
+    assert colab.main(["resume", receipt["receipt"], "--once"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == "planned" and not result["qualified"]
+    assert result["plan"] == plan
+    assert result["colab"]["job_id"] == receipt["job_id"]
+
+
 @pytest.mark.parametrize("owned", [True, False])
 def test_detached_job_polls_collects_and_reopens_offline(remote, owned):
     r = remote.submit(owned, tiers=("RQ1", "RQ4"), rounds=2)

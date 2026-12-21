@@ -9,6 +9,16 @@ from pathlib import Path
 
 CLEF = "Cloudflare/clef-2"
 INKLING = "thinkingmachines/Inkling-2-Mini"
+INKLING_BASE = "thinkingmachines/Inkling-2-Mini-Base"
+
+_INKLING_FILES = (
+    "hf_quant_config.json",
+    "special_tokens_map.json",
+    "tiktoken/tokenizer.model",
+    "tokenizer.json",
+)
+# The releases have byte-identical indices, but different model weights and configs.
+_INKLING_INDEX = "c1631065b7b00787993522dddc66a68b3abee869192977fb3dcb796e63bc5838"
 
 
 @dataclass(frozen=True)
@@ -43,15 +53,16 @@ SOURCES = {
     INKLING: Source(
         "5703cc202c340ac1bfcaa761345d5fd4cfc1d21c",
         "a7a349601f0984c4abf999c480ef775d8567d21f5f84b4e8a3e035b44f288dc2",
-        "c1631065b7b00787993522dddc66a68b3abee869192977fb3dcb796e63bc5838",
+        _INKLING_INDEX,
         "2553fdf7b06688ae5a14d93b2f487bea559b1706485a1674d48a3d49a6014171",
-        (
-            "chat_template.jinja",
-            "hf_quant_config.json",
-            "special_tokens_map.json",
-            "tiktoken/tokenizer.model",
-            "tokenizer.json",
-        ),
+        ("chat_template.jinja", *_INKLING_FILES),
+    ),
+    INKLING_BASE: Source(
+        "b733a3f3232b24bf3f8015d80ca16705d972d40a",
+        "cd497f62c2e3f94a5a4ae325f6bb2bce538e5649b868301a75d803693644a17a",
+        _INKLING_INDEX,
+        "78185327e5913294e12c2940f5c78ec87a9040dca422cc46acef00bd0825cc71",
+        _INKLING_FILES,
     ),
 }
 

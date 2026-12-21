@@ -60,6 +60,47 @@ several allocations under the recipe's `max_trials`. All tiers and confirmation
 runs share the recipe's `compute_budget` in seconds. The deadline is checked
 between operations. A model load or fit can finish after it expires.
 
+## Check for repeated coding output
+
+For a normal dense study with at least 256 context positions, the optimiser
+generates answers to three [coding prompts](../rotquant/repetition.py) about
+a gateway, imports and CSV processing. It freezes the tokenised prompts and
+stop IDs before fitting. The original model, each allocation that meets the
+development PPL target and the packed reload during confirmation all run
+greedy decoding with repetition penalties disabled. The chat template receives
+`enable_thinking=False` where available. This isolates the weight comparison.
+The selected KV cache has a separate drift check.
+
+Set `settings.repetition_tokens` in the recipe to change the per-prompt cap
+from 256. The direct `rotquant compress` command accepts
+`--repetition-tokens`. Leave it unset to skip smoke tests and contexts
+shorter than 256 positions. Use 0 to disable the check explicitly. An enabled
+check requires space for at least 64 new tokens per prompt and never truncates
+the prompt. Free generation consumes the same compute budget as the search.
+
+- An exact cycle covering at least 64 generated tokens and three copies
+  fails the candidate, even if the reference also loops. The detector checks
+  periods up to 128 tokens. The optimiser can try a wider allocation when the
+  first candidate passes the PPL threshold but loops.
+- A second non-overlapping copy of at least 64 tokens is recorded separately.
+  If the answer also runs to the cap without a stop token and the original
+  model did not show both conditions on that prompt, `new_capped_copies`
+  flags the regression and rejects the candidate. A duplicate in a completed
+  answer is diagnostic unless it also forms an exact cycle. Capped replies
+  count as unfinished. Empty, interrupted or reasoning-only responses cannot pass.
+- Read `report.json` → `repetition` for prompt hashes, caps, reference
+  measurements and reload results. Per-allocation evidence is in
+  `trials[].selection.repetition`. Skipped checks have `passed: null`.
+  The study and agent receive only the development summaries. No answer text
+  or confirmation results enter the next experiment proposal.
+
+This screen measures exact repetition in the visible development answers.
+Correctness of the generated code and other sampling settings require
+separate tests. For the Qwen4 hybrid server, run the
+[native three-seed comparison](qwen4_repetition_2026_12_15.md#repeat-the-comparison)
+with `--require-pass` before accepting a new calibration. The longer sampled
+test caught a failure that could escape a short greedy screen.
+
 ## Confirm finalists on fresh text
 
 This example starts a new study using the pinned [Qwen3.5 recipe](../recipes/qwen35-4b.json).
@@ -96,6 +137,42 @@ file. Each confirmation file needs both `test` and `long_test` documents, or
 unlabelled text from which the runner reserves the longest fifth for longer
 windows. The ledger checks document and window fingerprints against prior use.
 It cannot establish absence from pretraining.
+
+## Try the local Bayesian adviser
+
+Add `--bayes` to a development study or pass `agent=bayesian_agent` from
+`rotquant.study`. The default adviser stays unchanged. Choose either
+`--bayes` or `--agent` for a single invocation.
+
+```bash
+uv run --no-sync rotquant study recipes/local-dense.json \
+  --model ./models/small-dense --offline --tiers RQ4 --rounds 8 --bayes \
+  --data "$inputs/batch-0/development.jsonl" \
+  --holdout-ledger runs/holdouts.sqlite3 --output-root runs
+```
+
+The first trial is the usual tier baseline. The adviser samples untried
+settings with seed 0 until it has three usable measurements in that
+tier. From round four at the earliest, a Gaussian process with a Matérn
+5/2 kernel ranks remaining recipes by expected improvement in the log
+perplexity ratio, `log1p(increase)`. Equal losses fall back to seeded
+sampling. With the default three rounds there is no model-guided trial.
+
+Each tier has at most 24 recipes. Keep the original scalar width and
+optionally add the next lower or higher width. Preserve joint ternary
+settings. Compare RTN and GPTQ, optionally refit scales and either keep
+the original rotation and refinement counts or increase them together
+within the study limits. The byte cap stays fixed. This search guides
+the next dense recipe. Allocation within a recipe and the final choice
+between measured bytes and quality still follow the configured objective.
+
+Only completed in-budget exports with usable selection scores enter
+the fit. Missing the PPL target is informative. A failed coding check
+excludes that observation and restricts the next proposal to a wider
+option or the maximum width. An inconclusive check stops the tier.
+Every attempted recipe stays excluded from future proposals. A tier
+ends when its eligible pool or round allowance runs out. The original
+study deadline and independent confirmation checks still apply.
 
 ## Change the agent
 

@@ -6,19 +6,9 @@ import re
 
 import torch
 
+from rotquant.repetition import repeated_span
 from scripts.native_gpu_workflow import fingerprint
 from scripts.ternary_chat_data import validate_chat_manifest
-
-
-def repeated_span(tokens, *, minimum_span=64, maximum_period=128):
-    for period in range(1, min(maximum_period, len(tokens) // 3) + 1):
-        run = 0
-        for position in range(period, len(tokens)):
-            run = run + 1 if tokens[position] == tokens[position - period] else 0
-            span = run + period
-            if run >= 2 * period and span >= minimum_span:
-                return {"start": position + 1 - span, "period": period, "length": span}
-    return None
 
 
 def response_text(tokenizer, ids):

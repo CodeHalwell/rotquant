@@ -322,6 +322,8 @@ class AllocationSearch:
             raise ValueError("invalid or incomparable selection scores")
         ppl = self.baseline["ppl"]
         passed = below_limit(metrics["ppl"], ppl, self.tolerance)
+        if "repetition" in self.baseline or "repetition" in metrics:
+            passed = passed and metrics.get("repetition", {}).get("passed") is True
         trial = Trial(
             plan, metrics, self.fixed + size(plan), metrics["ppl"] / ppl - 1, passed, stage
         )

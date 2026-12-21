@@ -273,7 +273,8 @@ class HybridSource(Source):
             name, self.decode(self.tensors[mapped]), self.inventory[key]["shape"], self.config
         )
 
-    def load(self, index):
+    def block(self, index, *, device):
+        """Decode a single block for either the CUDA or batched CPU evaluator."""
         prefix, gg = f"{prep.PREFIX}{index}.", f"blk.{index}."
         state, mlp = {}, {}
         for key, spec in self.inventory.items():
@@ -297,23 +298,27 @@ class HybridSource(Source):
                 state[key] = self.rows[key]
 
         def experts(role):
-            return self.decode(self.tensors[gg + f"ffn_{role}_exps.weight"], device="cuda")
+            return self.decode(self.tensors[gg + f"ffn_{role}_exps.weight"], device=device)
 
         mlp["experts.gate_up_proj"] = torch.cat([experts("gate"), experts("up")], dim=1)
         mlp["experts.down_proj"] = experts("down")
         for role in ("experts.gate_up_proj", "experts.down_proj"):
             if tuple(mlp[role].shape) != tuple(self.inventory[prefix + "mlp." + role]["shape"]):
                 raise ValueError(f"Unexpected shape for {role}")
+        return state, mlp
+
+    def load(self, index):
+        state, mlp = self.block(index, device="cuda")
         return make_layer(self.config, index, state), mlp
 
-    def final(self):
-        state = {HEAD: self.decode(self.tensors["output.weight"], device="cuda")}
+    def final(self, *, device="cuda"):
+        state = {HEAD: self.decode(self.tensors["output.weight"], device=device)}
         for key in self.inventory:
             if key.startswith(TEXT + "hyper_connection_mixer."):
                 name = key.removeprefix(TEXT)
-                state[name] = self._weight(key, name).cuda()
+                state[name] = self._weight(key, name).to(device)
         head = self.tensors.get("output.bias")
-        return state, None if head is None else self.decode(head, device="cuda")
+        return state, None if head is None else self.decode(head, device=device)
 
 
 def losses(source, hidden, docs, correction=None, *, observe=None):

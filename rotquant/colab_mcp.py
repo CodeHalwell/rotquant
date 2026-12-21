@@ -377,6 +377,23 @@ class ColabTools:
                         for key in ("number", "bytes", "increase", "tokens")
                         if type(item.get(key)) in (int, float) and math.isfinite(item[key])
                     }
+                    check = item.get("repetition")
+                    if isinstance(check, dict) and type(check.get("passed")) is bool:
+                        rates = {
+                            key: check[key]
+                            for key in (
+                                "repetition_rate",
+                                "reference_repetition_rate",
+                                "completion_rate",
+                                "reference_completion_rate",
+                                "duplicate_block_rate",
+                                "reference_duplicate_block_rate",
+                            )
+                            if type(check.get(key)) in (int, float) and 0 <= check[key] <= 1
+                        }
+                        if isinstance(check.get("new_capped_copies"), list):
+                            rates["new_capped_copy_count"] = len(check["new_capped_copies"])
+                        fields["repetition"] = {"passed": check["passed"], **rates}
                     summary["trials"].append({"tier": item["tier"], **fields})
         return summary
 

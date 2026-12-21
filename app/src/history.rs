@@ -1,8 +1,10 @@
-//! Local, read-only index of run receipts. A saved state is never a live Colab probe.
+//! Saved run receipts. Indexing is read-only and never probes a Colab session.
+mod draft;
 use crate::{
     engine::Run,
     style::{self, ERROR, MUTED, WHITE},
 };
+use draft::Study;
 use eframe::egui::{self, Align, Color32, Label, Layout, TextEdit, Ui};
 use serde_json::Value;
 use std::{
@@ -17,6 +19,7 @@ use std::{
 pub enum Choice {
     Report(Value),
     Reconnect(PathBuf),
+    Duplicate(Box<Run>),
 }
 
 const MAX_FILE: u64 = 16 << 20;
@@ -31,6 +34,7 @@ enum Filter {
     All,
     Local,
     Colab,
+    Studies,
     Pending,
     Issues,
 }
@@ -45,6 +49,7 @@ struct Entry {
     colab: bool,
     pending: bool,
     issue: bool,
+    study: Option<Result<Study, String>>,
 }
 
 impl Entry {
@@ -53,15 +58,41 @@ impl Entry {
             Filter::All => true,
             Filter::Local => !self.colab,
             Filter::Colab => self.colab,
+            Filter::Studies => self.study.is_some(),
             Filter::Pending => self.pending,
             Filter::Issues => self.issue,
         };
-        include
-            && (needle.is_empty()
-                || [&self.title, &self.info, &self.status, &self.progress]
-                    .iter()
-                    .any(|s| s.to_lowercase().contains(needle))
-                || self.file.to_string_lossy().to_lowercase().contains(needle))
+        if !include || needle.is_empty() {
+            return include;
+        }
+        let mut fields = vec![&*self.title, &*self.info, &*self.status, &*self.progress];
+        if let Some(Ok(study)) = &self.study {
+            fields.push(&study.summary);
+            for (key, value) in &study.details {
+                fields.extend([*key, value.as_str()]);
+            }
+        }
+        let path = self.file.to_string_lossy();
+        fields.push(&path);
+        let text = fields.join(" ").to_lowercase();
+        needle.split_whitespace().all(|term| text.contains(term))
+    }
+
+    fn settings(&mut self, data: &Value, budget: &mut u64) {
+        if data["format"] == "rotquant-study-v1" {
+            self.study =
+                Some(Study::load(&self.file, data, self.colab, budget).map_err(|e| e.to_string()));
+        }
+    }
+
+    fn duplicate(&self, root: &Path, run: &Run) -> io::Result<Choice> {
+        let mut budget = READ_BUDGET;
+        let (data, _) = read(&self.file, &mut budget)?;
+        let latest = Study::load(&self.file, &data, self.colab, &mut budget)?;
+        if !matches!(&self.study, Some(Ok(saved)) if *saved == latest) {
+            return Err(io::Error::other("Study settings changed. Refresh history."));
+        }
+        Ok(Choice::Duplicate(Box::new(latest.duplicate(root, run)?)))
     }
 
     fn choice(&self) -> io::Result<Choice> {
@@ -102,6 +133,7 @@ pub struct History {
     filter: Filter,
     page: usize,
     error: Option<String>,
+    busy: bool,
 }
 
 fn roots(root: &Path, run: &Run) -> Vec<PathBuf> {
@@ -332,6 +364,7 @@ fn describe(
         status: label(state),
         colab: session.is_some(),
         pending: false,
+        study: None,
         issue: matches!(
             state,
             "failed" | "incomplete" | "no_qualified_model" | "budget_exhausted" | "unconfirmed"
@@ -357,6 +390,7 @@ fn colab(dir: &Path, budget: &mut u64) -> io::Result<Option<Entry>> {
             pending: true,
             colab: true,
             issue: false,
+            study: None,
         }));
     }
     let (saved, when) = read(&marker, budget)?;
@@ -380,13 +414,18 @@ fn colab(dir: &Path, budget: &mut u64) -> io::Result<Option<Entry>> {
             pending: true,
             colab: true,
             issue: true,
+            study: None,
         }));
     }
     match saved["state"].as_str() {
         Some("complete") => {
             let report = dir.join("output/result.json");
             let (data, changed) = read(&report, budget)?;
-            Ok(describe(report, &data, changed.max(when), Some(session)))
+            let mut found = describe(report, &data, changed.max(when), Some(session));
+            if let Some(row) = &mut found {
+                row.settings(&data, budget);
+            }
+            Ok(found)
         }
         Some("failed") => Ok(Some(Entry {
             file: marker,
@@ -398,6 +437,7 @@ fn colab(dir: &Path, budget: &mut u64) -> io::Result<Option<Entry>> {
             pending: false,
             colab: true,
             issue: true,
+            study: None,
         })),
         _ => Err(io::Error::other("Unexpected Colab collection state.")),
     }
@@ -428,6 +468,7 @@ fn entry(dir: &Path, name: &str, budget: &mut u64) -> io::Result<Option<Entry>> 
     let Some(mut row) = describe(file, &data, when, None) else {
         return Ok(None);
     };
+    row.settings(&data, budget);
     if name == "study.json" && data["status"] == "running" {
         // study.json is updated between trials. During one, read only the newest
         // in-progress report from a known tier directory.
@@ -558,6 +599,10 @@ fn age(when: SystemTime) -> String {
 }
 
 impl History {
+    pub fn set_busy(&mut self, busy: bool) {
+        self.busy = busy;
+    }
+
     fn refresh(&mut self, ui: &Ui, paths: Vec<PathBuf>) {
         let (tx, rx) = mpsc::channel();
         self.pending = Some(rx);
@@ -610,7 +655,7 @@ impl History {
                 .add(
                     TextEdit::singleline(&mut self.query)
                         .desired_width(200.)
-                        .hint_text("Search models or runs"),
+                        .hint_text("Model, tier or method"),
                 )
                 .changed()
             {
@@ -632,6 +677,7 @@ impl History {
                 (Filter::All, "All"),
                 (Filter::Local, "Local"),
                 (Filter::Colab, "Colab"),
+                (Filter::Studies, "Studies"),
                 (Filter::Pending, "Pending"),
                 (Filter::Issues, "Needs attention"),
             ] {
@@ -670,6 +716,13 @@ impl History {
             .iter()
             .filter(|row| row.matches(self.filter, &query))
             .collect();
+        if (!query.is_empty() || self.filter != Filter::All) && !matches.is_empty() {
+            ui.label(style::small(format!(
+                "Showing {} of {} runs",
+                matches.len(),
+                self.index.rows.len()
+            )));
+        }
         if matches.is_empty() && self.pending.is_none() {
             ui.label(style::small(if self.index.rows.is_empty() {
                 "No saved runs found. Start a study or choose a results folder in Optimise."
@@ -700,21 +753,16 @@ impl History {
         for row in matches.into_iter().skip(self.page * PAGE).take(PAGE) {
             ui.push_id(&row.file, |ui| {
                 style::card(ui, |ui| {
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(style::mono(&row.info, MUTED));
-                        ui.label(style::mono(age(row.updated), MUTED));
-                        ui.label(style::mono(
-                            &row.status,
-                            if row.issue { ERROR } else { accent },
-                        ));
-                    });
+                    let reusable = row.study.as_ref().is_some_and(Result::is_ok);
                     ui.horizontal(|ui| {
+                        let reserved = if reusable { 250. } else { 148. };
                         ui.add_sized(
-                            [(ui.available_width() - 148.).max(90.), 28.],
+                            [(ui.available_width() - reserved).max(70.), 28.],
                             Label::new(style::bold(&row.title, 18., WHITE))
                                 .truncate()
                                 .halign(Align::Min),
-                        );
+                        )
+                        .on_hover_text(&row.title);
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if ui
                                 .button(if row.pending {
@@ -729,15 +777,66 @@ impl History {
                                     Err(e) => self.error = Some(e.to_string()),
                                 }
                             }
+                            if let Some(Ok(study)) = &row.study
+                                && ui
+                                    .add_enabled(!self.busy, egui::Button::new("Duplicate"))
+                                    .on_disabled_hover_text(
+                                        "Wait for the current job or storage operation.",
+                                    )
+                                    .on_hover_text(study.notice())
+                                    .clicked()
+                            {
+                                match row.duplicate(root, run) {
+                                    Ok(value) => choice = Some(value),
+                                    Err(e) => self.error = Some(e.to_string()),
+                                }
+                            }
                         });
                     });
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(style::bold(
+                            &row.status,
+                            13.,
+                            if row.issue { ERROR } else { accent },
+                        ));
+                        ui.label(style::small(&row.info));
+                        ui.label(style::small(age(row.updated)));
+                    });
+                    if let Some(Ok(study)) = &row.study {
+                        ui.add(Label::new(style::mono(&study.summary, MUTED)).truncate())
+                            .on_hover_text(&study.summary);
+                    }
                     if !row.progress.is_empty() {
                         ui.add(Label::new(style::small(&row.progress)).truncate())
                             .on_hover_text(&row.progress);
                     }
-                    let path = row.file.display().to_string();
-                    ui.add(Label::new(style::mono(&path, MUTED)).truncate())
-                        .on_hover_text(&path);
+                    ui.collapsing(if reusable { "Run settings" } else { "Details" }, |ui| {
+                        if let Some(study) = &row.study {
+                            match study {
+                                Ok(study) => {
+                                    for (label, value) in &study.details {
+                                        ui.horizontal(|ui| {
+                                            ui.add_sized(
+                                                [115., 18.],
+                                                Label::new(style::small(*label)).halign(Align::Min),
+                                            );
+                                            ui.add(Label::new(value).truncate())
+                                                .on_hover_text(value);
+                                        });
+                                    }
+                                    ui.label(style::small(study.notice()));
+                                }
+                                Err(reason) => {
+                                    ui.label(style::small(format!(
+                                        "Cannot duplicate this study. {reason}"
+                                    )));
+                                }
+                            }
+                        }
+                        let path = row.file.display().to_string();
+                        ui.add(Label::new(style::mono(&path, MUTED)).truncate())
+                            .on_hover_text(&path);
+                    });
                 })
             });
         }
@@ -787,6 +886,176 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+
+    fn study_inputs(model: &str) -> (Value, Value) {
+        let report = json!({
+            "format":"rotquant-study-v1","model":model,"output_dir":"/content/results/study-abc",
+            "tiers":["RQ1","RQ4"],"rounds":4,"status":"development_only","trials":[],
+        });
+        let effective = json!({
+            "format":"rotquant-recipe-v1","model":model,"data":"/datasets/dev.jsonl",
+            "holdout_data":"/private/old-confirmation","holdout_ledger":"/private/old.sqlite",
+            "output_root":"/private/old-run","cache_dir":"/private/cache",
+            "settings":{"method":"gptq","target_device":"cuda","max_bytes":2_750_000_000_u64,
+                "max_ppl_increase":0.02,"context_length":4096,"compute_budget":1800,
+                "prior_checkpoint":"/private/old-checkpoint","prior_sha256":"f".repeat(64),
+                "reuse_text":"/private/reuse","bits":["ternary",3,4],"seed":39,"private_setting":"private"},
+        });
+        (report, effective)
+    }
+
+    #[test]
+    fn duplicate_is_a_new_offline_draft_and_preserves_the_receipt() {
+        let files = Files::new();
+        let (study, effective) = study_inputs("/models/Qwen");
+        let source = files.write("runs/study-abc/study.json", &study);
+        let config = files.write("runs/study-abc/effective.json", &effective);
+        let mut current = Run {
+            output_root: "next".into(),
+            cache_dir: "here".into(),
+            holdout_ledger: "history.sqlite".into(),
+            confirm: true,
+            holdout_data: "consumed".into(),
+            ..Default::default()
+        };
+        current.colab.enabled = true;
+        current.colab.session = "previous".into();
+        current.colab.new_gpu = Some("G4");
+        current.colab.weights = true;
+        current.colab.upload_model = true;
+        current.colab.volume = crate::engine::Volume::Drive;
+        current.colab.volume_model = Some("last".into());
+        let index = scan(&roots(&files.0, &current));
+        let row = &index.rows[0];
+        assert!(row.matches(Filter::Studies, "rq1 gptq 4096 qwen"));
+        assert!(!row.matches(Filter::Studies, "rq6 qwen"));
+        assert!(!files.0.join("runs/studio-recipes").exists());
+        let Choice::Duplicate(draft) = row.duplicate(&files.0, &current).unwrap() else {
+            panic!()
+        };
+        assert!(draft.offline && !draft.confirm && draft.holdout_data.is_empty());
+        assert!(!draft.colab.enabled && !draft.colab.upload_model && !draft.colab.weights);
+        assert!(draft.colab.new_gpu.is_none() && draft.colab.session.is_empty());
+        assert!(
+            draft.colab.volume_model.is_none()
+                && draft.colab.volume == crate::engine::Volume::Runtime
+        );
+        assert_eq!(draft.output_root, "next");
+        assert_eq!(draft.holdout_ledger, "history.sqlite");
+        assert_eq!(draft.cache_dir, "here");
+        assert_eq!(draft.tiers, ["RQ1", "RQ4"]);
+        assert_eq!(draft.rounds, 4);
+        assert_eq!(draft.model, "/models/Qwen");
+        assert_eq!(draft.data, "/datasets/dev.jsonl");
+        let raw = fs::read_to_string(&draft.recipe).unwrap();
+        let copy: Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(copy["settings"]["seed"], 39);
+        assert_eq!(copy["settings"]["max_bytes"], 2_750_000_000_u64);
+        assert!(!raw.contains("private") && !raw.contains("holdout") && !raw.contains("prior_"));
+        let Choice::Duplicate(next) = row.duplicate(&files.0, &current).unwrap() else {
+            panic!()
+        };
+        assert_ne!(draft.recipe, next.recipe);
+        assert_eq!(fs::read_to_string(&draft.recipe).unwrap(), raw);
+        assert_eq!(fs::read_to_string(source).unwrap(), study.to_string());
+        assert_eq!(fs::read_to_string(config).unwrap(), effective.to_string());
+        assert!(current.colab.enabled && current.confirm);
+    }
+
+    #[test]
+    fn collected_study_keeps_a_hub_revision_without_remote_paths_or_permissions() {
+        let files = Files::new();
+        let id = "rq-0123456789abcdef";
+        let mut receipt = json!({"format":"rotquant-colab-v1","owned":false,"weights":true,"confirm":true,
+            "job_id":id,"session":"previous","ledger":files.0.join("held.sqlite"),"sha256":"a".repeat(64),
+            "receipt":files.0.join(id).join("receipt.json")});
+        files.write(&format!("{id}/receipt.json"), &receipt);
+        receipt["state"] = json!("complete");
+        files.write(&format!("{id}/collected.json"), &receipt);
+        for model in ["Qwen/Qwen4", "/content/job/model"] {
+            let (mut report, effective) = study_inputs(model);
+            if !model.starts_with('/') {
+                report["revision"] = json!("f".repeat(40));
+            }
+            let base = format!("{id}/output");
+            files.write(&format!("{base}/result.json"), &report);
+            files.write(&format!("{base}/results/study-abc/study.json"), &report);
+            files.write(
+                &format!("{base}/results/study-abc/effective.json"),
+                &effective,
+            );
+            let index = scan(std::slice::from_ref(&files.0));
+            let row = &index.rows[0];
+            assert!(row.matches(Filter::Colab, "previous rq4"));
+            let Choice::Duplicate(draft) = row.duplicate(&files.0, &Run::default()).unwrap() else {
+                panic!()
+            };
+            assert!(
+                !draft.colab.enabled
+                    && !draft.confirm
+                    && draft.data.is_empty()
+                    && draft.model.is_empty()
+            );
+            let raw = fs::read_to_string(&draft.recipe).unwrap();
+            assert!(!raw.contains("/content/") && !raw.contains("previous"));
+            let recipe: Value = serde_json::from_str(&raw).unwrap();
+            assert_eq!(recipe["settings"]["target_device"], "auto");
+            if !model.starts_with('/') {
+                assert_eq!(recipe["model"], model);
+                assert_eq!(recipe["revision"], report["revision"]);
+            } else {
+                assert_eq!(recipe["model"], "<choose a model>");
+            }
+        }
+    }
+
+    #[test]
+    fn changing_or_invalid_settings_keep_the_report_readable_without_a_copy() {
+        let files = Files::new();
+        let (mut study, mut settings) = study_inputs("/models/Qwen");
+        files.write("study-abc/study.json", &study);
+        files.write("study-abc/effective.json", &settings);
+        let roots = std::slice::from_ref(&files.0);
+        let index = scan(roots);
+        settings["settings"]["seed"] = json!(0);
+        files.write("study-abc/effective.json", &settings);
+        assert!(index.rows[0].duplicate(&files.0, &Run::default()).is_err());
+        for (field, value) in [
+            ("tiers", json!(["RQ1", "RQ1"])),
+            ("rounds", json!(33)),
+            ("model", json!("Other")),
+        ] {
+            let before = study[field].take();
+            study[field] = value;
+            files.write("study-abc/study.json", &study);
+            let entry = scan(roots);
+            assert!(matches!(entry.rows[0].study, Some(Err(_))));
+            assert!(matches!(entry.rows[0].choice(), Ok(Choice::Report(_))));
+            study[field] = before;
+        }
+        assert!(!files.0.join("runs").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn duplicate_never_follows_recipe_or_destination_links() {
+        use std::os::unix::fs::symlink;
+        let files = Files::new();
+        let (report, effective) = study_inputs("/models/local");
+        files.write("runs/study-abc/study.json", &report);
+        let safe = files.write("other/recipe.json", &effective);
+        let input = files.0.join("runs/study-abc/recipe.json");
+        symlink(&safe, &input).unwrap();
+        let paths = [files.0.join("runs")];
+        assert!(matches!(scan(&paths).rows[0].study, Some(Err(_))));
+        fs::remove_file(&input).unwrap();
+        files.write("runs/study-abc/recipe.json", &effective);
+        symlink(safe.parent().unwrap(), files.0.join("runs/studio-recipes")).unwrap();
+        let index = scan(&paths);
+        assert!(matches!(index.rows[0].study, Some(Ok(_))));
+        assert!(index.rows[0].duplicate(&files.0, &Run::default()).is_err());
+        assert_eq!(fs::read_dir(safe.parent().unwrap()).unwrap().count(), 1);
     }
 
     #[test]

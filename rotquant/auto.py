@@ -73,6 +73,7 @@ class CompressionConfig:
     prior_sha256: str | None = None
     vision_w3_mlps: int = 0
     reuse_text: str | None = None
+    repetition_tokens: int | None = None
 
     def __post_init__(self):
         for field in ("max_teacher_kl", "min_top1_agreement", "max_cache_kl", "min_cache_top1"):
@@ -162,6 +163,11 @@ class CompressionConfig:
                 raise ValueError(f"invalid {field}")
         if min(self.eval_length, self.context_length) < 8:
             raise ValueError("context_length and eval_length must be >= 8")
+        if self.repetition_tokens is not None and (
+            type(self.repetition_tokens) is not int
+            or (self.repetition_tokens != 0 and not 64 <= self.repetition_tokens < self.context_length)
+        ):
+            raise ValueError("repetition_tokens must be 0 or at least 64 and below context_length")
         if type(self.block_trials) is not int or self.block_trials < 0 or self.block_trials == 1:
             raise ValueError("block_trials must be zero or at least two")
         for value in (self.max_ppl_increase, self.compute_budget):
@@ -396,10 +402,13 @@ def _replay_digest(path, lock, selection_digest, artifact_bytes, check):
                 check()
                 digest.update(block)
         manifest["files_sha256"][name] = digest.hexdigest()
-    return fingerprint([
+    payload = [
         "rotquant-selection-v1", lock["source_hash"], lock["calibration_key"],
         selection_digest, lock["recipe"], lock["cache_policy"], artifact_bytes, manifest,
-    ])
+    ]
+    if "repetition_digest" in lock:
+        payload.append(lock["repetition_digest"])
+    return fingerprint(payload)
 
 
 def _identity(model, settings, source_hash, dataset):
@@ -601,7 +610,10 @@ def _screen(
     staging,
     check,
     progress,
+    probe,
 ):
+    from .auto_search import below_limit
+
     report["scores"] = {"reused": 0, "computed": 0}
     report["baseline"] = {
         "selection": _score(
@@ -611,6 +623,17 @@ def _screen(
             report["scores"],
         )
     }
+    if probe:
+        progress("Generating matched coding responses from the original model")
+        baseline = report["repetition"]["reference"] = probe.measure(model, check)
+        report["baseline"]["selection"]["repetition"] = {
+            "repetition_rate": baseline["repetition_rate"]
+        }
+        if baseline["invalid_answers"]:
+            report["repetition"].update(status="inconclusive", passed=False)
+            report["reason"] = "Coding reference did not produce a visible answer for every prompt"
+            return None
+        report["repetition"]["status"] = "awaiting_candidate"
     progress("Calibrating rotated projections")
     bank, table, stats = fit_table(
         model, rows["calibration"], settings, cache, source, identity, check, progress
@@ -711,7 +734,18 @@ def _screen(
                     return evaluate(model, rows["selection"], check_budget=check, replay=replay)
             return evaluate(model, rows["selection"], check_budget=check, replay=replay)
 
-        return _score(cache, key, compute, report["scores"])
+        scores = _score(cache, key, compute, report["scores"])
+        if probe and below_limit(
+            scores["ppl"], report["baseline"]["selection"]["ppl"], settings.max_ppl_increase
+        ):
+            # A cached PPL score does not install its weights or prove free-generation behaviour.
+            patcher.apply(recipe)
+            report["repetition"].update(status="screening", passed=None)
+            progress("Checking coding responses for repeated token sequences")
+            behaviour = probe.measure(model, check, joint=settings.joint, reference=baseline)
+            scores = {**scores, "repetition": behaviour}
+            report["repetition"].update(status="screened", passed=behaviour["passed"])
+        return scores
 
     def record(trial):
         report["trials"].append(trial.record())
@@ -745,6 +779,9 @@ def _screen(
         # These trials can guide an experiment but can never qualify.
         ranked = sorted(trials, key=lambda t: (t.delta, t.total_bytes))
     if not ranked:
+        if probe and report["repetition"]["passed"] is False:
+            report["reason"] = "No candidate passed both PPL and coding repetition checks"
+            return None
         report["reason"] = (
             "No trial met the selection quality limit"
             if trials
@@ -788,7 +825,11 @@ def _screen(
     receipt.pop("path")
     report["export"] = receipt
     report["selection"] = winner.record()
+    behaviour = winner.metrics.get("repetition")
+    if probe and behaviour is not None:
+        report["repetition"].update(selection=behaviour, passed=behaviour["passed"])
     return {
+        **({"repetition_digest": report["repetition"]["digest"]} if probe else {}),
         "recipe": winner.key,
         "cache_policy": report["cache_plan"]["policy"],
         "selection": winner.record(),
@@ -879,7 +920,7 @@ def _verify_cache(model, rows, report, settings, check, progress):
     report["rejected"].append("cache probe did not demonstrate packed tokens within the quality limit")
 
 
-def _verify(staged, lock, rows, report, settings, device, check, progress, references):
+def _verify(staged, lock, rows, report, settings, device, check, progress, references, probe):
     from .auto_search import below_limit
 
     progress("Verifying checkpoint integrity and reloading packed weights")
@@ -893,6 +934,14 @@ def _verify(staged, lock, rows, report, settings, device, check, progress, refer
         reasons.append("artifact_bytes")
         return False
     model = load_packed_model(staged, device=device, dtype=settings.dtype, fallback=False)
+    if probe:
+        progress("Repeating the coding checks on reloaded packed weights")
+        info = report["repetition"]
+        info.update(status="checking_reload", passed=None)
+        measured = probe.measure(model, check, joint=settings.joint, reference=info["reference"])
+        info.update(status="reloaded", reload=measured, passed=measured["passed"])
+        if not measured["passed"]:
+            reasons.append("coding_repetition")
     report["held_out"] = {}
     for split in ("test", "long_test"):
         baseline = report["baseline"][split]
@@ -1078,6 +1127,7 @@ def compress(
         # Read separate confirmation files only after the selection has been locked.
         rows, dataset = _data(opts["tokenizer"], data, smoke, settings, check, holdout_data,
                               development_only=development_only or holdout_data is not None)
+        from .auto_repetition import prepare
         from .eval.holdouts import record_development
 
         ledger = Path(holdout_ledger).expanduser() if holdout_ledger else cache / "holdouts.sqlite3"
@@ -1085,6 +1135,7 @@ def compress(
         splits = dataset["splits"]
         development = {key for name in ("calibration", "selection")
                        for field in ("documents", "windows") for key in splits[name][field]}
+        probe = prepare(model, opts["tokenizer"], settings, report, development)
         if not smoke:
             record_development(ledger, development=development, run_id=run_id)
         environment, base, identity = _identity(model, settings, source, dataset)
@@ -1109,6 +1160,7 @@ def compress(
                 staging,
                 check,
                 update,
+                probe,
             )
             check()
             if lock is None:
@@ -1158,7 +1210,7 @@ def compress(
             if device.type == "cuda":
                 torch.cuda.empty_cache()
             passed = _verify(
-                staging / "packed", lock, rows, report, settings, device, check, update, references
+                staging / "packed", lock, rows, report, settings, device, check, update, references, probe
             )
             check()
             if passed and not smoke and not report["holdout"]["fresh"]:

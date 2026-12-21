@@ -11,6 +11,7 @@ from scripts import qwen4_dense17 as dense
 from scripts import qwen4_hybrid as hybrid
 from scripts import qwen4_hybrid_backbone as bb
 from scripts import qwen4_unsloth as stock
+from scripts import qwen4_windows as windows
 
 VARIANT = "UD-IQ1_S"
 
@@ -32,7 +33,7 @@ def pins(root):
 
 def _projection(reader):
     (head,) = (t for t in reader.tensors if t.name == "output.weight")
-    if head.tensor_type.name != "Q4_K" or tuple(head.shape) != (2048, stock.VOCAB):
+    if head.tensor_type.name != "Q4_K" or tuple(head.shape) != (2048, windows.VOCAB):
         raise ValueError("Expected Qwen4 Q4_K output projection")
     return head
 
@@ -104,8 +105,8 @@ def native_body(body, first, destination):
             # Retain the same native graph. All additive coefficients are zero
             # and the confidence-v1 multiplier is one for every vocabulary ID.
             if t.tensor_type.name != "F32" or tuple(t.shape) not in (
-                (stock.VOCAB,),
-                (stock.VOCAB, 8),
+                (windows.VOCAB,),
+                (windows.VOCAB, 8),
             ):
                 raise ValueError("Invalid native calibration tensor")
             neutral = np.zeros(tuple(t.shape[::-1]), dtype="<f4")

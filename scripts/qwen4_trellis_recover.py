@@ -27,6 +27,8 @@ ROUTER = "router85"
 ENGLISH = "router85-en"
 BALANCED = "router85-en-balanced"
 CONFIDENCE = "router85-en-confidence-v1"
+NEUTRAL = "router85-neutral-v1"
+NEUTRAL_MANIFEST = "b381d2bb79144eebb22fb6683861124eb54c6de2c2e587f528612e59fabf58a3"
 ROUTED_GAIN = 0.925
 SHARED_GAIN = 1.025
 # SHA-256 with the same table binding as the canonical UD-IQ1_S backbone.
@@ -35,13 +37,14 @@ PROFILES = {
     ENGLISH: "f133280b2cc78567e54d494cc7998f266636d47c238ae110168ba410772c9536",
     BALANCED: "5bcfc041f31c4181b8eec29d234e6a892f49b032c5f1922349719386c6069b7e",
     CONFIDENCE: "0df99adbdb0b05a2f32a93035283ae39ca4812bf9b0df9d4294eb6a8149b0c9f",
+    NEUTRAL: "8593205a39ff5d7843099b6655b134ebd47bdba21083413145e4bf884332592f",
 }
 
 
 def extra_bytes(profile):
     if profile not in PROFILES:
         raise ValueError("Unknown trellis recovery profile")
-    if profile == CONFIDENCE:
+    if profile in (CONFIDENCE, NEUTRAL):
         return 8 * 4 * VOCAB
     return 0 if profile == ROUTER else 4 * VOCAB
 

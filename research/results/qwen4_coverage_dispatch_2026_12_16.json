@@ -1,0 +1,433 @@
+{
+  "format": "qwen4-dispatch-ablation-v1",
+  "split": "calibration",
+  "source": "5754d54108838c66e904365697f25be902e804ec4d08b5725efd4df336cfe4cc",
+  "manifest_sha256": "5b68b915d870df9d34e550d21ccf0bd6796b0ef01646e105f3d2b1febe7ff654",
+  "capture_sha256": "d75bbdb5aa58c75508b31c857adbc1c7fd472b484ab789510f6e178be25deef4",
+  "teacher_sha256": [
+    "274976dfcc805a52fe5756b7e5c40a56b23641c20c984805399229e6710358dd",
+    "9d0792bcd6b158408eb3133afb0d010742d33ad99ee31710db4880b8640f03ca"
+  ],
+  "layers": {
+    "17": {
+      "general": {
+        "tokens": 1024,
+        "windows": 8,
+        "overlap": 0.7711181640625,
+        "native_mse": 0.0016581146735453998,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8205433216596859,
+          "teacher_input_and_route": 0.309244073686564,
+          "teacher_experts": 0.8727722772265712
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 8,
+          "teacher_input_and_route": 8,
+          "teacher_experts": 8
+        }
+      },
+      "code": {
+        "tokens": 128,
+        "windows": 4,
+        "overlap": 0.6982421875,
+        "native_mse": 0.0018681577122706308,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.7970593199457873,
+          "teacher_input_and_route": 0.2998327345482137,
+          "teacher_experts": 0.8995158293847493
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 4,
+          "teacher_input_and_route": 4,
+          "teacher_experts": 4
+        }
+      }
+    },
+    "20": {
+      "general": {
+        "tokens": 1024,
+        "windows": 8,
+        "overlap": 0.7742919921875,
+        "native_mse": 0.0015813388189970415,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8581073371142799,
+          "teacher_input_and_route": 0.34926993012569035,
+          "teacher_experts": 0.8702437901032183
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 8,
+          "teacher_input_and_route": 8,
+          "teacher_experts": 8
+        }
+      },
+      "code": {
+        "tokens": 128,
+        "windows": 4,
+        "overlap": 0.7392578125,
+        "native_mse": 0.0019385017574632564,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8474527108036072,
+          "teacher_input_and_route": 0.36633589807387085,
+          "teacher_experts": 0.8943367743823418
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 4,
+          "teacher_input_and_route": 4,
+          "teacher_experts": 4
+        }
+      }
+    },
+    "21": {
+      "general": {
+        "tokens": 1024,
+        "windows": 8,
+        "overlap": 0.7645263671875,
+        "native_mse": 0.0016985192228693201,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8659925378362816,
+          "teacher_input_and_route": 0.3620863919311064,
+          "teacher_experts": 0.8634128907893038
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 8,
+          "teacher_input_and_route": 8,
+          "teacher_experts": 8
+        }
+      },
+      "code": {
+        "tokens": 128,
+        "windows": 4,
+        "overlap": 0.7294921875,
+        "native_mse": 0.0019769938404077744,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8508412886113209,
+          "teacher_input_and_route": 0.3819226300779664,
+          "teacher_experts": 0.8478324472205391
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 4,
+          "teacher_input_and_route": 4,
+          "teacher_experts": 4
+        }
+      }
+    },
+    "22": {
+      "general": {
+        "tokens": 1024,
+        "windows": 8,
+        "overlap": 0.7696533203125,
+        "native_mse": 0.009672827570608881,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8198642879546227,
+          "teacher_input_and_route": 0.315583783350401,
+          "teacher_experts": 0.8522935425290866
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 8,
+          "teacher_input_and_route": 8,
+          "teacher_experts": 8
+        }
+      },
+      "code": {
+        "tokens": 128,
+        "windows": 4,
+        "overlap": 0.7392578125,
+        "native_mse": 0.010672281813016996,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8282007051289233,
+          "teacher_input_and_route": 0.34630449733424906,
+          "teacher_experts": 0.8612984615174101
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 4,
+          "teacher_input_and_route": 4,
+          "teacher_experts": 4
+        }
+      }
+    },
+    "23": {
+      "general": {
+        "tokens": 1024,
+        "windows": 8,
+        "overlap": 0.7486572265625,
+        "native_mse": 0.010953007439823133,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8319247328931106,
+          "teacher_input_and_route": 0.31938130662326436,
+          "teacher_experts": 0.8637494442362461
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 8,
+          "teacher_input_and_route": 8,
+          "teacher_experts": 8
+        }
+      },
+      "code": {
+        "tokens": 128,
+        "windows": 4,
+        "overlap": 0.6787109375,
+        "native_mse": 0.01250044106648101,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.7921099265495467,
+          "teacher_input_and_route": 0.3189532428739959,
+          "teacher_experts": 0.9199925636317788
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 4,
+          "teacher_input_and_route": 4,
+          "teacher_experts": 4
+        }
+      }
+    },
+    "24": {
+      "general": {
+        "tokens": 1024,
+        "windows": 8,
+        "overlap": 0.81298828125,
+        "native_mse": 0.004640097085971731,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8587513646604358,
+          "teacher_input_and_route": 0.37638005411946124,
+          "teacher_experts": 0.7948750422385035
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 8,
+          "teacher_input_and_route": 8,
+          "teacher_experts": 8
+        }
+      },
+      "code": {
+        "tokens": 128,
+        "windows": 4,
+        "overlap": 0.720703125,
+        "native_mse": 0.005253453063731794,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.817656785117581,
+          "teacher_input_and_route": 0.3794129907408289,
+          "teacher_experts": 0.820405823092638
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 4,
+          "teacher_input_and_route": 4,
+          "teacher_experts": 4
+        }
+      }
+    },
+    "25": {
+      "general": {
+        "tokens": 1024,
+        "windows": 8,
+        "overlap": 0.79345703125,
+        "native_mse": 0.002917524784574537,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8720123589287873,
+          "teacher_input_and_route": 0.38297577467617405,
+          "teacher_experts": 0.800020564576573
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 8,
+          "teacher_input_and_route": 8,
+          "teacher_experts": 8
+        }
+      },
+      "code": {
+        "tokens": 128,
+        "windows": 4,
+        "overlap": 0.736328125,
+        "native_mse": 0.0037690671671724513,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8503637156780433,
+          "teacher_input_and_route": 0.3895794939945064,
+          "teacher_experts": 0.8188092537986966
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 4,
+          "teacher_input_and_route": 4,
+          "teacher_experts": 4
+        }
+      }
+    },
+    "26": {
+      "general": {
+        "tokens": 1024,
+        "windows": 8,
+        "overlap": 0.7930908203125,
+        "native_mse": 0.030125598806660527,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8596248014472729,
+          "teacher_input_and_route": 0.3443241539351848,
+          "teacher_experts": 0.8038864963846643
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 8,
+          "teacher_input_and_route": 8,
+          "teacher_experts": 8
+        }
+      },
+      "code": {
+        "tokens": 128,
+        "windows": 4,
+        "overlap": 0.716796875,
+        "native_mse": 0.04385768994599058,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8455350531711727,
+          "teacher_input_and_route": 0.3555132285662138,
+          "teacher_experts": 0.8131086182590533
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 4,
+          "teacher_input_and_route": 4,
+          "teacher_experts": 4
+        }
+      }
+    },
+    "27": {
+      "general": {
+        "tokens": 1024,
+        "windows": 8,
+        "overlap": 0.772705078125,
+        "native_mse": 0.0048387302818937074,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8707900302688593,
+          "teacher_input_and_route": 0.3589363303982318,
+          "teacher_experts": 0.8320201417374209
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 8,
+          "teacher_input_and_route": 8,
+          "teacher_experts": 8
+        }
+      },
+      "code": {
+        "tokens": 128,
+        "windows": 4,
+        "overlap": 0.7001953125,
+        "native_mse": 0.008130933712611428,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.870754903186438,
+          "teacher_input_and_route": 0.39433075270015705,
+          "teacher_experts": 0.799568681612829
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 4,
+          "teacher_input_and_route": 4,
+          "teacher_experts": 4
+        }
+      }
+    },
+    "28": {
+      "general": {
+        "tokens": 1024,
+        "windows": 8,
+        "overlap": 0.7889404296875,
+        "native_mse": 0.003685418822594195,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8834995544772158,
+          "teacher_input_and_route": 0.37881930860465096,
+          "teacher_experts": 0.8192152333268427
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 8,
+          "teacher_input_and_route": 8,
+          "teacher_experts": 8
+        }
+      },
+      "code": {
+        "tokens": 128,
+        "windows": 4,
+        "overlap": 0.6806640625,
+        "native_mse": 0.005364916843505126,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8759827963861989,
+          "teacher_input_and_route": 0.37299928016502903,
+          "teacher_experts": 0.8438893182595805
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 4,
+          "teacher_input_and_route": 4,
+          "teacher_experts": 4
+        }
+      }
+    },
+    "29": {
+      "general": {
+        "tokens": 1024,
+        "windows": 8,
+        "overlap": 0.765869140625,
+        "native_mse": 0.004687589292462075,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.8779517177124783,
+          "teacher_input_and_route": 0.3859232638341547,
+          "teacher_experts": 0.7996209780315454
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 8,
+          "teacher_input_and_route": 8,
+          "teacher_experts": 8
+        }
+      },
+      "code": {
+        "tokens": 128,
+        "windows": 4,
+        "overlap": 0.69921875,
+        "native_mse": 0.007564798271454338,
+        "mse_ratio": {
+          "native": 1.0,
+          "teacher_route": 0.9099940369374191,
+          "teacher_input_and_route": 0.4211311520612073,
+          "teacher_experts": 0.7943142526526726
+        },
+        "windows_improved": {
+          "native": 0,
+          "teacher_route": 4,
+          "teacher_input_and_route": 4,
+          "teacher_experts": 4
+        }
+      }
+    }
+  },
+  "quality_passed": null,
+  "promoted": false
+}

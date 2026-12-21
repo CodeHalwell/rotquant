@@ -13,7 +13,7 @@ import torch
 from rotquant.eval.statistics import bootstrap_mean_interval
 from rotquant.teacher_targets import SparseTeacherTarget, capture_union_targets, sparse_teacher_kl
 from scripts import qwen4_full_metrics as metrics
-from scripts import qwen4_unsloth as stock
+from scripts import qwen4_windows as stock
 
 K = 64
 

@@ -336,7 +336,9 @@ def verify(model, raw):
         env["RQ4_OUTPUT_BIAS"] = "1"
         from scripts import qwen4_trellis_recover as recovery
 
-        if profile == recovery.CONFIDENCE:
+        if profile == recovery.NEUTRAL and hybrid._sha(raw) != recovery.NEUTRAL_MANIFEST:
+            raise ValueError("Unexpected neutral Qwen4 package")
+        if profile in (recovery.CONFIDENCE, recovery.NEUTRAL):
             env["RQ4_CONFIDENCE"] = "1"
     return env
 

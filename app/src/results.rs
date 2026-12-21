@@ -25,7 +25,7 @@ fn unit(bytes: u64) -> (f64, &'static str) {
     }
 }
 
-fn size(bytes: u64) -> String {
+pub(crate) fn size(bytes: u64) -> String {
     let (scale, suffix) = unit(bytes);
     let digits = if scale == 1. { 0 } else { 3 };
     format!("{:.*} {suffix}", digits, bytes as f64 / scale)
@@ -45,6 +45,46 @@ fn step_label(t: &Value) -> String {
     format!("{}   {id}", t["tier"].as_str().unwrap_or("—"))
 }
 
+fn coding(metrics: &Value) -> Option<(String, Color32)> {
+    if metrics.is_null() {
+        return None;
+    }
+    let (label, color) = match metrics["passed"].as_bool() {
+        Some(true) => ("Pass", GOOD),
+        Some(false) => ("Failed", ERROR),
+        None => ("Unscored", MUTED),
+    };
+    let percent = |key: &str| {
+        metrics[key]
+            .as_f64()
+            .filter(|n| (0.0..=1.0).contains(n))
+            .map_or_else(|| "—".to_owned(), |n| format!("{:.0}%", n * 100.))
+    };
+    let examples = metrics["examples"]
+        .as_u64()
+        .map_or_else(|| "—".to_owned(), |n| n.to_string());
+    let mut details = String::new();
+    for (key, reason) in [
+        ("new_capped_copies", "new copies at the token limit"),
+        ("invalid_answers", "invalid answers"),
+    ] {
+        if let Some(values) = metrics[key].as_array()
+            && !values.is_empty()
+        {
+            details.push_str(&format!("  ·  {} {reason}", values.len()));
+        }
+    }
+    Some((
+        format!(
+            "Loop check  ·  {label}  ·  {examples} prompts  ·  {} loops  ·  {} reference  ·  {} completed{details}",
+            percent("repetition_rate"),
+            percent("reference_repetition_rate"),
+            percent("completion_rate")
+        ),
+        color,
+    ))
+}
+
 fn detail(t: &Value) -> String {
     let mut text = step_label(t);
     if let Some(bytes) = t["bytes"].as_u64() {
@@ -55,6 +95,9 @@ fn detail(t: &Value) -> String {
     }
     if let Some(tokens) = t["tokens"].as_u64() {
         text.push_str(&format!("  ·  {tokens} targets"));
+    }
+    if let Some((summary, _)) = coding(&t["repetition"]) {
+        text.push_str(&format!("\n{summary}"));
     }
     if let Some(widths) = t["widths"].as_object() {
         for (bits, count) in widths {
@@ -316,8 +359,13 @@ fn table(ui: &mut Ui, trials: &[Trial<'_>], accent: Color32) {
                 Align2::LEFT_CENTER,
             ];
             for i in 0..=trials.len() {
-                let (response, paint) = ui.allocate_painter(vec2(width, 36.), Sense::hover());
+                let check = i
+                    .checked_sub(1)
+                    .and_then(|j| coding(&trials[j].row["repetition"]));
+                let height = if check.is_some() { 54. } else { 36. };
+                let (response, paint) = ui.allocate_painter(vec2(width, height), Sense::hover());
                 let rect = response.rect;
+                let label_y = rect.top() + 18.;
                 let mut color = INK;
                 let labels = if i == 0 {
                     color = MUTED;
@@ -352,7 +400,7 @@ fn table(ui: &mut Ui, trials: &[Trial<'_>], accent: Color32) {
                     };
                     if trial.frontier {
                         paint.rect_filled(
-                            Rect::from_min_size(rect.left_center() - vec2(0., 7.), vec2(3., 14.)),
+                            Rect::from_min_size(pos2(rect.left(), label_y - 7.), vec2(3., 14.)),
                             2.,
                             accent,
                         );
@@ -375,11 +423,20 @@ fn table(ui: &mut Ui, trials: &[Trial<'_>], accent: Color32) {
                         INK
                     };
                     paint.text(
-                        pos2(rect.left() + columns[j], rect.center().y),
+                        pos2(rect.left() + columns[j], label_y),
                         align[j],
                         label,
                         FontId::proportional(if i == 0 { 12.5 } else { 13.5 }),
                         tint,
+                    );
+                }
+                if let Some((summary, color)) = check {
+                    paint.text(
+                        pos2(rect.left() + columns[0], rect.top() + 38.),
+                        Align2::LEFT_CENTER,
+                        summary,
+                        FontId::proportional(12.5),
+                        color,
                     );
                 }
                 paint.line_segment([rect.left_bottom(), rect.right_bottom()], (1., BORDER));
@@ -389,6 +446,13 @@ fn table(ui: &mut Ui, trials: &[Trial<'_>], accent: Color32) {
 
 pub fn show(ui: &mut Ui, report: &Value, accent: Color32) {
     if report["format"] != "rotquant-study-v1" {
+        // Direct optimiser reports nest development measurements in each
+        // candidate. The top-level repetition block can include reloads.
+        for (i, trial) in rows(&report["trials"]).iter().enumerate() {
+            if let Some((summary, color)) = coding(&trial["selection"]["repetition"]) {
+                ui.colored_label(color, format!("Trial {}  ·  {summary}", i + 1));
+            }
+        }
         let json = serde_json::to_string_pretty(report).unwrap_or_else(|_| report.to_string());
         egui::ScrollArea::horizontal()
             .id_salt("plan-json")
@@ -455,5 +519,34 @@ pub fn show(ui: &mut Ui, report: &Value, accent: Color32) {
     if !trials.is_empty() {
         ui.add_space(6.);
         table(ui, &trials, accent);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn coding_detail_pairs_rates_without_treating_missing_as_zero() {
+        let trial = json!({"number":1,"tier":"RQ3","repetition":{
+            "passed":false, "examples":3, "repetition_rate":1./3.,
+            "reference_repetition_rate":0., "completion_rate":2./3.
+        }});
+        let rendered = detail(&trial);
+        for label in [
+            "Failed",
+            "3 prompts",
+            "33% loops",
+            "0% reference",
+            "67% completed",
+        ] {
+            assert!(rendered.contains(label), "{rendered}");
+        }
+        assert_eq!(coding(&trial["repetition"]).unwrap().1, ERROR);
+        assert!(!detail(&json!({"tier":"RQ3"})).contains("Loop check"));
+        let (pending, color) = coding(&json!({"passed":null})).unwrap();
+        assert_eq!(color, MUTED);
+        assert!(pending.contains("Unscored") && !pending.contains("0%"));
     }
 }

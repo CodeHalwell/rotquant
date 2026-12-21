@@ -2,10 +2,29 @@
 
 ## RotQuant Studio
 
-The [Rust desktop app](docs/studio.md) plans compression, runs studies locally
-or on Google Colab and serves the two published Qwen4 releases with the patched
-Metal build. Check memory and KV estimates before loading a model, stream a
-chat and inspect saved experiments. To build on macOS with Rust and uv installed
+The [Rust desktop app](docs/studio.md) runs compression studies locally or on
+Google Colab. **Models** separates single-file GGUFs for chat from Transformers
+checkpoints for compression. **Optimise** guides you through the model, compute,
+development text and quality limits. Run the study yourself or pass it to
+**Agents**. **Compare** runs the same prompt on two models. **Quality** shows
+the measured results for the published Qwen4 releases.
+
+Paste a public Hugging Face model URL in **Agents → Prepare a recipe**.
+Studio reads the model metadata and pinned config, then saves a
+[recipe and optimisation plan](docs/recipe_planning.md) without downloading
+weights. Supported decoders get tensor estimates and a shortlist. Other
+models get a description of what needs checking first. The 11 bundled
+profiles also work offline.
+
+In **Chat** and **Compare**, expand **Thinking** to review reasoning that
+the local server streams separately. Chat keeps this out of subsequent prompts.
+
+[Serve Glimmer 1.5 on Apple silicon](docs/glimmer_serving.md) from **Models →
+Chat models → Glimmer 1.5 · 11 GB → Open chat** or through the local chat API.
+This uses the local RQGLM3D checkpoint, the trained hidden-state draft and
+rotated 8-bit keys and values.
+
+Build on macOS with Rust and uv installed.
 
 ```bash
 uv sync --locked --extra eval

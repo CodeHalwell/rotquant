@@ -1,4 +1,4 @@
-//! Machine-local paths for the two sealed releases. Loading never probes or starts a model.
+//! Machine-local model paths. Loading settings never starts a model.
 use crate::style::{self, ERROR, WHITE};
 use eframe::egui;
 use serde::{Deserialize, Serialize};
@@ -16,6 +16,8 @@ const SERVER_REQUIRED: &str = "Choose a patched llama-server in System for local
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Paths {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    glimmer: String,
     model_12gb: String,
     model_15gb: String,
     llama_server: String,
@@ -81,6 +83,7 @@ impl Paths {
                 .into_owned()
         };
         Self {
+            glimmer: get("ROTQUANT_GLIMMER_MODEL"),
             model_12gb: get("ROTQUANT_12GB_MODEL"),
             model_15gb: get("ROTQUANT_15GB_MODEL"),
             llama_server: get("ROTQUANT_LLAMA_SERVER"),
@@ -150,6 +153,25 @@ impl Paths {
         Ok(path)
     }
 
+    fn glimmer_folder(&self, root: &Path) -> Result<Option<PathBuf>, String> {
+        if self.glimmer.trim().is_empty() {
+            return Ok(None);
+        }
+        let folder = resolve(root, &self.glimmer, "Glimmer model folder")?;
+        let info: serde_json::Value = read_json(&folder.join("model.json"))
+            .map_err(|_| "Choose the Glimmer folder containing model.json and model.rqmx.")?;
+        if info["format"] != "RQGLM3D"
+            || info["bytes"].as_u64() != Some(crate::glimmer::PACKAGE)
+            || !folder
+                .join("model.rqmx")
+                .symlink_metadata()
+                .is_ok_and(|m| m.is_file() && m.len() == crate::glimmer::PACKAGE)
+        {
+            return Err("Choose the original 11 GB Glimmer RQGLM3D model folder.".into());
+        }
+        Ok(Some(folder))
+    }
+
     fn checked(&self, root: &Path) -> Result<Self, String> {
         let small = self.checkpoint(root, "12gb")?;
         let large = self.checkpoint(root, "15gb")?;
@@ -165,6 +187,7 @@ impl Paths {
                 .map_err(|_| "Choose a UTF-8 path.".to_string())
         };
         Ok(Self {
+            glimmer: text(self.glimmer_folder(root)?)?,
             model_12gb: text(small)?,
             model_15gb: text(large)?,
             llama_server: text(server)?,
@@ -256,6 +279,34 @@ impl Settings {
         }
     }
 
+    pub(super) fn glimmer_folder(&self, root: &Path) -> Result<Option<PathBuf>, String> {
+        if let Some(error) = &self.load_error {
+            return Err(error.clone());
+        }
+        if self.active.glimmer != self.draft.glimmer {
+            return Err("Save or discard the Glimmer path change in System first.".into());
+        }
+        self.active.glimmer_folder(root)
+    }
+
+    pub(super) fn generic_server(&self, root: &Path) -> Result<PathBuf, String> {
+        if let Some(error) = &self.load_error {
+            return Err(error.clone());
+        }
+        if self.active != self.draft {
+            return Err("Save or discard your local path changes in System first.".into());
+        }
+        if self.active.llama_server.is_empty() {
+            return Paths {
+                llama_server: "third_party/llama.cpp/build-rotquant/bin/llama-server".into(),
+                ..Default::default()
+            }
+            .server(root)
+            .map_err(|_| "Select a local llama-server executable in System.".into());
+        }
+        self.active.server(root)
+    }
+
     pub(super) fn selected(
         &self,
         root: &Path,
@@ -277,9 +328,19 @@ impl Settings {
 
     pub(super) fn show(&mut self, ui: &mut egui::Ui, root: &Path) {
         style::card(ui, |ui| {
-            ui.label(style::bold("Local Qwen4 files", 18., WHITE));
-            ui.label(style::small("Choose a model folder and a trusted, patched llama-server. A blank model path uses the standard launcher on Start server."));
+            ui.label(style::bold("Local models", 18., WHITE));
             let before = self.draft.clone();
+            style::field(
+                ui,
+                "Glimmer 11 GB",
+                &mut self.draft.glimmer,
+                "Auto-detect local Glimmer",
+                true,
+            );
+            ui.label(style::small("Choose the folder with model.json and model.rqmx, or leave blank for auto-detection. Glimmer runs on Metal with rotated KV8."));
+            ui.separator();
+            ui.label(style::bold("Qwen4 files", 16., WHITE));
+            ui.label(style::small("Choose a model folder and a trusted, patched llama-server. A blank model path uses the standard launcher on Start server."));
             style::field(
                 ui,
                 "12 GB model",
@@ -337,6 +398,16 @@ mod tests {
     use super::*;
     use crate::engine::{Endpoint, server_command};
 
+    #[test]
+    fn glimmer_is_optional_for_existing_settings_and_validates_explicit_paths() {
+        let mut paths: Paths =
+            serde_json::from_str(r#"{"model_12gb":"","model_15gb":"","llama_server":""}"#).unwrap();
+        let fixture = Fixture::new();
+        assert_eq!(paths.glimmer_folder(&fixture.0).unwrap(), None);
+        paths.glimmer = fixture.0.to_str().unwrap().to_owned();
+        assert!(paths.glimmer_folder(&fixture.0).is_err());
+    }
+
     struct Fixture(PathBuf);
     impl Fixture {
         fn new() -> Self {
@@ -377,6 +448,7 @@ mod tests {
             #[cfg(unix)]
             fs::set_permissions(&server, fs::Permissions::from_mode(0o700)).unwrap();
             Paths {
+                glimmer: String::new(),
                 model_12gb: small.into(),
                 model_15gb: large.into(),
                 llama_server: "llama-server".into(),

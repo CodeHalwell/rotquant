@@ -85,6 +85,10 @@ def estimate_cache(config, context_length: int, kv_cache: str) -> dict:
     limit = _context_limit(text)
     if _positive(limit) and context_length > limit:
         return unknown(f"context_length exceeds the configured {limit} positions")
+    # Gemma 4 changes the head dimensions between local and global attention.
+    # HF rejects global reads of per-layer fields. Some layers also reuse KV.
+    if kind in ("gemma4", "gemma4_text", "gemma4_unified", "gemma4_unified_text"):
+        return unknown("Gemma 4 requires a per-layer estimate for global, sliding and shared KV")
     layers = _get(text, "num_hidden_layers", _get(text, "n_layer"))
     heads = _get(text, "num_attention_heads", _get(text, "n_head"))
     kv_heads = _get(text, "num_key_value_heads", heads)

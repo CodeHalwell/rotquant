@@ -68,6 +68,48 @@ def case(tmp_path):
     return root, data, settings, run
 
 
+def test_coding_checks_repeat_on_cached_scores_and_the_packed_reload(case, monkeypatch, tmp_path):
+    """Real checkpoint round trip with frozen synthetic answer sequences."""
+    from rotquant import auto_repetition
+
+    _, _, _, run = case
+    for i, name in enumerate(("gateway", "imports", "csv")):
+        monkeypatch.setitem(auto_repetition.CODING_PROMPTS, name, f"40 {i + 1}")
+
+    outputs = []
+    requests = []
+
+    def generate(self, input_ids, **kwargs):
+        requests.append(input_ids.tolist())
+        reply = torch.tensor([outputs.pop(0)])
+        return torch.cat([input_ids, reply], dim=1)
+
+    monkeypatch.setattr(transformers.LlamaForCausalLM, "generate", generate)
+    options = {"context_length": 96, "repetition_tokens": 64, "bits": (4,), "kv_cache": "fp16"}
+    clean, loop = [12, 2], [17, 18] * 32
+    outputs.extend([clean] * 8 + [loop])
+    first = run("failed-reload", **options)
+    assert not outputs and requests[:3] == requests[3:6] == requests[6:9]
+    assert first["selection"]["passes_selection"] and not first["qualified"]
+    assert first["rejected"] == ["coding_repetition"]
+    assert first["repetition"]["reload"]["new_loops"] == ["csv"]
+    assert not (tmp_path / "failed-reload" / "model").exists()
+    assert first["agent"]["action"] == "shrink"  # No reload information leaks into advice.
+
+    outputs.extend([clean] * 4 + [loop, clean])
+    second = run("cached", **options)
+    assert not outputs and second["scores"]["reused"] == 2
+    assert not second["trials"][0]["passes_selection"] and not second["qualified"]
+    assert second["agent"]["action"] == "recover"
+    assert second["repetition"]["passed"] is False
+    assert "holdout" not in second
+
+    outputs.extend([clean] * 9)
+    fresh = run("clean", **options)
+    assert not outputs and fresh["repetition"]["passed"] is True
+    assert fresh["status"] == "regression_only" and not fresh["qualified"]
+
+
 def test_fresh_checkpoint_and_changed_budget_reuse_every_fit(case, tmp_path, monkeypatch):
     root, _, settings, run = case
     planned = auto.compress(
