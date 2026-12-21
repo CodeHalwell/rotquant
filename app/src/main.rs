@@ -169,10 +169,16 @@ impl Studio {
                 Event::Log(kind, line) => {
                     if kind == Kind::Server {
                         self.capacity.server_log(&line);
+                        if self.release == glimmer::ID
+                            && let Some(stage) = glimmer::Setup::parse(&line)
+                        {
+                            self.desk.setup = Some(stage);
+                        }
                     }
                     self.log(format!("{kind:?}   {line}"));
                 }
                 Event::Ready(url) => {
+                    self.desk.setup = None;
                     self.capacity.ready();
                     self.log(format!("Serving at {url}"));
                     self.address = Some(url);
@@ -194,7 +200,7 @@ impl Studio {
                 Event::Storage(value) => self.storage.record(value),
                 Event::Reasoning(t) => append_reply(&mut self.messages, "_thinking", &t),
                 Event::Delta(t) => append_reply(&mut self.messages, "content", &t),
-                Event::Finished(kind, ok, s) => {
+                Event::Finished(kind, ok, mut s) => {
                     if kind == Kind::Job && self.example.preparing {
                         self.finish_example(ok, s);
                         continue;
@@ -212,6 +218,12 @@ impl Studio {
                         }
                     }
                     if kind == Kind::Server {
+                        if let Some(stage) = self.desk.setup.take()
+                            && !ok
+                            && s != "Stopped"
+                        {
+                            s = format!("{} ({s})", stage.failure());
+                        }
                         self.desk.queued = false;
                         self.capacity.stopped();
                         self.address = None

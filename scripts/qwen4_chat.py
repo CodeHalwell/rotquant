@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.request import ProxyHandler, build_opener
@@ -200,6 +201,20 @@ def serve(command, port, browser):
                 process.wait()
 
 
+@contextmanager
+def setup():
+    """Serialize Studio installs that share the locked Python environment."""
+    import fcntl
+
+    home = Path(os.environ.get("ROTQUANT_HOME") or "~/Library/Caches/RotQuant").expanduser().resolve()
+    home.mkdir(parents=True, exist_ok=True)
+    with (home / ".setup.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        run("uv", "sync", "--locked", "--python", "3.12", "--extra", "eval", "--no-install-project",
+            env={**os.environ, "UV_PROJECT_ENVIRONMENT": str(home / "python")})
+        yield home, home / "python/bin"
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="./run.sh", description=__doc__)
     parser.add_argument("--model", choices=RELEASES, type=str.lower, default="12gb")
@@ -212,15 +227,7 @@ def main(argv=None):
         parser.error("--ctx-size must be between 1024 and 131072")
     ui = not args.api_only
     preflight(args.port)
-    import fcntl
-
-    home = Path(os.environ.get("ROTQUANT_HOME") or "~/Library/Caches/RotQuant").expanduser().resolve()
-    home.mkdir(parents=True, exist_ok=True)
-    tools = home / "python/bin"
-    with (home / ".setup.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        run("uv", "sync", "--locked", "--python", "3.12", "--extra", "eval", "--no-install-project",
-            env={**os.environ, "UV_PROJECT_ENVIRONMENT": str(home / "python")})
+    with setup() as (home, tools):
         folder = runtime(home, tools, ui)
         model = checkpoint(home, args.model, tools)
     command = [

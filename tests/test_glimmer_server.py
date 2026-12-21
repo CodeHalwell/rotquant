@@ -2,6 +2,7 @@
 
 import http.client
 import json
+import subprocess
 import threading
 from types import SimpleNamespace
 
@@ -35,6 +36,47 @@ def test_resolve_only_matching_checkpoint_and_respect_explicit_choice(tmp_path):
     (model / "model.json").write_text("[]")
     with pytest.raises(ValueError, match="does not match"):
         api.locate(model, "expected", tmp_path)
+
+
+def test_incompatible_tokenizer_fails_before_metal_or_readiness(tmp_path, monkeypatch):
+    (tmp_path / "final.json").write_text('{"sha256":"expected"}')
+    monkeypatch.setattr(api, "locate", lambda *args: tmp_path)
+    monkeypatch.setattr(api.bench, "memory_ok", lambda folder: None)
+    monkeypatch.setattr(api.torch.backends.mps, "is_available", lambda: True)
+    monkeypatch.setattr(api.chat.gl.fetch, "TOK", tmp_path)
+    package = tmp_path / "gguf"
+    package.mkdir()
+    (package / "__init__.py").touch()
+    monkeypatch.setattr(api.chat.gl.hub, "GGUF_PACKAGE", tmp_path)
+    monkeypatch.setattr(api.chat.mix, "Reader", lambda folder: SimpleNamespace(header=b"test"))
+    monkeypatch.setattr(api.chat, "vocabulary", lambda header: (["hello"], "template"))
+
+    def incompatible(*args):
+        raise subprocess.CalledProcessError(1, "llama-tokenize")
+
+    monkeypatch.setattr(api.chat, "prompt", incompatible)
+    with pytest.raises(RuntimeError, match="inkling2"):
+        api.Runtime(tmp_path, 2048, tmp_path)
+
+
+def test_replay_uses_fixture_date_without_affecting_normal_chats(monkeypatch):
+    from transformers.utils import chat_template_utils
+
+    reader = SimpleNamespace(header=b"metadata", index={"bytes": 8})
+    vocab = [""] * 202048
+    dates = []
+
+    def render(**kwargs):
+        dates.append(kwargs.get("current_date", "template default"))
+        return ["prompt"], None
+
+    monkeypatch.setattr(chat_template_utils, "render_jinja_template", render)
+    monkeypatch.setattr(subprocess, "check_output", lambda *args, **kwargs: b"[200000,200022]")
+    monkeypatch.setenv("ROTQUANT_GLIMMER_REPLAY_DATE", "2026-12-20")
+    api.chat.prompt(reader, "Hello", vocab, "template")
+    monkeypatch.delenv("ROTQUANT_GLIMMER_REPLAY_DATE")
+    api.chat.prompt(reader, "Hello", vocab, "template")
+    assert dates == ["2026-12-20", "template default"]
 
 
 def test_verified_stream_splits_glimmer_headers_and_multibyte_text():

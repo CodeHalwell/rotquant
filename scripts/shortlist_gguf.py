@@ -13,6 +13,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+GGUF_PACKAGE = ROOT / "third_party/llama.cpp/gguf-py"
 OUT = ROOT / "research/results/shortlist_gguf_2026_12_17"
 SOURCE = OUT.parent / "rotquant_shortlist_2026_12_17.json"
 PIN = "dcfd6305e7025c7dc8b3a06a3f3ba0a62da0f889737d7e838d9aa95fc4e62b53"
@@ -32,7 +33,7 @@ INDEX_SHA256 = {
 
 
 def gguf():
-    package = ROOT / "third_party/llama.cpp/gguf-py"
+    package = GGUF_PACKAGE
     if str(package) not in sys.path:
         sys.path.insert(0, str(package))
     import gguf
